@@ -670,7 +670,6 @@ export const es: Messages = {
   'cards.import.err.tooLarge': 'Este archivo es demasiado grande.',
   'cards.import.err.empty': 'Este archivo no tiene tarjetas.',
   'cards.import.err.notJson': 'No se pudo leer este archivo.',
-  'cards.import.needsPlus': 'Importar tarjetas forma parte de Wordado Plus.',
 
   'cards.progress.personal': { one: '{count} tarjeta propia', other: '{count} tarjetas propias' },
 

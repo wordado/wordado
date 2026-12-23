@@ -3,10 +3,10 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { canonicalJson, corpusWordId, Grade, MAX_PERSONAL_CARDS, parseCardFile, previewImport, themeEntries, userWordId, type CardContent, type ImportPreview, type Pack, type PackDescriptor, type PackManifest, type ParsedCard, type WordId } from '@wordado/core'
 import { describe, expect, it } from 'vitest'
-import { CardImportRefused, Client, ClientClosed, type ImportChoices } from './client'
+import { Client, ClientClosed, type ImportChoices } from './client'
 import { Database } from './database'
 import { DOC } from './documentTypes'
-import { writeLocalPatch } from './documents'
+import { getDocument, writeLocalPatch } from './documents'
 import type { SqlDriver } from './driver'
 import { nodeSqliteDriver } from './drivers/nodeSqlite'
 import type { AnswerInput } from './learner'
@@ -952,7 +952,7 @@ describe('personal cards', () => {
   const fileId = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
   const fold = (s: string): string => s.toLowerCase()
 
-  /** A client of a learner who may import: the server grants `plus`. */
+  /** A synced client whose server grants `plus`. */
   async function plusClient(): Promise<{ client: Client; env: TestEnv; server: FakeServer }> {
     const env = testEnv()
     const server = new FakeServer({ now: () => env.now(), accountCreatedAt: env.now() - 60_000 })
@@ -963,8 +963,8 @@ describe('personal cards', () => {
   }
 
   /** The preview and the choices of importing `cards`, as the import screen builds them. */
-  function importOf(client: Client, cards: readonly { id: string; revision?: number; content: CardContent }[], pick: { keepBoth?: ReadonlySet<WordId>; restore?: ReadonlySet<WordId>; deleted?: ReadonlyMap<WordId, number> } = {}) {
-    const file = { format: 'wordado-cards-1', target: 'en', l1: client.l1, cards: cards.map((c) => ({ id: c.id, revision: c.revision ?? 1, ...c.content })) }
+  function importOf(client: Client, cards: readonly { id: string; revision?: number; source?: string; content: CardContent }[], pick: { keepBoth?: ReadonlySet<WordId>; restore?: ReadonlySet<WordId>; deleted?: ReadonlyMap<WordId, number> } = {}) {
+    const file = { format: 'wordado-cards-1', target: 'en', l1: client.l1, cards: cards.map((c) => ({ id: c.id, revision: c.revision ?? 1, ...(c.source !== undefined ? { source: c.source } : {}), ...c.content })) }
     const parse = parseCardFile(file, { byteLength: 100, learnerL1: client.l1 })
     if (!parse.ok) throw new Error(parse.reason)
     const existing = new Map(
@@ -1024,13 +1024,12 @@ describe('personal cards', () => {
     expect(await client.hasUnsynced()).toBe(false)
   })
 
-  it('refuses an import without the capture.import capability', async () => {
+  it('imports without the capture.import capability', async () => {
     const client = await openClient()
     const { preview, choices } = importOf(client, [{ id: fileId(1), content: PHRASE }])
     expect(client.canUse('capture.import')).toBe(false)
-    await expect(client.importCards(preview, choices)).rejects.toBeInstanceOf(CardImportRefused)
-    await expect(client.importCards(preview, choices)).rejects.toMatchObject({ reason: 'not_allowed' })
-    expect(client.snapshot.cards.size).toBe(0)
+    await client.importCards(preview, choices)
+    expect(client.snapshot.cards.size).toBe(1)
   })
 
   it('applies every row of a preview in one transaction', async () => {
@@ -1116,5 +1115,45 @@ describe('personal cards', () => {
     expect(updated?.content).toEqual({ ...PHRASE, note: 'mine' })
     expect(updated).toMatchObject({ revision: 3, editedFields: ['note'] })
     expect(client.snapshot.cards.get(gone)?.content).toEqual(ERROR)
+  })
+
+  it('keeps the file\'s source as the card\'s deck through an update and an edit', async () => {
+    const { client } = await plusClient()
+    const first = importOf(client, [{ id: fileId(1), source: 'wiki:a1', content: PHRASE }])
+    await client.importCards(first.preview, first.choices)
+    const id = userWordId(fileId(1))
+    expect(client.snapshot.cards.get(id)?.deck).toBe('wiki:a1')
+    await client.editCard(id, { note: 'mine' })
+    expect(client.snapshot.cards.get(id)?.deck).toBe('wiki:a1')
+    const second = importOf(client, [{ id: fileId(1), revision: 3, source: 'wiki:a1', content: PHRASE }])
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(id)).toMatchObject({ deck: 'wiki:a1', content: { note: 'mine' }, editedFields: ['note'] })
+  })
+
+  it('clears the deck when a newer revision drops it', async () => {
+    const driver = nodeSqliteDriver()
+    const client = await Client.open({ driver, env: testEnv(), l1: 'bg' })
+    const first = importOf(client, [{ id: fileId(1), source: 'wiki:a1', content: PHRASE }])
+    await client.importCards(first.preview, first.choices)
+    const id = userWordId(fileId(1))
+    const second = importOf(client, [{ id: fileId(1), revision: 2, content: PHRASE }])
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(id)?.deck).toBeUndefined()
+    expect((await getDocument(driver, 'card', id))?.fields['deck']).toBeNull()
+  })
+
+  it('a card restored as the other type keeps none of its old type\'s fields', async () => {
+    const driver = nodeSqliteDriver()
+    const client = await Client.open({ driver, env: testEnv(), l1: 'bg' })
+    const old: CardContent = { ...PHRASE, example: 'e', collocations: ['break the ice'], register: 'informal', note: 'n' }
+    const first = importOf(client, [{ id: fileId(1), content: old }])
+    await client.importCards(first.preview, first.choices)
+    const id = userWordId(fileId(1))
+    await client.deleteCard(id)
+    const second = importOf(client, [{ id: fileId(1), revision: 2, content: ERROR }], { restore: new Set<WordId>([id]), deleted: new Map<WordId, number>([[id, 1]]) })
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(id)?.content).toEqual(ERROR)
+    const fields = (await getDocument(driver, 'card', id))?.fields ?? {}
+    for (const name of ['text', 'meaning', 'collocations', 'register', 'example', 'note']) expect(fields[name]).toBeNull()
   })
 })

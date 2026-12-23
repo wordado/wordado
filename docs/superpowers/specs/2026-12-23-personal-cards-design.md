@@ -52,7 +52,7 @@ The owner described this as a "plugin". To the learner it is optional: it appear
 - Synced documents have a fixed list of types and a 16,384-character limit for each change (`core/src/documentRules.ts`).
 - The account export already includes every synced document (`server/src/account/export.ts`).
 - "Phrase" exists only as a part of speech. There is no field for collocations or tone.
-- Import already has a named capability, `capture.import`, that only the unapproved `plus` tier holds (`core/src/entitlement.ts`).
+- Import already has a named capability, `capture.import`, that only the unapproved `plus` tier holds (`core/src/entitlement.ts`). (Not used by card file import, see I5.)
 
 ## 5. Requirements
 
@@ -74,7 +74,7 @@ The owner described this as a "plugin". To the learner it is optional: it appear
 - **I3.** It is all or nothing for the valid cards: a failure half-way leaves nothing changed.
 - **I4.** Importing the same file twice changes nothing.
 - **I4b.** A new card whose text is the same as a card the learner already has, under another `id`, is shown in the preview as a likely duplicate and skipped unless the learner chooses to keep both. A card that matches a course word is shown as such and imported, as in A2.
-- **I5.** Import uses the existing `capture.import` check. Nothing writes an entitlement with the source `grant` today, so an operator script is added that gives one learner the existing `plus` tier with that source. The entitlement format does not change. The grant carries every `plus` capability, which is accepted because none of the others is built. Adding cards by hand needs no capability. [P]
+- **I5.** Import needs no capability: every learner can import a `wordado-cards-1` file. *Reversed by the owner on 2026-12-23, the same day it was first decided: import must work for everyone, especially for files from wordado-coach. Paid value later is curated decks, not the tool.* The `capture.import` capability keeps its name for a later CSV/Anki bulk import. The operator script `grant-plus` stays and is harmless. Adding cards by hand needs no capability either. [O]
 - **I6.** A file whose `l1` differs from the learner's shows a warning, then allows the import. A `target` other than `en` is refused.
 
 ### 5.4 Studying

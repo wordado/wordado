@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CARD_LIMITS, cardFromFields, cardToFields, validateCardFields } from './card'
+import { CARD_LIMITS, cardFromFields, cardToFields, clearableCardFields, optionalCardFields, validateCardFields } from './card'
 import type { Card } from './card'
 import { userWordId } from './wordId'
 
@@ -133,5 +133,53 @@ describe('cardFromFields and cardToFields', () => {
     expect(cardFromFields(wordId, { ...phrase, text: '' })).toBeNull()
     expect(cardFromFields(wordId, {})).toBeNull()
     expect(cardFromFields(wordId, { ...error, revision: 'x' })).toBeNull()
+  })
+})
+
+describe('deck', () => {
+  const msg = 'deck must be at most 64 characters of a-z, 0-9, ":", "_" or "-"'
+
+  it('accepts a deck on phrase and error cards, and null or absent as none', () => {
+    for (const base of [phrase, error]) {
+      expect(validateCardFields({ ...base, deck: 'coach' }, undefined)).toEqual([])
+      expect(validateCardFields({ ...base, deck: 'deck:common-mistakes-bg' }, undefined)).toEqual([])
+      expect(validateCardFields({ ...base, deck: null }, undefined)).toEqual([])
+      expect(validateCardFields(base, undefined)).toEqual([])
+    }
+  })
+
+  it('holds the deck to 64 characters of a-z0-9:_-', () => {
+    expect(validateCardFields({ ...phrase, deck: 'a'.repeat(64) }, undefined)).toEqual([])
+    for (const bad of ['a'.repeat(65), 'Coach', 'with space', '', 'é', 42]) {
+      expect(validateCardFields({ ...phrase, deck: bad }, undefined)).toEqual([msg])
+    }
+  })
+
+  it('round-trips a deck and reads a null deck as absent', () => {
+    const card: Omit<Card, 'wordId'> = { content: { type: 'phrase', text: 'a', meaning: 'b' }, source: 'import', l1: 'de', revision: 1, editedFields: [], deck: 'coach' }
+    const fields = cardToFields(card)
+    expect(fields['deck']).toBe('coach')
+    expect(cardFromFields(userWordId('x'), fields)?.deck).toBe('coach')
+    const nulled = cardFromFields(userWordId('x'), { ...fields, deck: null })
+    expect(nulled).not.toBeNull()
+    expect('deck' in nulled!).toBe(false)
+    const { deck: _deck, ...plain } = card
+    expect('deck' in cardToFields(plain)).toBe(false)
+  })
+
+  it('does not count deck as a content or edited field', () => {
+    expect(validateCardFields({ ...phrase, editedFields: ['deck'] }, undefined)).not.toEqual([])
+    expect(optionalCardFields('phrase')).not.toContain('deck')
+  })
+
+  it("clearableCardFields lists both types' fields and deck, minus the type's required ones", () => {
+    const e = clearableCardFields('error')
+    for (const k of ['text', 'meaning', 'collocations', 'register', 'deck']) expect(e).toContain(k)
+    expect(e).not.toContain('prompt')
+    expect(e).not.toContain('answer')
+    const p = clearableCardFields('phrase')
+    for (const k of ['prompt', 'answer', 'alsoAccepted', 'mistake', 'rule', 'deck']) expect(p).toContain(k)
+    expect(p).not.toContain('text')
+    expect(p).not.toContain('meaning')
   })
 })

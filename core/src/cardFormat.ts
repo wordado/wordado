@@ -1,4 +1,4 @@
-import { cardFromFields, validateCardFields, type CardContent, type CardType } from './card'
+import { cardFromFields, isCardDeck, validateCardFields, type CardContent, type CardType } from './card'
 import { isWordId, type WordId } from './wordId'
 
 /** The card file format (docs/superpowers/specs/2026-12-23-card-file-format.md): checking a file and previewing its import. */
@@ -14,6 +14,8 @@ export interface ParsedCard {
   wordId: WordId
   revision: number
   content: CardContent
+  /** The file's `source`: the curated deck or tool the card comes from. */
+  deck?: string
 }
 export interface InvalidCard {
   index: number
@@ -49,13 +51,20 @@ export function parseCardFile(json: unknown, opts: { byteLength: number; learner
       return void invalid.push({ index, ...(typeof id === 'string' ? { id } : {}), reason: 'id must be a lowercase UUID' })
     }
     // The file's own l1 may differ from the learner's (a warning, not a refusal): the card is checked as the learner's.
-    const fields = { ...raw, source: 'import', l1: opts.learnerL1 }
+    // The file's `source` names the deck; Wordado's stored `source` stays 'import'. A file-level `deck` key is unknown and dropped.
+    const { source: fileSource, deck: _unknown, ...rest } = raw
+    if (fileSource !== undefined && fileSource !== null && !isCardDeck(fileSource)) {
+      return void invalid.push({ index, id, reason: 'source must be at most 64 characters of a-z, 0-9, ":", "_" or "-"' })
+    }
+    const fields = { ...rest, ...(isCardDeck(fileSource) ? { deck: fileSource } : {}), source: 'import', l1: opts.learnerL1 }
     const problems = validateCardFields(fields, false)
     const wordId = `u:${id}` as WordId
     const card = problems.length === 0 && isWordId(wordId) ? cardFromFields(wordId, fields) : null
     if (!card) return void invalid.push({ index, id, reason: problems[0] ?? 'card is not valid' })
     const seen = byId.get(id)
-    if (!seen || card.revision > seen.revision) byId.set(id, { id, wordId, revision: card.revision, content: card.content })
+    if (!seen || card.revision > seen.revision) {
+      byId.set(id, { id, wordId, revision: card.revision, content: card.content, ...(card.deck !== undefined ? { deck: card.deck } : {}) })
+    }
   })
   return { ok: true, target: 'en', l1, l1Mismatch: l1 !== opts.learnerL1, valid: [...byId.values()], invalid }
 }

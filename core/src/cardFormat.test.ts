@@ -58,6 +58,34 @@ describe('parseCardFile', () => {
       [`u:${ID_B}`, 1, 'error'],
     ])
     expect(parse.valid[0]?.content).toMatchObject({ text: 'raise a concern', register: 'neutral' })
+    expect(parse.valid[0]?.deck).toBeUndefined()
+    expect(parse.valid[1]?.deck).toBe('deck:common-mistakes-bg')
+  })
+
+  it("maps a card's source to deck and leaves the stored source as import", () => {
+    const parse = ok(parseJson(file([{ ...phrase(ID_A, 1), source: 'coach' }])))
+    expect(parse.valid[0]?.deck).toBe('coach')
+    expect(parse.valid[0]?.content).not.toHaveProperty('source')
+  })
+
+  it('skips and names a card with a bad source', () => {
+    const parse = ok(parseJson(file([{ ...phrase(ID_A, 1), source: 'Coach!' }, phrase(ID_B, 1)])))
+    expect(parse.valid.map((c) => c.id)).toEqual([ID_B])
+    expect(parse.invalid).toHaveLength(1)
+    expect(parse.invalid[0]?.id).toBe(ID_A)
+    expect(parse.invalid[0]?.reason.startsWith('source must be')).toBe(true)
+  })
+
+  it('reads a null source as none', () => {
+    const parse = ok(parseJson(file([{ ...phrase(ID_A, 1), source: null }])))
+    expect(parse.invalid).toEqual([])
+    expect(parse.valid[0]?.deck).toBeUndefined()
+  })
+
+  it('ignores a file-level deck key', () => {
+    const parse = ok(parseJson(file([{ ...phrase(ID_A, 1), deck: 'x' }])))
+    expect(parse.valid).toHaveLength(1)
+    expect(parse.valid[0]?.deck).toBeUndefined()
   })
 
   it('reads the updated example with a higher revision', () => {
@@ -172,6 +200,12 @@ describe('previewImport', () => {
     expect(preview.rows.find((r) => r.wordId === w(ID_B))).toMatchObject({ status: 'updated', revision: 2, existingRevision: 1 })
     expect(statusOf(preview.rows, ID_C)).toBe('unchanged')
     expect(preview.liveAfter).toBe(3)
+  })
+
+  it('previews a higher revision that only changes source as updated', () => {
+    const existing = new Map([[w(ID_A), { revision: 1, deleted: false, text: 'raise a concern' }]])
+    const preview = previewImport(parseOf([{ ...phrase(ID_A, 2), source: 'coach' }]), ctx({ existing }))
+    expect(statusOf(preview.rows, ID_A)).toBe('updated')
   })
 
   it('skips a card deleted in Wordado unless it is restored', () => {

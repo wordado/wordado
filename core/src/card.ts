@@ -24,7 +24,13 @@ export const CARD_LIMITS = {
   mistake: 300,
   rule: 300,
   note: 300,
+  deck: 64,
 } as const
+
+/** Characters a card's deck may use. */
+export const CARD_DECK_PATTERN = /^[a-z0-9:_-]+$/
+export const isCardDeck = (value: unknown): value is string =>
+  typeof value === 'string' && value.length >= 1 && value.length <= CARD_LIMITS.deck && CARD_DECK_PATTERN.test(value)
 
 export interface PhraseContent {
   type: 'phrase'
@@ -54,6 +60,8 @@ export interface Card {
   wordId: WordId
   content: CardContent
   source: CardSource
+  /** The curated deck or tool the card came from (the file's `source`). Lets its cards be listed, updated or removed as a group. Absent for the learner's own cards. */
+  deck?: string
   l1: string
   revision: number
   editedFields: readonly string[]
@@ -91,7 +99,7 @@ const listProblem = (fields: Fields, name: string, itemMax: number, countMax: nu
 export function validateCardFields(fields: Readonly<Record<string, unknown>>, deleted: boolean | undefined): string[] {
   // A tombstone takes the card back: it may carry nothing.
   if (deleted === true) return []
-  const { type, source, l1, revision, editedFields, register } = fields
+  const { type, source, l1, revision, editedFields, register, deck } = fields
   if (!isType(type)) return ['type must be phrase or error']
   const L = CARD_LIMITS
   const content =
@@ -116,6 +124,7 @@ export function validateCardFields(fields: Readonly<Record<string, unknown>>, de
   return [
     ...content,
     ...((CARD_SOURCES as readonly unknown[]).includes(source) ? [] : ['source must be manual or import']),
+    ...(deck === undefined || deck === null || isCardDeck(deck) ? [] : ['deck must be at most 64 characters of a-z, 0-9, ":", "_" or "-"']),
     ...(isSupportedL1(l1) ? [] : ['l1 must be a supported L1']),
     ...(typeof revision === 'number' && Number.isSafeInteger(revision) && revision >= 1 ? [] : ['revision must be an integer of at least 1']),
     ...(editedFields === undefined ||
@@ -136,6 +145,11 @@ const pick = (fields: Fields, names: readonly string[]): Record<string, unknown>
 /** The optional content fields a card of this type may carry. */
 export const optionalCardFields = (type: CardType): readonly string[] => CONTENT_FIELDS[type].filter((name) => !REQUIRED_FIELDS[type].includes(name))
 
+/** Every key a replace-style write must clear with `null` so a dropped field does not survive the merge: the content fields of both types and the deck, minus what this type requires. */
+export const clearableCardFields = (type: CardType): readonly string[] => [
+  ...new Set([...KNOWN_EDITED_FIELDS, 'deck']),
+].filter((name) => !REQUIRED_FIELDS[type].includes(name))
+
 /** Parses a stored document's fields into a Card (null if malformed). */
 export function cardFromFields(wordId: WordId, fields: Readonly<Record<string, unknown>>): Card | null {
   if (validateCardFields(fields, false).length > 0) return null
@@ -145,6 +159,7 @@ export function cardFromFields(wordId: WordId, fields: Readonly<Record<string, u
     wordId,
     content,
     source: fields['source'] as CardSource,
+    ...(typeof fields['deck'] === 'string' ? { deck: fields['deck'] } : {}),
     l1: fields['l1'] as string,
     revision: fields['revision'] as number,
     editedFields: (fields['editedFields'] as string[] | undefined) ?? [],
@@ -156,6 +171,7 @@ export function cardToFields(card: Omit<Card, 'wordId'>): Record<string, unknown
   return {
     ...pick(card.content as unknown as Fields, ['type', ...CONTENT_FIELDS[card.content.type]]),
     source: card.source,
+    ...(card.deck !== undefined ? { deck: card.deck } : {}),
     l1: card.l1,
     revision: card.revision,
     editedFields: [...card.editedFields],

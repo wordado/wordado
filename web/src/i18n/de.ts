@@ -672,7 +672,6 @@ export const de: Messages = {
   'cards.import.err.tooLarge': 'Diese Datei ist zu groß.',
   'cards.import.err.empty': 'Diese Datei enthält keine Karten.',
   'cards.import.err.notJson': 'Diese Datei konnte nicht gelesen werden.',
-  'cards.import.needsPlus': 'Karten zu importieren gehört zu Wordado Plus.',
 
   'cards.progress.personal': { one: '{count} eigene Karte von dir', other: '{count} eigene Karten von dir' },
 

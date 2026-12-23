@@ -652,7 +652,6 @@ export const bg: Messages = {
   'cards.import.err.tooLarge': 'Този файл е твърде голям.',
   'cards.import.err.empty': 'Този файл няма карти.',
   'cards.import.err.notJson': 'Файлът не можа да бъде прочетен.',
-  'cards.import.needsPlus': 'Внасянето на карти е част от Wordado Plus.',
 
   'cards.progress.personal': { one: '{count} ваша собствена карта', other: '{count} ваши собствени карти' },
 

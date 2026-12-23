@@ -63,7 +63,6 @@ export function CardImport(props: { readonly onDone: () => void; readonly onCanc
   const [keepBoth, setKeepBoth] = useState<ReadonlySet<WordId>>(new Set())
   const [restore, setRestore] = useState<ReadonlySet<WordId>>(new Set())
   const [failed, setFailed] = useState<MessageKey | null>(null)
-  const allowed = client.canUse('capture.import')
   const parse = stage.name === 'preview' || stage.name === 'applying' ? stage.parse : null
 
   const heads = useMemo(() => {
@@ -121,7 +120,7 @@ export function CardImport(props: { readonly onDone: () => void; readonly onCanc
       await client.importCards(preview, choices)
       setStage({ name: 'applied' })
     } catch (error) {
-      setFailed(error instanceof CardImportRefused && error.reason === 'not_allowed' ? 'cards.import.needsPlus' : error instanceof CardImportRefused ? 'cards.import.overLimit' : 'cards.import.err.notJson')
+      setFailed(error instanceof CardImportRefused ? 'cards.import.overLimit' : 'cards.import.err.notJson')
       setStage({ name: 'preview', parse })
     }
   }
@@ -169,9 +168,7 @@ export function CardImport(props: { readonly onDone: () => void; readonly onCanc
         <h1 id="card-import-title">{t('cards.import.title')}</h1>
       </div>
       <div className="panel form-section">
-        {!allowed ? (
-          <p className="note">{t('cards.import.needsPlus')}</p>
-        ) : stage.name === 'applied' ? (
+        {stage.name === 'applied' ? (
           <>
             <p role="status">{t('cards.import.applied')}</p>
             <div className="actions">

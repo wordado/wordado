@@ -34,7 +34,7 @@ VAPID pair in `.dev.vars` (`pnpm --filter @wordado/server vapid-keys`).
 
 ## Granting `plus`
 
-Until a paid tier exists, an operator grants the `plus` tier (which holds `capture.import`) by script. It names
+The `plus` tier holds `capture.import`, which is kept for a later bulk import; the card file import needs no tier. Until a paid tier exists, an operator grants `plus` by script. It names
 the learner by id or email and runs against the database `DATABASE_URL` points at:
 
 ```bash

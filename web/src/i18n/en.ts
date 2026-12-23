@@ -658,7 +658,6 @@ export const en = {
   'cards.import.err.tooLarge': 'This file is too large.',
   'cards.import.err.empty': 'This file has no cards.',
   'cards.import.err.notJson': 'This file could not be read.',
-  'cards.import.needsPlus': 'Importing cards is part of Wordado Plus.',
 
   'cards.progress.personal': { one: '{count} of your own cards', other: '{count} of your own cards' },
 

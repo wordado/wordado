@@ -31,7 +31,7 @@ export async function updateCard(tx: SqlDriver, wordId: WordId, patch: Partial<C
   if (changed.length === 0) return
   const content = { ...card.content, ...Object.fromEntries(changed) } as CardContent
   const editedFields = [...new Set([...card.editedFields, ...changed.map(([name]) => name)])]
-  const fields = cardToFields({ content, source: card.source, l1: card.l1, revision: card.revision + 1, editedFields })
+  const fields = cardToFields({ content, source: card.source, l1: card.l1, revision: card.revision + 1, editedFields, ...(card.deck !== undefined ? { deck: card.deck } : {}) })
   const problems = validateCardFields(fields, false)
   if (problems.length > 0) throw new Error(`Invalid card: ${problems.join(', ')}`)
   await writeLocalPatch(tx, DOC.card, wordId, fields as Fields)

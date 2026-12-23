@@ -1,6 +1,6 @@
 # Card file format: `wordado-cards-1`
 
-**Status:** approved by the owner, 2026-12-23. Nothing is built. **Issue:** #331. The only link between Wordado and a tool that writes card files (the exporter). Change it on both sides or on neither.
+**Status:** approved by the owner, 2026-12-23. Nothing is built. `source` added 2026-12-23 (#331 follow-up). **Issue:** #331. The only link between Wordado and a tool that writes card files (the exporter). Change it on both sides or on neither.
 **Companion:** [personal cards](2026-12-23-personal-cards-design.md)
 
 A UTF-8 JSON file, made by an exporter and imported by Wordado. One direction only: Wordado sends nothing back in this version.
@@ -27,6 +27,7 @@ A UTF-8 JSON file, made by an exporter and imported by Wordado. One direction on
       "id": "5c2a9d34-1f0b-4c52-8a47-7be0c9a4d2f3",
       "revision": 1,
       "type": "error",
+      "source": "coach",
       "prompt": "Say it in English: Работя тук от 2019 г.",
       "answer": "I have worked here since 2019.",
       "alsoAccepted": ["I've been working here since 2019."],
@@ -55,6 +56,7 @@ A UTF-8 JSON file, made by an exporter and imported by Wordado. One direction on
 | `mistake` | error | no | Shown only with the answer, up to 300 |
 | `rule` | error | no | Up to 300 |
 | `note` | both | no | Up to 300 |
+| `source` | both | no | Up to 64 characters of `a-z`, `0-9`, `:`, `_`, `-`. Names the curated deck or tool the card comes from (e.g. `coach`, `deck:common-mistakes-bg`), so its cards can be handled as a group. Never shown to the learner. |
 
 ## Rules
 
@@ -63,6 +65,8 @@ A UTF-8 JSON file, made by an exporter and imported by Wordado. One direction on
 - **Duplicate `id` in one file:** the highest `revision` wins.
 - **Same or lower `revision` than the stored card:** no change.
 - **Higher `revision`:** update the text but keep the learning history and any field the learner edited in Wordado. A card's `type` never changes.
+- **Higher `revision`:** `source` follows the file; a newer revision without it removes it.
+- The version stays `wordado-cards-1`: an older importer ignores `source` under the unknown-field rule.
 - **Deleted in Wordado:** importing it again does not bring it back, unless the learner chooses to restore it.
 - No pasted work text, names, or personal data in any field. This is the exporter's duty: every field is newly written and previewed before export. The importer cannot check it.
 

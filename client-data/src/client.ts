@@ -6,7 +6,7 @@ import {
   coursePackId,
   isCourseL1,
   isDayComplete,
-  optionalCardFields,
+  clearableCardFields,
   utcDay,
   type AudioClip,
   type Capability,
@@ -124,8 +124,8 @@ export interface ImportChoices {
 
 /** Thrown by `Client.importCards` when it refuses before writing anything. */
 export class CardImportRefused extends Error {
-  constructor(readonly reason: 'not_allowed' | 'over_limit') {
-    super(reason === 'not_allowed' ? 'Importing cards is not part of this account' : 'The import would pass the limit of personal cards')
+  constructor(readonly reason: 'over_limit') {
+    super('The import would pass the limit of personal cards')
     this.name = 'CardImportRefused'
   }
 }
@@ -529,15 +529,14 @@ export class Client {
   /**
    * Writes what a previewed import decided, all or nothing (one transaction): new and course-matching cards, the
    * duplicates and deleted cards the learner chose to keep, and newer revisions of cards held (the learner's own edits
-   * are kept). Refuses before writing anything when the account may not import or the import would pass the limit.
+   * are kept). Refuses before writing anything when the import would pass the limit.
    * The cards are the learner's current L1's.
    */
   importCards(preview: ImportPreview, choices: ImportChoices): Promise<void> {
     return this.guarded(async () => {
-      if (!this.canUse('capture.import')) throw new CardImportRefused('not_allowed')
       if (preview.overLimit) throw new CardImportRefused('over_limit')
       const l1 = this.l1
-      const content = new Map(choices.cards.map((c) => [c.wordId, c.content]))
+      const parsed = new Map(choices.cards.map((c) => [c.wordId, c]))
       await this.db.transaction(async (tx) => {
         for (const row of preview.rows) {
           const written =
@@ -545,7 +544,7 @@ export class Client {
             (row.status === 'duplicate' && choices.keepBoth.has(row.wordId)) ||
             (row.status === 'deleted' && choices.restore.has(row.wordId))
           if (!written) continue
-          const imported = content.get(row.wordId)
+          const imported = parsed.get(row.wordId)
           if (!imported) throw new Error(`The import has no card for ${row.wordId}`)
           // A restored card still holds the fields it was deleted with, so any stored row can carry stale optional fields.
           const doc = await getDocument(tx, 'card', row.wordId)
@@ -553,17 +552,18 @@ export class Client {
           if (row.status === 'updated' && !held) throw new Error(`No card ${row.wordId} to update`)
           // A field the learner changed in Wordado is kept; the rest follows the file.
           const kept = Object.fromEntries(Object.entries(held?.content ?? {}).filter(([name]) => held?.editedFields.includes(name)))
-          const merged = { ...imported, ...kept } as CardContent
+          const merged = { ...imported.content, ...kept } as CardContent
           const fields = cardToFields({
             content: merged,
             source: held?.source ?? 'import',
             l1: held?.l1 ?? l1,
             revision: row.revision,
             editedFields: held ? [...held.editedFields] : [],
+            ...(imported.deck !== undefined ? { deck: imported.deck } : {}),
           })
           // A patch only adds or overwrites, so an optional field the newer revision dropped is cleared with null.
           const cleared = Object.fromEntries(
-            optionalCardFields(merged.type).filter((name) => doc?.fields[name] != null && fields[name] === undefined).map((name) => [name, null]),
+            clearableCardFields(merged.type).filter((name) => doc?.fields[name] != null && fields[name] === undefined).map((name) => [name, null]),
           )
           const problems = validateCardFields({ ...fields, ...cleared }, false)
           if (problems.length > 0) throw new Error(`Invalid card ${row.wordId}: ${problems.join(', ')}`)

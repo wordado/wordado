@@ -10,11 +10,9 @@ const id = (n: number): string => `aaaaaaaa-0000-4000-8000-${String(n).padStart(
 const phrase = (n: number, text: string, extra: Record<string, unknown> = {}) => ({ id: id(n), type: 'phrase', text, meaning: `meaning of ${text}`, revision: 1, ...extra })
 const fileOf = (cards: unknown[], over: Record<string, unknown> = {}): string => JSON.stringify({ format: 'wordado-cards-1', target: 'en', l1: 'bg', cards, ...over })
 
-/** A learner who may import (`plus`), on the sample's Bulgarian course. */
-async function plus(options: { allowed?: boolean } = {}) {
-  const ctx = await setup()
-  vi.spyOn(ctx.client, 'canUse').mockImplementation((capability) => capability !== 'capture.import' || options.allowed !== false)
-  return ctx
+/** A learner on the sample's Bulgarian course; importing needs no grant. */
+async function learner() {
+  return setup()
 }
 
 const pick = async (content: string, name = 'cards.json') => {
@@ -28,15 +26,17 @@ const pick = async (content: string, name = 'cards.json') => {
 const group = (name: string) => screen.getByRole('heading', { name: new RegExp(`^${name}`) }).closest('section')!
 
 describe('CardImport', () => {
-  it('without the capability shows the plus note and no file input', async () => {
-    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await plus({ allowed: false }))
-    expect(screen.getByText('Importing cards is part of Wordado Plus.')).toBeTruthy()
-    expect(document.querySelector('input[type="file"]')).toBeNull()
+  it('offers the file input to a learner without the capability', async () => {
+    const ctx = await learner()
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, ctx)
+    expect(ctx.client.canUse('capture.import')).toBe(false)
+    expect(screen.getByLabelText('Choose a file')).toBeTruthy()
+    expect(screen.queryByText(/Plus/)).toBeNull()
   })
 
-  it('offers a file input with the capability, and Cancel calls onCancel', async () => {
+  it('offers a file input, and Cancel calls onCancel', async () => {
     const onCancel = vi.fn()
-    renderWith(<CardImport onDone={() => {}} onCancel={onCancel} />, await plus())
+    renderWith(<CardImport onDone={() => {}} onCancel={onCancel} />, await learner())
     expect(screen.getByLabelText('Choose a file')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel import' }))
     expect(onCancel).toHaveBeenCalledOnce()
@@ -48,14 +48,14 @@ describe('CardImport', () => {
     ['no cards', fileOf([]), 'This file has no cards.'],
     ['text that is not JSON', 'not json at all', 'This file could not be read.'],
   ])('refuses %s', async (_name, content, message) => {
-    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await plus())
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
     await pick(content)
     expect(screen.getByText(message)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Apply these changes' })).toBeNull()
   })
 
   it('refuses a file over the size limit', async () => {
-    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await plus())
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
     const file = new File([fileOf([phrase(1, 'x')])], 'big.json')
     Object.defineProperty(file, 'size', { value: 2_000_000 })
     await act(async () => {
@@ -65,7 +65,7 @@ describe('CardImport', () => {
   })
 
   it('names an invalid card with its reason and still previews the rest', async () => {
-    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await plus())
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
     await pick(fileOf([phrase(1, 'break the ice'), { id: id(2), type: 'phrase', text: '', meaning: 'm', revision: 1 }]))
     const invalid = group('Skipped')
     expect(within(invalid).getByText(/^Card 2: /)).toBeTruthy()
@@ -73,7 +73,7 @@ describe('CardImport', () => {
   })
 
   it('renders new, course-match and likely-duplicate groups, and the unchanged and updated ones on re-import', async () => {
-    const ctx = await plus()
+    const ctx = await learner()
     const first = await ctx.client.addCard({ type: 'phrase', text: 'on the other hand', meaning: 'm' }, 'manual', ctx.client.l1)
     const second = await ctx.client.addCard({ type: 'phrase', text: 'as a matter of fact', meaning: 'm' }, 'manual', ctx.client.l1)
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, ctx)
@@ -94,7 +94,7 @@ describe('CardImport', () => {
   })
 
   it('shows a card deleted before in its own group with a restore choice that passes through', async () => {
-    const ctx = await plus()
+    const ctx = await learner()
     const gone = `u:${id(7)}` as WordId
     const spy = vi.spyOn(ctx.client, 'importCards').mockResolvedValue()
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} deleted={new Map([[gone, 1]])} />, ctx)
@@ -109,7 +109,7 @@ describe('CardImport', () => {
   })
 
   it('finds the cards the learner deleted by itself, so a re-import offers to restore them instead of writing them back', async () => {
-    const ctx = await plus()
+    const ctx = await learner()
     const gone = await ctx.client.addCard({ type: 'phrase', text: 'once deleted', meaning: 'm' }, 'manual', 'bg')
     await ctx.client.deleteCard(gone)
     const spy = vi.spyOn(ctx.client, 'importCards').mockResolvedValue()
@@ -122,14 +122,14 @@ describe('CardImport', () => {
   })
 
   it('warns when the file is for another L1', async () => {
-    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await plus())
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
     await pick(fileOf([phrase(1, 'break the ice')], { l1: 'de' }))
     expect(screen.getByText('This file is for German speakers, but your course is for Bulgarian speakers.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Apply these changes' })).toBeTruthy()
   })
 
   it('refuses an import over the limit with the numbers and disables apply', async () => {
-    const ctx = await plus()
+    const ctx = await learner()
     const real = ctx.client.store.get()
     vi.spyOn(ctx.client.store, 'get').mockReturnValue({
       ...real,
@@ -142,7 +142,7 @@ describe('CardImport', () => {
   })
 
   it('applies once with the keep-both choice, shows that it is done, and Done calls onDone', async () => {
-    const ctx = await plus()
+    const ctx = await learner()
     await ctx.client.addCard({ type: 'phrase', text: 'on the other hand', meaning: 'm' }, 'manual', ctx.client.l1)
     const onDone = vi.fn()
     const spy = vi.spyOn(ctx.client, 'importCards')
