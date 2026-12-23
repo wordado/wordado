@@ -1,4 +1,4 @@
-import { dayToIsoDate, Grade, localDay, MAX_PAGE_DAY_COMPLETE, MAX_PAGE_DOCUMENTS, SYNC_PAGE_SIZE, SYNC_PROTOCOL_VERSION, type WordId } from '@wordado/core'
+import { dayToIsoDate, FEATURE_PERSONAL_CARDS, Grade, localDay, MAX_PAGE_DAY_COMPLETE, MAX_PAGE_DOCUMENTS, SYNC_PAGE_SIZE, SYNC_PROTOCOL_VERSION, type PullRequest, type WordId } from '@wordado/core'
 import { describe, expect, it } from 'vitest'
 import { Database } from './database'
 import { pendingDocumentWrites } from './documents'
@@ -7,7 +7,7 @@ import { nodeSqliteDriver } from './drivers/nodeSqlite'
 import { appendAnswer, loadLearner, recordDayComplete, unpushedEvents, type AnswerInput, type Learner } from './learner'
 import { ensureDevice } from './meta'
 import { migrate } from './schema'
-import { backoffMs, readPulledXp, SyncEngine, type SyncTransport } from './sync'
+import { accountIsEmpty, backoffMs, readPulledXp, SyncEngine, type SyncTransport } from './sync'
 import { FakeServer } from './testing/fakeServer'
 import { testEnv, type TestEnv } from './testing/testEnv'
 
@@ -358,6 +358,44 @@ describe('SyncEngine', () => {
     const [x, y] = await Promise.all([a.engine.sync(), a.engine.sync()])
     expect([x, y]).toEqual(['synced', 'synced'])
     expect(server.pushes).toHaveLength(1)
+  })
+})
+
+describe('pull features (personal cards)', () => {
+  /** The server, with every pull request it is sent kept. */
+  function recording(server: FakeServer): { transport: SyncTransport; pulls: PullRequest[] } {
+    const pulls: PullRequest[] = []
+    const transport: SyncTransport = {
+      push: (page) => server.push(page),
+      pull: (request) => {
+        pulls.push(request)
+        return server.pull(request)
+      },
+    }
+    return { transport, pulls }
+  }
+
+  it('says on every sync pull that it understands personal cards', async () => {
+    const { env, server } = world()
+    const { transport, pulls } = recording(server)
+    const a = await device(transport, env)
+    await a.engine.sync()
+    expect(pulls).toHaveLength(1)
+    expect(pulls[0]?.features).toEqual([FEATURE_PERSONAL_CARDS])
+  })
+
+  it('says it too on the pull that decides whether an account is empty', async () => {
+    const { server } = world()
+    const { transport, pulls } = recording(server)
+    await accountIsEmpty(transport, 'demo-device')
+    expect(pulls).toHaveLength(1)
+    expect(pulls[0]?.features).toEqual([FEATURE_PERSONAL_CARDS])
+  })
+
+  it('does not take an account holding only a card for empty', async () => {
+    const { server } = world()
+    server.putDocument('card', 'u:abc', { kind: 'phrase', text: 'on the other hand' })
+    expect(await accountIsEmpty(server, 'demo-device')).toBe(false)
   })
 })
 

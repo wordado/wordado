@@ -1164,6 +1164,57 @@ main:focus,
   border-radius: 999px;
 }
 
+/* "My card": the learner's own card, labelled like "New to you". */
+.my-card {
+  margin: 0;
+  padding: 0.125rem 0.625rem;
+  font-weight: 600;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+}
+
+/* The learner's old mistake on a card's answer: shown plainly as wrong, never as something to learn. */
+.card-mistake.is-wrong {
+  color: var(--amber);
+  text-decoration: line-through;
+}
+
+.card-detail-label {
+  font-weight: 600;
+}
+
+/* A card's "My card" tag in the search list: its own look, apart from the course words' where-line. */
+.my-card-tag {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* My cards: the list reuses the word list's panel; the page's own spacing, and a card's stage as quiet text in its row. */
+.cards-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.card-stage {
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+/* The add and edit form, and the course word its phrase matches (offered instead of a second card). */
+.card-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.course-match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
 /* "Learn this word", under the answer on the card: quiet until it is on. */
 .learn-toggle {
   margin-top: var(--space-2);

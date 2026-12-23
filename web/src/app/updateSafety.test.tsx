@@ -21,6 +21,11 @@ describe('a safe moment to update (spec §9.1)', () => {
     }
   })
 
+  it('is never a card form or an import preview, but My cards’ list is fine', () => {
+    for (const route of ['card-new', 'card-edit', 'card-import'] as const) expect(safeToUpdate({ ...idle, route })).toBe(false)
+    expect(safeToUpdate({ ...idle, route: 'cards' })).toBe(true)
+  })
+
   it('is not the first-run setup, a pack being installed, a sync in flight, or an account notice not yet read', () => {
     expect(safeToUpdate({ ...idle, setup: true })).toBe(false)
     expect(safeToUpdate({ ...idle, installingPack: true })).toBe(false)

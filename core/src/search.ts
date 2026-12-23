@@ -1,3 +1,4 @@
+import type { Card } from './card'
 import { offeredThemes, themeEntries, type Corpus, type Theme } from './corpus'
 import { levelIndex, type CorpusEntry } from './types'
 import { corpusWordId, type WordId } from './wordId'
@@ -161,4 +162,29 @@ export function searchWordIndex(index: WordIndex, query: string): readonly strin
   }
   found.sort((a, b) => a.rank - b.rank || a.word.level - b.word.level || byText(a.word.head, b.word.head) || byText(a.word.entryId, b.word.entryId))
   return found.map(({ word }) => word.entryId)
+}
+
+/** What a personal card is found by: its main text, and what explains it. */
+const cardFields = ({ content }: Card): { readonly head: string; readonly other: string } =>
+  content.type === 'phrase' ? { head: content.text, other: content.meaning } : { head: content.prompt, other: content.answer }
+
+/**
+ * The personal cards a query finds, as word IDs, best match first: the card whose text or prompt is the query, then
+ * cards whose text or prompt holds every word of it, then cards found by the meaning or the answer. Within each, by
+ * word ID. No query (empty, blank or too short), no cards.
+ */
+export function searchCards(cards: ReadonlyMap<WordId, Card>, query: string): readonly WordId[] {
+  const words = searchWords(query)
+  if (!words) return []
+  const whole = words.join(' ')
+  const found: { readonly wordId: WordId; readonly rank: number }[] = []
+  for (const [wordId, card] of cards) {
+    const { head, other } = cardFields(card)
+    const headWords = tokens(head)
+    if (headWords.join(' ') === whole) found.push({ wordId, rank: 0 })
+    else if (matches(words, headWords)) found.push({ wordId, rank: 1 })
+    else if (matches(words, [...headWords, ...tokens(other)])) found.push({ wordId, rank: 2 })
+  }
+  found.sort((a, b) => a.rank - b.rank || byText(a.wordId, b.wordId))
+  return found.map(({ wordId }) => wordId)
 }

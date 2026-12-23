@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Client } from './client'
 import { nodeSqliteDriver } from './drivers/nodeSqlite'
 import type { PackFetcher } from './packs'
-import { ClientProvider, useClient, useProgress, useSessionPlan, useSyncStatus } from './react'
+import { ClientProvider, useCards, useClient, useProgress, useSessionPlan, useSyncStatus } from './react'
 import { testEnv } from './testing/testEnv'
 
 // happy-dom replaces the global URL class, so the path is built from the string form of import.meta.url.
@@ -49,6 +49,24 @@ describe('hooks', () => {
     })
     expect(screen.getByTestId('new').textContent).toBe('9')
     expect(screen.getByTestId('tier-new').textContent).toBe('59')
+  })
+
+  it('useCards returns the cards of the snapshot and follows an add', async () => {
+    const client = await Client.open({ driver: nodeSqliteDriver(), env: testEnv(), l1: 'bg' })
+    function Cards() {
+      const cards = useCards()
+      return <span data-testid="cards">{[...cards.values()].map((c) => (c.content.type === 'phrase' ? c.content.text : c.content.prompt)).join(',')}</span>
+    }
+    render(
+      <ClientProvider client={client}>
+        <Cards />
+      </ClientProvider>,
+    )
+    expect(screen.getByTestId('cards').textContent).toBe('')
+    await act(async () => {
+      await client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', 'bg')
+    })
+    expect(screen.getByTestId('cards').textContent).toBe('break the ice')
   })
 
   it('refuse to run outside a provider', () => {

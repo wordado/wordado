@@ -86,6 +86,29 @@ describe('checkDocumentWrite', () => {
   })
 })
 
+describe('card documents', () => {
+  const card = { type: 'phrase', text: 'break the ice', meaning: 'start a conversation', source: 'manual', l1: 'de', revision: 1 }
+  it('accepts a card on a user word ID, and its tombstone', () => {
+    expect(checkDocumentWrite(write('card', 'u:0b6f', card))).toEqual({ ok: true })
+    expect(checkDocumentWrite(write('card', 'u:0b6f', {}, true))).toEqual({ ok: true })
+    expect(SERVER_OWNED_DOCUMENT_TYPES.has(DOCUMENT_TYPES.card)).toBe(false)
+  })
+  it('refuses a key that is not a user word ID', () => {
+    expect(checkDocumentWrite(write('card', 'c:hello-1', card))).toMatchObject({ ok: false, errors: ['a card key must be a user word ID'] })
+    expect(checkDocumentWrite(write('card', '', card))).toMatchObject({ ok: false, errors: ['a card key must be a user word ID'] })
+    expect(checkDocumentWrite(write('card', 'rep-1', card))).toMatchObject({ ok: false, reason: 'invalid' })
+  })
+  it('refuses bad fields, an empty write that is not a tombstone, and a document that is too large', () => {
+    expect(checkDocumentWrite(write('card', 'u:0b6f', { ...card, text: '' }))).toMatchObject({ ok: false, reason: 'invalid' })
+    expect(checkDocumentWrite(write('card', 'u:0b6f', { ...card, l1: 'xx' }))).toMatchObject({ ok: false, reason: 'invalid' })
+    expect(checkDocumentWrite(write('card', 'u:0b6f', {}))).toMatchObject({ ok: false, reason: 'invalid' })
+    expect(checkDocumentWrite(write('card', 'u:0b6f', { ...card, padding: 'x'.repeat(MAX_DOCUMENT_BYTES) }))).toMatchObject({ ok: false, reason: 'invalid' })
+  })
+  it('still refuses a type it does not know', () => {
+    expect(checkDocumentWrite(write('cards', 'u:0b6f', card))).toMatchObject({ ok: false, errors: ['unknown document type cards'] })
+  })
+})
+
 describe('course documents', () => {
   it('accepts a parked course keyed by a target', () => {
     expect(checkDocumentWrite(write('course', 'en', { l1: 'bg', declaredLevel: 'B1', activeTheme: 'food' }))).toEqual({ ok: true })

@@ -61,6 +61,15 @@ describe('Settings: the menu', () => {
     online.mockRestore()
   })
 
+  it('has a My cards row that leads to the learner’s own cards, for a signed-in learner only', async () => {
+    const ctx = await setup()
+    const out = renderWith(<Settings section={null} />, ctx)
+    expect(screen.queryByRole('link', { name: /^My cards/ })).toBeNull()
+    out.unmount()
+    renderWith(<Settings section={null} />, { ...ctx, account: ana })
+    expect(row(/^My cards/).getAttribute('href')).toBe('/cards')
+  })
+
   it('lists each section with what it is set to, each on its own page', async () => {
     const ctx = await setup()
     renderWith(<Settings section={null} />, ctx)

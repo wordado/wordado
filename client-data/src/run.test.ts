@@ -1,5 +1,6 @@
-import { corpusWordId, DAY_MS, Grade, RELEARN_DELAY_MS, themeEntries, XP_AMOUNTS, type Mode, type WordId } from '@wordado/core'
+import { corpusWordId, DAY_MS, Grade, RELEARN_DELAY_MS, themeEntries, userWordId, XP_AMOUNTS, type Card, type Mode, type WordId } from '@wordado/core'
 import { describe, expect, it, vi } from 'vitest'
+import { Client } from './client'
 import { MatchingRun } from './matching'
 import { ITEM_SETTLE_MS, PRACTICE_RUN_SIZE, StudyRun, visitProgress, type RunOptions } from './run'
 import { openSampleClient } from './testing/sample'
@@ -826,5 +827,81 @@ describe('a visit’s practice of one unit or theme covers it before repeating (
     expect(visitProgress(client, scope)).toMatchObject({ seen: 10, total: 25 })
     const again = await openSampleClient(env)
     expect(visitProgress(again, scope)).toMatchObject({ seen: 0, total: 25 })
+  })
+})
+
+describe('StudyRun with personal cards (S1, S8)', () => {
+  const card = (n: number): Card => ({
+    wordId: userWordId(`00000000-0000-4000-8000-00000000000${n}`),
+    content: { type: 'phrase', text: `phrase ${n}`, meaning: `meaning ${n}` },
+    source: 'manual',
+    l1: 'bg',
+    revision: 1,
+    editedFields: [],
+  })
+
+  /** The client as it will be once it holds `cards`: the snapshot lists them, and the plan serves `newWords` first. */
+  function holding(client: Client, cards: readonly Card[], newWords: readonly WordId[] = []): void {
+    const live = Object.getOwnPropertyDescriptor(Client.prototype, 'snapshot')!.get!
+    const map = new Map(cards.map((c) => [c.wordId, c]))
+    vi.spyOn(client, 'snapshot', 'get').mockImplementation(() => {
+      const real = live.call(client)
+      return { ...real, cards: map, plan: real.plan && { ...real.plan, newWords: [...newWords, ...real.plan.newWords] } }
+    })
+  }
+
+  it('shows a card as a flashcard in the session and records its answer (S1)', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const mine = card(1)
+    holding(client, [mine], [mine.wordId])
+    const run = await StudyRun.start(client, env, options())
+    expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine.wordId, card: mine, direction: 'l1_to_en' })
+    env.advance(ITEM_SETTLE_MS)
+    run.reveal()
+    env.advance(ITEM_SETTLE_MS)
+    await run.rate(Grade.Good)
+    expect(run.snapshot.answered).toBe(1)
+    expect(client.snapshot.states.get(mine.wordId)?.reps).toBe(1)
+  })
+
+  it('shows a card even when the learner chose multiple choice for the run', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const mine = card(1)
+    holding(client, [mine], [mine.wordId])
+    const run = await StudyRun.start(client, env, options({ mode: 'multiple_choice' }))
+    expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine.wordId })
+  })
+
+  it('skips a u: word that is not a live card, and serves the next', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const gone = card(2)
+    holding(client, [], [gone.wordId])
+    const run = await StudyRun.start(client, env, options())
+    expect(run.snapshot.phase).toBe('prompt')
+    expect(run.snapshot.item?.wordId).toBe(client.snapshot.plan!.newWords[1])
+    expect(run.snapshot.item?.mode).not.toBeUndefined()
+  })
+
+  it('practises only the learner\'s cards under the cards scope, started or not (S8)', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const mine = [card(1), card(2), card(3)]
+    holding(client, mine)
+    const run = await StudyRun.start(client, env, options({ kind: 'practice', scope: { kind: 'cards', id: 'cards' } }))
+    expect(run.snapshot.remaining).toBe(3)
+    const seen: WordId[] = []
+    for (let guard = 0; guard < 10 && run.snapshot.item; guard += 1) {
+      const { item } = run.snapshot
+      seen.push(item.wordId)
+      env.advance(ITEM_SETTLE_MS)
+      run.reveal()
+      env.advance(ITEM_SETTLE_MS)
+      await run.rate(Grade.Good)
+    }
+    expect([...seen].sort()).toEqual(mine.map((c) => c.wordId).sort())
+    expect(run.snapshot).toMatchObject({ phase: 'done', answered: 3, opened: [] })
   })
 })

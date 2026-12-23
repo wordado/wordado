@@ -1,3 +1,4 @@
+import { validateCardFields } from './card'
 import { isCourseL1, isSupportedL1, validateSettingsPatch } from './settings'
 import { isTarget } from './target'
 import { CEFR_LEVELS } from './types'
@@ -17,6 +18,8 @@ export const DOCUMENT_TYPES = {
   contentReport: 'content_report',
   /** Another course's level, theme and L1 (spec §8.6), keyed by its target. */
   course: 'course',
+  /** A learner's own phrase or error card, keyed by its user word ID. */
+  card: 'card',
 } as const
 export type DocumentType = (typeof DOCUMENT_TYPES)[keyof typeof DOCUMENT_TYPES]
 
@@ -126,6 +129,8 @@ function checkFields(type: string, key: string, fields: Readonly<Record<string, 
         ...unknownFields(fields, ['l1', 'declaredLevel', 'activeTheme']),
       ]
     }
+    case DOCUMENT_TYPES.card:
+      return [...(isWordId(key) && key.startsWith('u:') ? [] : ['a card key must be a user word ID']), ...validateCardFields(fields, deleted)]
     default:
       return [`unknown document type ${type}`]
   }

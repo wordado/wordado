@@ -32,6 +32,17 @@ VAPID pair in `.dev.vars` (`pnpm --filter @wordado/server vapid-keys`).
   to core's full derivation.
 - Migrations in `migrations/` are forward-only: add a file, never edit one.
 
+## Granting `plus`
+
+Until a paid tier exists, an operator grants the `plus` tier (which holds `capture.import`) by script. It names
+the learner by id or email and runs against the database `DATABASE_URL` points at:
+
+```bash
+DATABASE_URL=<postgres url> pnpm --filter @wordado/server grant-plus <learner id or email>
+```
+
+The learner's next pull carries the new entitlement; running it again changes nothing but the version.
+
 ## Deploying
 
 `wrangler.jsonc`'s top level is local only (`wordado-local`). `env.preview` and `env.production`

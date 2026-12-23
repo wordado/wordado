@@ -123,3 +123,64 @@ describe('focus on the search screen', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Food and drink' }))
   })
 })
+
+describe('My cards', () => {
+  const at = (path: string) => window.history.replaceState(null, '', path)
+  const here = () => window.location.pathname + window.location.search
+
+  it('shows the list on /cards, not today, and leads to adding and importing', async () => {
+    at('/cards')
+    renderWith(app(), await setup())
+    expect(screen.getByRole('heading', { level: 1, name: 'My cards' })).toBeTruthy()
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add a card' })))
+    expect(here()).toBe('/cards/new')
+    expect(screen.getByLabelText('Phrase')).toBeTruthy()
+    await act(async () => navigate({ name: 'cards' }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Import cards' })))
+    expect(here()).toBe('/cards/import')
+    expect(screen.getByRole('heading', { name: 'Import cards' })).toBeTruthy()
+  })
+
+  it('adds a card from the form and goes back to the list; cancelling goes back too', async () => {
+    at('/cards/new')
+    const ctx = await setup()
+    renderWith(app(), ctx)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' })))
+    expect(here()).toBe('/cards')
+    await act(async () => navigate({ name: 'card-new' }))
+    fireEvent.change(screen.getByLabelText('Phrase'), { target: { value: 'break the ice' } })
+    fireEvent.change(screen.getByLabelText('Meaning'), { target: { value: 'start a conversation' } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save card' })))
+    expect(here()).toBe('/cards')
+    expect(screen.getByText('break the ice')).toBeTruthy()
+  })
+
+  it('asks for a mistake card when the address does', async () => {
+    at('/cards/new?type=error')
+    renderWith(app(), await setup())
+    expect(screen.getByLabelText('Correct answer')).toBeTruthy()
+    expect(screen.queryByLabelText('Phrase')).toBeNull()
+    await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Phrase' })))
+    expect(here()).toBe('/cards/new')
+    expect(screen.getByLabelText('Phrase')).toBeTruthy()
+  })
+
+  it('edits a card by its ID and returns to the list', async () => {
+    const ctx = await setup()
+    const wordId = await act(() => ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', ctx.client.snapshot.corpus!.l1))
+    at(`/cards/${encodeURIComponent(wordId)}/edit`)
+    renderWith(app(), ctx)
+    expect((screen.getByLabelText('Phrase') as HTMLInputElement).value).toBe('break the ice')
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' })))
+    expect(here()).toBe('/cards')
+  })
+
+  it('starts a practice run over only the learner’s own cards', async () => {
+    const ctx = await setup()
+    await act(() => ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', ctx.client.snapshot.corpus!.l1))
+    at('/cards')
+    renderWith(app(), ctx)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Practise only my cards' })))
+    expect(here()).toBe('/practice/words?scope=cards')
+  })
+})

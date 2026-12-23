@@ -1,4 +1,5 @@
 import {
+  FEATURE_PERSONAL_CARDS,
   MAX_PAGE_DAY_COMPLETE,
   MAX_PAGE_DOCUMENTS,
   SYNC_PAGE_SIZE,
@@ -212,7 +213,12 @@ export class SyncEngine {
   private async pull(): Promise<'ok' | 'upgrade_required'> {
     const { db, env, learner, transport } = this.deps
     const documentsSince = Number((await getMeta(db.driver, 'documents_since')) ?? '0')
-    const response = await transport.pull({ protocolVersion: SYNC_PROTOCOL_VERSION, deviceId: learner.deviceId, documentsSince })
+    const response = await transport.pull({
+      protocolVersion: SYNC_PROTOCOL_VERSION,
+      deviceId: learner.deviceId,
+      documentsSince,
+      features: [FEATURE_PERSONAL_CARDS],
+    })
     if (response.status === 'upgrade_required') return 'upgrade_required'
     await db.transaction(async (tx) => {
       await replaceSnapshot(tx, {
@@ -244,10 +250,12 @@ export class UpgradeRequiredError extends Error {
  * completed day, no document the learner wrote. Server-owned documents (the
  * entitlement every account gets) do not count. Only such an account takes a
  * demo; any other would have to be merged, which the design rules out. One
- * pull, from the asking device, changing nothing.
+ * pull, from the asking device, changing nothing. The pull says this build
+ * understands personal cards: without it the server hides them, and an account
+ * holding only cards would look empty.
  */
 export async function accountIsEmpty(transport: SyncTransport, deviceId: string): Promise<boolean> {
-  const response = await transport.pull({ protocolVersion: SYNC_PROTOCOL_VERSION, deviceId, documentsSince: 0 })
+  const response = await transport.pull({ protocolVersion: SYNC_PROTOCOL_VERSION, deviceId, documentsSince: 0, features: [FEATURE_PERSONAL_CARDS] })
   if (response.status === 'upgrade_required') throw new UpgradeRequiredError()
   return response.reviewStates.length === 0 && response.dayComplete.length === 0 && response.documents.every((d) => d.class === 'server_owned')
 }

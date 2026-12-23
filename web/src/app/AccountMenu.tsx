@@ -48,6 +48,9 @@ export function AccountMenu() {
           <SyncLine />
           <ul>
             <li>
+              <Link to={{ name: 'cards' }}>{t('cards.menuItem')}</Link>
+            </li>
+            <li>
               <Link to={{ name: 'settings', section: 'account' }}>{t('account.settings')}</Link>
             </li>
             <li>

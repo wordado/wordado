@@ -1,21 +1,29 @@
 import {
   canUse,
+  cardFromFields,
+  cardToFields,
   courseSwitchPatch,
   coursePackId,
   isCourseL1,
   isDayComplete,
+  optionalCardFields,
   utcDay,
   type AudioClip,
   type Capability,
+  type Card,
+  type CardContent,
+  type CardSource,
   type CefrLevel,
   type Corpus,
   type CorpusEntry,
   type Course,
   type ParkedCourse,
   type Entitlement,
+  type ImportPreview,
   type L1,
   type Mode,
   type PackManifest,
+  type ParsedCard,
   type ReportRecord,
   type ReviewEvent,
   type ReviewState,
@@ -24,9 +32,11 @@ import {
   type Target,
   type WordFlag,
   type WordId,
+  validateCardFields,
 } from '@wordado/core'
+import { addCard, deleteCard, readCards, readDeletedCards, updateCard } from './cards'
 import { Database } from './database'
-import { pendingDocumentWrites } from './documents'
+import { getDocument, pendingDocumentWrites, writeLocalPatch, type Fields } from './documents'
 import { addContentReport, addUnlocks, patchSettings, readAliases, readEntitlement, readFlags, readParkedCourse, readReports, readSettings, readToLearn, readUnlocks, setFlag, setToLearn, writeParkedCourse, type ContentReportInput } from './documentTypes'
 import type { SqlDriver } from './driver'
 import type { ClientEnv } from './env'
@@ -69,6 +79,8 @@ export interface ClientSnapshot {
   readonly states: ReadonlyMap<WordId, ReviewState>
   readonly settings: Settings
   readonly flags: ReadonlyMap<WordId, WordFlag>
+  /** The learner's own cards (spec: personal cards), by word ID; deleted and unreadable ones are left out. */
+  readonly cards: ReadonlyMap<WordId, Card>
   /**
    * Words the learner chose to learn that are not started yet, in the order chosen (spec §7.4): the daily session
    * serves them first. Empty before a pack is active.
@@ -100,6 +112,24 @@ export interface AnswerResult {
   readonly opened: readonly string[]
 }
 
+/** What the learner decided about an import, with the cards of the file that `preview`'s rows name. */
+export interface ImportChoices {
+  /** The file's valid cards (`parseCardFile`'s `valid`): the preview's rows carry no content. */
+  readonly cards: readonly ParsedCard[]
+  /** Likely duplicates to import anyway. */
+  readonly keepBoth: ReadonlySet<WordId>
+  /** Cards deleted in Wordado to bring back. */
+  readonly restore: ReadonlySet<WordId>
+}
+
+/** Thrown by `Client.importCards` when it refuses before writing anything. */
+export class CardImportRefused extends Error {
+  constructor(readonly reason: 'not_allowed' | 'over_limit') {
+    super(reason === 'not_allowed' ? 'Importing cards is not part of this account' : 'The import would pass the limit of personal cards')
+    this.name = 'CardImportRefused'
+  }
+}
+
 /** Thrown by a Client that has been closed, or is closing, when asked for new work. */
 export class ClientClosed extends Error {
   constructor() {
@@ -118,6 +148,7 @@ export class Client {
   private packVersion: number | null = null
   private settings!: Settings
   private flags: Map<WordId, WordFlag> = new Map()
+  private cards: Map<WordId, Card> = new Map()
   private toLearn: Map<WordId, number> = new Map()
   private unlocked: Set<string> = new Set()
   private entitlement: Entitlement | null = null
@@ -183,10 +214,15 @@ export class Client {
   private async reloadDocuments(): Promise<void> {
     this.settings = await readSettings(this.db.driver)
     this.flags = await readFlags(this.db.driver)
+    this.cards = await this.readCardMap()
     this.toLearn = await readToLearn(this.db.driver)
     this.unlocked = await readUnlocks(this.db.driver)
     this.entitlement = await readEntitlement(this.db.driver)
     this.learner.aliases = await readAliases(this.db.driver)
+  }
+
+  private async readCardMap(): Promise<Map<WordId, Card>> {
+    return new Map((await readCards(this.db.driver)).map((card) => [card.wordId, card]))
   }
 
   /** The study inputs as of now; null before a pack is active. */
@@ -199,6 +235,7 @@ export class Client {
       flags: this.flags,
       unlocked: this.unlocked,
       toLearn: this.toLearn,
+      cards: this.cards,
       now: this.env.now(),
       tzOffsetMin: this.env.tzOffsetMin(),
     }
@@ -219,6 +256,7 @@ export class Client {
       states: this.learner.states,
       settings: this.settings,
       flags: this.flags,
+      cards: this.cards,
       toLearn: ctx ? toLearnWords(ctx) : [],
       unlocked: this.unlocked,
       plan,
@@ -452,6 +490,87 @@ export class Client {
     return this.guarded(async () => {
       await this.db.transaction((tx) => setToLearn(tx, wordId, on ? this.env.now() : null))
       this.toLearn = await readToLearn(this.db.driver)
+      this.refresh()
+    })
+  }
+
+  /** Adds a personal card; it is saved on the device at once, works offline and syncs like any document. */
+  addCard(content: CardContent, source: CardSource, l1: string): Promise<WordId> {
+    return this.guarded(async () => {
+      const wordId = await this.db.transaction((tx) => addCard(tx, this.env, content, source, l1))
+      this.cards = await this.readCardMap()
+      this.refresh()
+      return wordId
+    })
+  }
+
+  /** Changes fields of a personal card: they are kept by a later import. Throws for a card that is missing or a result that is not valid. */
+  editCard(wordId: WordId, patch: Partial<CardContent>): Promise<void> {
+    return this.guarded(async () => {
+      await this.db.transaction((tx) => updateCard(tx, wordId, patch))
+      this.cards = await this.readCardMap()
+      this.refresh()
+    })
+  }
+
+  /** The cards the learner deleted, with the revision each was deleted at: what the import screen needs to offer restoring them. */
+  deletedCards(): Promise<ReadonlyMap<WordId, number>> {
+    return readDeletedCards(this.db.driver)
+  }
+
+  deleteCard(wordId: WordId): Promise<void> {
+    return this.guarded(async () => {
+      await this.db.transaction((tx) => deleteCard(tx, wordId))
+      this.cards = await this.readCardMap()
+      this.refresh()
+    })
+  }
+
+  /**
+   * Writes what a previewed import decided, all or nothing (one transaction): new and course-matching cards, the
+   * duplicates and deleted cards the learner chose to keep, and newer revisions of cards held (the learner's own edits
+   * are kept). Refuses before writing anything when the account may not import or the import would pass the limit.
+   * The cards are the learner's current L1's.
+   */
+  importCards(preview: ImportPreview, choices: ImportChoices): Promise<void> {
+    return this.guarded(async () => {
+      if (!this.canUse('capture.import')) throw new CardImportRefused('not_allowed')
+      if (preview.overLimit) throw new CardImportRefused('over_limit')
+      const l1 = this.l1
+      const content = new Map(choices.cards.map((c) => [c.wordId, c.content]))
+      await this.db.transaction(async (tx) => {
+        for (const row of preview.rows) {
+          const written =
+            row.status === 'new' || row.status === 'course_match' || row.status === 'updated' ||
+            (row.status === 'duplicate' && choices.keepBoth.has(row.wordId)) ||
+            (row.status === 'deleted' && choices.restore.has(row.wordId))
+          if (!written) continue
+          const imported = content.get(row.wordId)
+          if (!imported) throw new Error(`The import has no card for ${row.wordId}`)
+          // A restored card still holds the fields it was deleted with, so any stored row can carry stale optional fields.
+          const doc = await getDocument(tx, 'card', row.wordId)
+          const held = row.status === 'updated' && doc && !doc.deleted ? cardFromFields(row.wordId, doc.fields) : null
+          if (row.status === 'updated' && !held) throw new Error(`No card ${row.wordId} to update`)
+          // A field the learner changed in Wordado is kept; the rest follows the file.
+          const kept = Object.fromEntries(Object.entries(held?.content ?? {}).filter(([name]) => held?.editedFields.includes(name)))
+          const merged = { ...imported, ...kept } as CardContent
+          const fields = cardToFields({
+            content: merged,
+            source: held?.source ?? 'import',
+            l1: held?.l1 ?? l1,
+            revision: row.revision,
+            editedFields: held ? [...held.editedFields] : [],
+          })
+          // A patch only adds or overwrites, so an optional field the newer revision dropped is cleared with null.
+          const cleared = Object.fromEntries(
+            optionalCardFields(merged.type).filter((name) => doc?.fields[name] != null && fields[name] === undefined).map((name) => [name, null]),
+          )
+          const problems = validateCardFields({ ...fields, ...cleared }, false)
+          if (problems.length > 0) throw new Error(`Invalid card ${row.wordId}: ${problems.join(', ')}`)
+          await writeLocalPatch(tx, 'card', row.wordId, { ...fields, ...cleared } as Fields, false)
+        }
+      })
+      this.cards = await this.readCardMap()
       this.refresh()
     })
   }

@@ -31,6 +31,8 @@ function input(over: Partial<SessionInput> = {}): SessionInput {
     reviewsDoneToday: 0,
     newWordsDoneToday: 0,
     personalNew: [],
+    personalCardNew: [],
+    personalCardsDoneToday: 0,
     collectionNew: null,
     pathNew: [],
     ...over,
@@ -237,6 +239,65 @@ describe('words the learner chose to learn (spec §7.4)', () => {
     expect(plan.newWords).toEqual([w(9), w(6), w(1)])
     const backlog = new Map(Array.from({ length: 3 }, (_, i) => seen(30 + i, 20)))
     expect(composeSession(input({ states: backlog, reviewCap: 2, personalNew, pathNew: [w(1)] }))).toMatchObject({ newWords: [], newWordsPaused: true })
+  })
+})
+
+describe('composeSession: personal cards share the daily new-word budget', () => {
+  const cards = (from: number, n: number) => Array.from({ length: n }, (_, i) => w(from + i))
+  const pathNew = cards(1, 20)
+
+  it('caps a large import at half the limit while course words wait', () => {
+    const plan = composeSession(input({ newWordLimit: 10, personalCardNew: cards(200, 50), pathNew }))
+    expect(plan.newWords).toEqual([...cards(200, 5), ...cards(1, 5)])
+  })
+
+  it('caps against an active collection the same way', () => {
+    const plan = composeSession(input({ newWordLimit: 6, personalCardNew: cards(200, 50), collectionNew: [w(70), w(71), w(72)], pathNew }))
+    expect(plan.newWords).toEqual([w(200), w(201), w(202), w(70), w(71), w(72)])
+  })
+
+  it('lets cards take the whole remainder when no course word waits', () => {
+    expect(composeSession(input({ newWordLimit: 10, personalCardNew: cards(200, 50) })).newWords).toEqual(cards(200, 10))
+    const spent = input({ newWordLimit: 10, personalCardNew: cards(200, 50), states: new Map([seen(1, 3)]), pathNew: [w(1)] })
+    expect(composeSession(spent).newWords).toEqual(cards(200, 10))
+  })
+
+  it('does not cap Learn-this-word: it fills first, then cards take what is left of their half', () => {
+    const plan = composeSession(input({ newWordLimit: 10, personalNew: cards(100, 8), personalCardNew: cards(200, 50), pathNew }))
+    expect(plan.newWords).toEqual([...cards(100, 8), w(200), w(201)])
+  })
+
+  it('counts cards done today against the shared limit and against their half', () => {
+    const plan = composeSession(input({ newWordLimit: 10, newWordsDoneToday: 2, personalCardsDoneToday: 3, personalCardNew: cards(200, 50), pathNew }))
+    // quota 5; card cap floor(10/2) - 3 = 2
+    expect(plan.newWords).toEqual([w(200), w(201), w(1), w(2), w(3)])
+  })
+
+  it('never exceeds the limit across sessions of one day', () => {
+    const limit = 10
+    const first = composeSession(input({ newWordLimit: limit, personalCardNew: cards(200, 50), pathNew })).newWords
+    const cardsFirst = first.filter((id) => id >= w(200)).length
+    const second = composeSession(
+      input({ newWordLimit: limit, newWordsDoneToday: first.length - cardsFirst, personalCardsDoneToday: cardsFirst, personalCardNew: cards(200 + cardsFirst, 50), pathNew: cards(1 + first.length - cardsFirst, 20) }),
+    ).newWords
+    expect(second).toEqual([])
+  })
+
+  it('serves nothing when the daily limit is spent by cards alone, and while new words are paused', () => {
+    expect(composeSession(input({ newWordLimit: 10, personalCardsDoneToday: 10, personalCardNew: cards(200, 5) })).newWords).toEqual([])
+    const backlog = new Map(Array.from({ length: 6 }, (_, i) => seen(i + 1, 5)))
+    expect(composeSession(input({ states: backlog, reviewCap: 2, personalCardNew: cards(200, 5) }))).toMatchObject({ newWords: [], newWordsPaused: true })
+  })
+
+  it('leaves out card words that are started, set aside, or already listed', () => {
+    const flags = new Map<WordId, WordFlag>([[w(201), 'known']])
+    const plan = composeSession(input({ states: new Map([seen(200, 0)]), flags, personalNew: [w(202)], personalCardNew: [w(200), w(201), w(202), w(203)] }))
+    expect(plan.newWords).toEqual([w(202), w(203)])
+  })
+
+  it('without cards, behaves exactly as before', () => {
+    const plan = composeSession(input({ newWordLimit: 4, newWordsDoneToday: 1, personalNew: [w(50)], pathNew: [w(1), w(2), w(3)] }))
+    expect(plan.newWords).toEqual([w(50), w(1), w(2)])
   })
 })
 

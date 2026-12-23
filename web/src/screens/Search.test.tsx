@@ -282,6 +282,68 @@ describe('Search', () => {
     expect(within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Word actions: teacher', 'Report this word: teacher'])
   })
 
+  describe('the learner’s own cards', () => {
+    const addPhrase = (ctx: Awaited<ReturnType<typeof setup>>, text: string, meaning: string) =>
+      act(() => ctx.client.addCard({ type: 'phrase', text, meaning }, 'manual', ctx.client.snapshot.corpus!.l1))
+
+    it('shows a card that matches, marked as the learner’s own, with no report action, and counts it', async () => {
+      const ctx = await setup()
+      await addPhrase(ctx, 'teacher’s pet', 'a favourite pupil')
+      renderWith(<Search q="teacher" />, ctx)
+      expect(words()).toEqual(['teacher', 'teacher’s pet'])
+      expect(status()).toBe('2 words')
+      const row = rows()[1]!
+      expect(within(row.querySelector<HTMLElement>('.word-where')!).getByText('My card')).toBeTruthy()
+      expect(within(row).queryByRole('button')).toBeNull()
+      expect(within(rows()[0]!).queryByText('My card')).toBeNull()
+    })
+
+    it('finds a card by its meaning, and shows only the card when no course word matches', async () => {
+      const ctx = await setup()
+      await addPhrase(ctx, 'under the weather', 'slightly ill')
+      renderWith(<Search q="slightly" />, ctx)
+      expect(words()).toEqual(['under the weather'])
+      expect(status()).toBe('1 word')
+      expect(screen.queryByText(/The sample has/)).toBeNull()
+    })
+
+    it('shows card text as text, not markup', async () => {
+      const ctx = await setup()
+      await addPhrase(ctx, 'zzmark <b>up</b>', 'x')
+      renderWith(<Search q="zzmark" />, ctx)
+      expect(words()).toEqual(['zzmark <b>up</b>'])
+      expect(rows()[0]!.querySelector('b')).toBeNull()
+    })
+
+    it('leaves a search with no card hit as it was, and the empty state when nothing matches', async () => {
+      const ctx = await setup()
+      await addPhrase(ctx, 'under the weather', 'slightly ill')
+      renderWith(<Search q="zzzz" />, ctx)
+      expect(status()).toBe('No word in the course matches “zzzz”.')
+      expect(screen.queryByRole('list')).toBeNull()
+    })
+
+    it('keeps the cards in the focus order of "Show more"', async () => {
+      const ctx = await setup()
+      await addPhrase(ctx, 'qqfind one', 'first')
+      await addPhrase(ctx, 'qqfind two', 'second')
+      const snapshot = ctx.client.snapshot
+      const entries = new Map([...snapshot.corpus!.entries].map(([id, e]) => [id, { ...e, sense: 'qqfind' }]))
+      ctx.client.store.set({ ...snapshot, corpus: { ...snapshot.corpus!, entries } })
+      renderWith(<Search q="qqfind" />, ctx)
+      expect(rows()).toHaveLength(30)
+      expect(status()).toBe('62 words')
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Show more' })))
+      expect(rows()).toHaveLength(60)
+      expect(rows()[30]!.contains(document.activeElement)).toBe(true)
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Show more' })))
+      expect(rows()).toHaveLength(62)
+      // The first row added is a card, which has no button or link: the row itself takes focus.
+      expect(rows()[60]).toBe(document.activeElement)
+      expect(rows()[60]!.querySelector('.word-where')!.textContent).toBe('My card')
+    })
+  })
+
   it('does not find a retired word', async () => {
     const ctx = await setup()
     const snapshot = ctx.client.snapshot

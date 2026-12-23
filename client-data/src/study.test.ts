@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { corpusWordId, DEFAULT_SETTINGS, Grade, loadCorpus, themeEntries, validatePack, type CefrLevel, type Corpus, type WordFlag, type WordId } from '@wordado/core'
+import { corpusWordId, DEFAULT_SETTINGS, Grade, loadCorpus, themeEntries, userWordId, validatePack, type Card, type CefrLevel, type Corpus, type WordFlag, type WordId } from '@wordado/core'
 import { describe, expect, it } from 'vitest'
 import { Database } from './database'
 import { nodeSqliteDriver } from './drivers/nodeSqlite'
@@ -78,6 +78,77 @@ describe('sessionPlan', () => {
     await learnUnit(db, env, learner, 'a1-01')
     expect(newUnlocks(ctx({ now: env.now() }))).toEqual(['a1-01', 'a1-02'])
     expect(newUnlocks(ctx({ now: env.now(), unlocked: new Set(['a1-01', 'a1-02']) }))).toEqual([])
+  })
+})
+
+const phraseCard = (n: number): Card => ({
+  wordId: userWordId(`00000000-0000-4000-8000-00000000000${n}`),
+  content: { type: 'phrase', text: `phrase ${n}`, meaning: `meaning ${n}` },
+  source: 'manual',
+  l1: 'bg',
+  revision: 1,
+  editedFields: [],
+})
+
+describe('sessionPlan with personal cards (S1, S2)', () => {
+  const cardMap = (...cards: Card[]) => new Map<WordId, Card>(cards.map((c) => [c.wordId, c]))
+
+  it('serves a new card, one with no state and no flag, in the plan', async () => {
+    const { ctx } = await setup()
+    const [a, b] = [phraseCard(1), phraseCard(2)]
+    const plan = sessionPlan(ctx({ cards: cardMap(a, b), settings: { ...DEFAULT_SETTINGS, newWordLimit: 10 } }))
+    expect(plan.newWords).toContain(a.wordId)
+    expect(plan.newWords).toContain(b.wordId)
+    expect(plan.newWords.indexOf(a.wordId)).toBeLessThan(plan.newWords.indexOf(b.wordId))
+  })
+
+  it('leaves out a card with a flag, and one that is not a live card', async () => {
+    const { ctx } = await setup()
+    const [flagged, live] = [phraseCard(1), phraseCard(2)]
+    const gone = phraseCard(3)
+    const plan = sessionPlan(ctx({ cards: cardMap(flagged, live), flags: new Map<WordId, WordFlag>([[flagged.wordId, 'known']]) }))
+    expect(plan.newWords).toContain(live.wordId)
+    expect(plan.newWords).not.toContain(flagged.wordId)
+    expect(plan.newWords).not.toContain(gone.wordId)
+  })
+
+  it('does not serve a card that has review state as new, and reviews it when due', async () => {
+    const { db, env, learner, ctx } = await setup()
+    const card = phraseCard(1)
+    await appendAnswer(db, env, learner, answer(card.wordId, { mode: 'flashcard', direction: 'l1_to_en' }))
+    expect(sessionPlan(ctx({ cards: cardMap(card), now: env.now() })).newWords).not.toContain(card.wordId)
+    env.advance(3 * 86_400_000)
+    expect(sessionPlan(ctx({ cards: cardMap(card), now: env.now() })).reviews).toContain(card.wordId)
+  })
+
+  it('takes at most half the limit while course words wait, then the card answered today counts against the shared limit', async () => {
+    const { db, env, learner, ctx } = await setup()
+    const cards = [1, 2, 3, 4, 5, 6].map(phraseCard)
+    const settings = { ...DEFAULT_SETTINGS, newWordLimit: 4 }
+    const first = sessionPlan(ctx({ cards: cardMap(...cards), settings }))
+    expect(first.newWords.filter((id) => id.startsWith('u:'))).toHaveLength(2)
+    expect(first.newWords).toHaveLength(4)
+    await appendAnswer(db, env, learner, answer(cards[0]!.wordId, { mode: 'flashcard', direction: 'l1_to_en' }))
+    const after = sessionPlan(ctx({ cards: cardMap(...cards), settings, now: env.now() }))
+    // One card done: the budget has three left, of which one more card fits under the half cap.
+    expect(after.newWords).toHaveLength(3)
+    expect(after.newWords.filter((id) => id.startsWith('u:'))).toHaveLength(1)
+  })
+
+  it('charges a course word and a card to the same limit, each once', async () => {
+    const { db, env, learner, ctx } = await setup()
+    const cards = [1, 2, 3].map(phraseCard)
+    const settings = { ...DEFAULT_SETTINGS, newWordLimit: 4 }
+    await appendAnswer(db, env, learner, answer('c:hello-1'))
+    await appendAnswer(db, env, learner, answer(cards[0]!.wordId, { mode: 'flashcard', direction: 'l1_to_en' }))
+    const plan = sessionPlan(ctx({ cards: cardMap(...cards), settings, now: env.now() }))
+    // Two of four are done today: two remain, not one (a card counted twice) and not three.
+    expect(plan.newWords).toHaveLength(2)
+  })
+
+  it('gives a learner with no cards the same plan as before (X1)', async () => {
+    const { ctx } = await setup()
+    expect(sessionPlan(ctx({ cards: new Map() }))).toEqual(sessionPlan(ctx()))
   })
 })
 

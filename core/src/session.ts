@@ -33,6 +33,13 @@ export interface SessionInput {
    * (`learnQueue`); Phase 2 adds the personal dictionary's words to it.
    */
   readonly personalNew: readonly WordId[]
+  /**
+   * The new `u:` card words, in serve order. They draw on the same daily limit as every other new word: while course
+   * words wait they may take at most half of it, so a large import never crowds the course out.
+   */
+  readonly personalCardNew: readonly WordId[]
+  /** Distinct `u:` card words introduced today; counted against the daily limit with `newWordsDoneToday`. */
+  readonly personalCardsDoneToday: number
   /** Null when no collection is active. */
   readonly collectionNew: readonly WordId[] | null
   readonly pathNew: readonly WordId[]
@@ -92,24 +99,35 @@ export function composeSession(input: SessionInput): SessionPlan {
   const capLeft = Math.max(0, input.reviewCap - input.reviewsDoneToday)
   const newWordsPaused = scheduled.length > capLeft
   const limit = Math.min(Math.max(input.newWordLimit, 0), MAX_NEW_WORD_LIMIT)
-  const quota = newWordsPaused ? 0 : Math.max(0, limit - input.newWordsDoneToday)
+  const quota = newWordsPaused ? 0 : Math.max(0, limit - input.newWordsDoneToday - input.personalCardsDoneToday)
 
   // Only words that can still be introduced decide which source is live: a
   // collection whose remaining words are all introduced or flagged is spent,
   // and the path resumes (spec §7.4).
   const servable = (wordId: WordId) => !input.states.has(wordId) && !input.flags.has(wordId)
   const personal = input.personalNew.filter(servable)
+  const personalCards = input.personalCardNew.filter(servable)
   const collection = (input.collectionNew ?? []).filter(servable)
   const path = input.pathNew.filter(servable)
-
   // An active collection with words left takes the whole quota; the path waits.
+  const course = collection.length > 0 ? collection : path
+
+  // Personal cards may use at most half the daily limit while a course word waits, and the whole remainder when none does.
+  const cardCap = course.some((wordId) => !personal.includes(wordId) && !personalCards.includes(wordId))
+    ? Math.max(0, Math.floor(limit / 2) - input.personalCardsDoneToday)
+    : Infinity
+
   const newWords: WordId[] = []
-  for (const source of [personal, collection.length > 0 ? collection : path]) {
+  const fill = (source: readonly WordId[], room: number) => {
+    const stop = Math.min(room, quota)
     for (const wordId of source) {
-      if (newWords.length >= quota) break
+      if (newWords.length >= stop) break
       if (!newWords.includes(wordId)) newWords.push(wordId)
     }
   }
+  fill(personal, Infinity)
+  fill(personalCards, newWords.length + cardCap)
+  fill(course, Infinity)
 
   return {
     reviews: [...scheduled.slice(0, capLeft), ...relearning].map((d) => d.wordId),

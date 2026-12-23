@@ -100,3 +100,8 @@ export function scopeWords(snapshot: Pick<ClientSnapshot, 'corpus' | 'states' | 
   const words = practisableCount(pool.within, { ...ctx, unstarted: pool.unstarted })
   return { words, unstarted: words - practisableCount(pool.within, ctx) }
 }
+
+/** What practice keeps to when it is over only the learner's own cards; the cards' IDs travel beside it, not in it. */
+export function cardsScope(): PracticeScope {
+  return { kind: 'cards', id: 'cards' }
+}

@@ -79,7 +79,12 @@ export interface PullRequest {
   readonly deviceId: string
   /** Documents with a version above this are returned; 0 for everything. */
   readonly documentsSince: number
+  /** What the client understands beyond the base protocol; absent means nothing (an older client). */
+  readonly features?: readonly string[]
 }
+
+/** The client can show personal `card` documents; the server sends them only to a client that says so. */
+export const FEATURE_PERSONAL_CARDS = 'personal_cards'
 
 export type PullResponse =
   | {

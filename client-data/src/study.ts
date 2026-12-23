@@ -22,6 +22,7 @@ import {
   trialFinished,
   unitProgress,
   type AudioClip,
+  type Card,
   type CefrLevel,
   type Corpus,
   type CorpusEntry,
@@ -50,6 +51,8 @@ export interface StudyContext {
   readonly unlocked: ReadonlySet<string>
   /** Words the learner chose to learn, each with the time it was chosen (spec §7.4). */
   readonly toLearn: ReadonlyMap<WordId, number>
+  /** The learner's live personal cards by word ID, in serve order; deleted cards are not in it. Absent where there are none. */
+  readonly cards?: ReadonlyMap<WordId, Card>
   readonly now: number
   readonly tzOffsetMin: number
 }
@@ -93,10 +96,30 @@ function servableStates(ctx: Pick<StudyContext, 'corpus' | 'learner'>): Readonly
   return [...states.keys()].every(held) ? states : new Map([...states].filter(([wordId]) => held(wordId)))
 }
 
+/**
+ * The live cards the learner has not started and has not set aside, in serve order (S1): the planner's personal-card
+ * source. A card with review state is the schedule's now; a deleted card is not in `ctx.cards`.
+ */
+export function newCardWords(ctx: Pick<StudyContext, 'cards' | 'learner' | 'flags'>): WordId[] {
+  return [...(ctx.cards?.keys() ?? [])].filter((wordId) => !ctx.learner.states.has(wordId) && !ctx.flags.has(wordId))
+}
+
+/**
+ * Distinct personal cards first answered today (S2). The learner's day counts of new words take in these answers too,
+ * so the session subtracts them from that count before charging them again as cards: one budget, each word once.
+ * Read from the review states, which hold what other devices introduced as well.
+ */
+export function cardsIntroducedToday(ctx: Pick<StudyContext, 'learner'>, day: number): number {
+  let count = 0
+  for (const [wordId, state] of ctx.learner.states) if (parseWordId(wordId).kind === 'user' && state.introducedDay === day) count += 1
+  return count
+}
+
 /** The session, from the same inputs the home screen shows (spec §7.4). */
 export function sessionPlan(ctx: StudyContext): SessionPlan {
   const day = today(ctx)
   const counts = todayCounts(ctx.learner, day)
+  const cardsDone = cardsIntroducedToday(ctx, day)
   // A trial serves no theme collection but its open theme, whatever the settings name: any other would bring in the
   // other levels' units (spec 2026-10-12 §4.4). The open theme chosen is served first; once all started, the unit follows (#290).
   const theme = ctx.corpus.trial === null || ctx.settings.activeTheme === ctx.corpus.trial.openTheme ? ctx.settings.activeTheme : null
@@ -109,8 +132,10 @@ export function sessionPlan(ctx: StudyContext): SessionPlan {
     newWordLimit: ctx.settings.newWordLimit,
     reviewCap: ctx.settings.reviewCap,
     reviewsDoneToday: counts.reviewsDone,
-    newWordsDoneToday: counts.newWordsDone,
+    newWordsDoneToday: Math.max(0, counts.newWordsDone - cardsDone),
     personalNew: toLearnWords(ctx),
+    personalCardNew: newCardWords(ctx),
+    personalCardsDoneToday: cardsDone,
     // A theme lists its words that are never taught too (they are found and shown as known), but serves none of them.
     collectionNew: theme === null ? null : themeEntries(ctx.corpus, theme).filter((e) => e.taught).map((e) => corpusWordId(e.entryId)),
     pathNew: pathNewWords(pathContext(ctx), MAX_NEW_WORD_LIMIT),

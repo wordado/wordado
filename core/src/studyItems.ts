@@ -1,3 +1,4 @@
+import type { Card } from './card'
 import { themeEntries, type Corpus } from './corpus'
 import { pickDistractors } from './distractors'
 import { masteryTier } from './mastery'
@@ -35,8 +36,16 @@ export interface ChoiceItem {
   readonly answerIndex: number
 }
 
+/** A personal card, always a flashcard: shown by its meaning (or prompt), answered with the English (S3, S6). */
+export interface CardItem {
+  readonly mode: 'flashcard'
+  readonly wordId: WordId
+  readonly card: Card
+  readonly direction: 'l1_to_en'
+}
+
 /** One question of a session: what is asked, and how (spec §8.1). */
-export type StudyItem = FlashcardItem | ChoiceItem
+export type StudyItem = FlashcardItem | ChoiceItem | CardItem
 
 export interface ItemContext {
   readonly corpus: Corpus
@@ -46,6 +55,8 @@ export interface ItemContext {
   /** A learner-chosen single-mode session (spec §7.4); used when it can run, otherwise the mixed choice. */
   readonly preferred: Mode | null
   readonly rng: Rng
+  /** The learner's live personal cards, by word ID. Absent where there are none. */
+  readonly cards?: ReadonlyMap<WordId, Card>
 }
 
 const flashcard = (wordId: WordId, entry: CorpusEntry): FlashcardItem => ({ mode: 'flashcard', wordId, entry, direction: 'en_to_l1' })
@@ -54,10 +65,15 @@ const flashcard = (wordId: WordId, entry: CorpusEntry): FlashcardItem => ({ mode
  * Builds the item for one word (spec §7.5, §8.1): the preferred mode when it
  * can run, else `chooseMode` by mastery tier; distractors from `pickDistractors`,
  * homophones excluded for listening. A choice mode whose distractors the corpus
- * cannot supply falls back to a flashcard. Null for a word not in the corpus.
+ * cannot supply falls back to a flashcard. A personal card (`u:`) is always a flashcard and never a choice or
+ * listening item (S3, S6). Null for a word not in the corpus, and for a card that is unknown or deleted.
  */
 export function buildItem(wordId: WordId, ctx: ItemContext): StudyItem | null {
   const { kind, key } = parseWordId(wordId)
+  if (kind === 'user') {
+    const card = ctx.cards?.get(wordId)
+    return card ? { mode: 'flashcard', wordId, card, direction: 'l1_to_en' } : null
+  }
   const entry = kind === 'corpus' ? ctx.corpus.entries.get(key) : undefined
   if (!entry) return null
   // Matching is a practice game with its own board, never a session item.
@@ -106,8 +122,8 @@ export function practisable(wordId: WordId, ctx: PracticeContext): boolean {
 
 /** What practice keeps to when it is not over everything (spec §7.4): one unit of the path, or one theme. */
 export interface PracticeScope {
-  readonly kind: 'unit' | 'theme'
-  /** The unit's or the theme's ID. */
+  readonly kind: 'unit' | 'theme' | 'cards'
+  /** The unit's or the theme's ID; for `cards`, unused. */
   readonly id: string
 }
 
@@ -122,10 +138,12 @@ export interface ScopePool {
 /**
  * The words of the unit or theme being practised, and whether the never-started ones are among them (spec §7.4):
  * a theme and a unit are both practised whole, the unit whether it is open, still locked or of a level the
- * learner skipped (§7.2). Undefined for practice over everything, and for a unit or theme the corpus does not
- * hold. The one place that decides it.
+ * learner skipped (§7.2). The learner's own cards (`cards`) are practised whole too: their IDs come from the
+ * caller, since cards are not in the corpus. Undefined for practice over everything, and for a unit or theme
+ * the corpus does not hold. The one place that decides it.
  */
-export function scopePool(corpus: Corpus | null, scope: PracticeScope | undefined): ScopePool | undefined {
+export function scopePool(corpus: Corpus | null, scope: PracticeScope | undefined, cardIds?: Iterable<WordId>): ScopePool | undefined {
+  if (scope?.kind === 'cards') return { within: new Set(cardIds ?? []), unstarted: true }
   if (!scope || !corpus) return undefined
   if (scope.kind === 'unit') {
     const unit = corpus.units.find((u) => u.unitId === scope.id)

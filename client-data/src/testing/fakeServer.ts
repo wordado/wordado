@@ -5,6 +5,7 @@ import {
   computeXp,
   createDocument,
   dayToIsoDate,
+  FEATURE_PERSONAL_CARDS,
   localDay,
   mergeUnlockSets,
   openPushWindow,
@@ -181,15 +182,18 @@ export class FakeServer implements SyncTransport {
     const today = utcDay(now)
     const deviceMarks: Record<string, number> = {}
     for (const [deviceId, mark] of this.devices) deviceMarks[deviceId] = mark.deviceSeq
+    // As the real server: a client that does not say it understands personal cards never receives them.
+    const supportsCards = (request.features ?? []).includes(FEATURE_PERSONAL_CARDS)
+    const hiddenFromOldClients = (d: WireDocument): boolean => d.type === 'card' || d.key.startsWith('u:')
     return {
       status: 'ok',
       serverNow: now,
       schedulerVersion: SCHEDULER_VERSION,
-      reviewStates: [...replay(all).values()],
+      reviewStates: [...replay(all).values()].filter((s) => supportsCards || !s.wordId.startsWith('u:')),
       deviceMarks,
       summaries: [...summarizeDays(classifyEvents(all)).values()],
       dayComplete: [...this.dayComplete].sort(),
-      documents: [...this.documents.values()].filter((d) => d.version > request.documentsSince),
+      documents: [...this.documents.values()].filter((d) => d.version > request.documentsSince && (supportsCards || !hiddenFromOldClients(d))),
       documentsVersion: this.documentVersion,
       xp: { total: xp.total, utcDay: today, today: xp.byUtcDay.get(today) ?? 0 },
     }

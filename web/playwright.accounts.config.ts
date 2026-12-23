@@ -4,7 +4,7 @@ import { selectProjects } from './e2e/projects'
 /** Accounts end to end: the preview build, proxying /api and /v1 to plan 5's Worker, which global setup starts. */
 export default defineConfig({
   testDir: 'e2e',
-  testMatch: 'accounts.spec.ts',
+  testMatch: ['accounts.spec.ts', 'cards.spec.ts'],
   // Its own folder: each run empties its outputDir first, and CI runs this suite after the demo's, whose traces
   // (a failure, or a first attempt the retry got past) must survive until they are uploaded.
   outputDir: 'test-results/accounts',

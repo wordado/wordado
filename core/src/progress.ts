@@ -3,7 +3,7 @@ import { masteryTier } from './mastery'
 import { isLive, type PathContext } from './path'
 import type { ReviewState } from './scheduler'
 import { levelIndex, type CefrLevel, type Unit } from './types'
-import type { WordId } from './wordId'
+import { parseWordId, type WordId } from './wordId'
 
 export const RETENTION_WINDOW_DAYS = 30
 
@@ -103,4 +103,15 @@ export function levelCompletion(
     mature += progress.mature
   }
   return { kind: 'progress', live, mature, share: live === 0 ? 0 : mature / live }
+}
+
+/**
+ * How many personal cards a list of word ids holds (INV12): the distinct `u:` ids. Course words never enter it, and
+ * the course figures above never read a `u:` id, so the two counts stay apart. The caller lists the ids that have a
+ * review state or a card document.
+ */
+export function personalCardCount(wordIds: Iterable<WordId>): number {
+  const cards = new Set<WordId>()
+  for (const id of wordIds) if (parseWordId(id).kind === 'user') cards.add(id)
+  return cards.size
 }

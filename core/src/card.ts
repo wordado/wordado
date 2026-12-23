@@ -1,0 +1,163 @@
+import { isSupportedL1 } from './settings'
+import type { WordId } from './wordId'
+
+/** What a personal card teaches: a phrase with its meaning, or an error the learner corrects. */
+export const CARD_TYPES = ['phrase', 'error'] as const
+export type CardType = (typeof CARD_TYPES)[number]
+/** How a card came to be: typed in Wordado, or read from a card file. */
+export const CARD_SOURCES = ['manual', 'import'] as const
+export type CardSource = (typeof CARD_SOURCES)[number]
+export const CARD_REGISTERS = ['formal', 'neutral', 'informal'] as const
+export type CardRegister = (typeof CARD_REGISTERS)[number]
+
+/** Characters (or items) each field may hold. The card file's validator shares them. */
+export const CARD_LIMITS = {
+  text: 120,
+  meaning: 200,
+  example: 300,
+  collocation: 120,
+  collocationsMax: 5,
+  prompt: 300,
+  answer: 300,
+  alsoAccepted: 300,
+  alsoAcceptedMax: 5,
+  mistake: 300,
+  rule: 300,
+  note: 300,
+} as const
+
+export interface PhraseContent {
+  type: 'phrase'
+  text: string
+  meaning: string
+  example?: string
+  collocations?: string[]
+  register?: CardRegister
+  note?: string
+}
+
+export interface ErrorContent {
+  type: 'error'
+  prompt: string
+  answer: string
+  alsoAccepted?: string[]
+  mistake?: string
+  rule?: string
+  example?: string
+  note?: string
+}
+
+export type CardContent = PhraseContent | ErrorContent
+
+/** A stored personal card: content + meta. `editedFields` lists fields the learner changed in Wordado (import merge keeps them). */
+export interface Card {
+  wordId: WordId
+  content: CardContent
+  source: CardSource
+  l1: string
+  revision: number
+  editedFields: readonly string[]
+}
+
+type Fields = Readonly<Record<string, unknown>>
+
+const PHRASE_FIELDS = ['text', 'meaning', 'example', 'collocations', 'register', 'note'] as const
+const ERROR_FIELDS = ['prompt', 'answer', 'alsoAccepted', 'mistake', 'rule', 'example', 'note'] as const
+const CONTENT_FIELDS: Record<CardType, readonly string[]> = { phrase: PHRASE_FIELDS, error: ERROR_FIELDS }
+const REQUIRED_FIELDS: Record<CardType, readonly string[]> = { phrase: ['text', 'meaning'], error: ['prompt', 'answer'] }
+const KNOWN_EDITED_FIELDS: readonly string[] = [...new Set([...PHRASE_FIELDS, ...ERROR_FIELDS])]
+
+const isType = (v: unknown): v is CardType => (CARD_TYPES as readonly unknown[]).includes(v)
+
+const textProblem = (fields: Fields, name: string, max: number, required: boolean): string[] => {
+  const value = fields[name]
+  if (value === undefined || value === null) return required ? [`${name} is required`] : []
+  if (typeof value !== 'string') return [`${name} must be text`]
+  if (required && value.trim() === '') return [`${name} is required`]
+  return value.length <= max ? [] : [`${name} must be at most ${max} characters`]
+}
+
+const listProblem = (fields: Fields, name: string, itemMax: number, countMax: number): string[] => {
+  const value = fields[name]
+  if (value === undefined || value === null) return []
+  if (!Array.isArray(value)) return [`${name} must be a list`]
+  if (value.length > countMax) return [`${name} must have at most ${countMax} items`]
+  return value.every((item) => typeof item === 'string' && item.trim() !== '' && item.length <= itemMax)
+    ? []
+    : [`each of ${name} must be text of at most ${itemMax} characters`]
+}
+
+/** Validates the flat `fields` of a `card` document write. Returns error strings; [] when valid. */
+export function validateCardFields(fields: Readonly<Record<string, unknown>>, deleted: boolean | undefined): string[] {
+  // A tombstone takes the card back: it may carry nothing.
+  if (deleted === true) return []
+  const { type, source, l1, revision, editedFields, register } = fields
+  if (!isType(type)) return ['type must be phrase or error']
+  const L = CARD_LIMITS
+  const content =
+    type === 'phrase'
+      ? [
+          ...textProblem(fields, 'text', L.text, true),
+          ...textProblem(fields, 'meaning', L.meaning, true),
+          ...textProblem(fields, 'example', L.example, false),
+          ...listProblem(fields, 'collocations', L.collocation, L.collocationsMax),
+          ...(register === undefined || register === null || (CARD_REGISTERS as readonly unknown[]).includes(register) ? [] : ['register must be formal, neutral or informal']),
+          ...textProblem(fields, 'note', L.note, false),
+        ]
+      : [
+          ...textProblem(fields, 'prompt', L.prompt, true),
+          ...textProblem(fields, 'answer', L.answer, true),
+          ...listProblem(fields, 'alsoAccepted', L.alsoAccepted, L.alsoAcceptedMax),
+          ...textProblem(fields, 'mistake', L.mistake, false),
+          ...textProblem(fields, 'rule', L.rule, false),
+          ...textProblem(fields, 'example', L.example, false),
+          ...textProblem(fields, 'note', L.note, false),
+        ]
+  return [
+    ...content,
+    ...((CARD_SOURCES as readonly unknown[]).includes(source) ? [] : ['source must be manual or import']),
+    ...(isSupportedL1(l1) ? [] : ['l1 must be a supported L1']),
+    ...(typeof revision === 'number' && Number.isSafeInteger(revision) && revision >= 1 ? [] : ['revision must be an integer of at least 1']),
+    ...(editedFields === undefined ||
+    (Array.isArray(editedFields) && editedFields.every((name) => typeof name === 'string' && KNOWN_EDITED_FIELDS.includes(name)))
+      ? []
+      : ['editedFields must be a list of card field names']),
+  ]
+}
+
+// A stored `null` is an optional field a newer revision took away: a patch only adds or overwrites keys, so removal
+// travels as null. It reads as absent.
+const pick = (fields: Fields, names: readonly string[]): Record<string, unknown> => {
+  const out: Record<string, unknown> = {}
+  for (const name of names) if (fields[name] !== undefined && fields[name] !== null) out[name] = fields[name]
+  return out
+}
+
+/** The optional content fields a card of this type may carry. */
+export const optionalCardFields = (type: CardType): readonly string[] => CONTENT_FIELDS[type].filter((name) => !REQUIRED_FIELDS[type].includes(name))
+
+/** Parses a stored document's fields into a Card (null if malformed). */
+export function cardFromFields(wordId: WordId, fields: Readonly<Record<string, unknown>>): Card | null {
+  if (validateCardFields(fields, false).length > 0) return null
+  const type = fields['type'] as CardType
+  const content = { type, ...pick(fields, CONTENT_FIELDS[type]) } as CardContent
+  return {
+    wordId,
+    content,
+    source: fields['source'] as CardSource,
+    l1: fields['l1'] as string,
+    revision: fields['revision'] as number,
+    editedFields: (fields['editedFields'] as string[] | undefined) ?? [],
+  }
+}
+
+/** The flat document fields for a Card (inverse of cardFromFields). */
+export function cardToFields(card: Omit<Card, 'wordId'>): Record<string, unknown> {
+  return {
+    ...pick(card.content as unknown as Fields, ['type', ...CONTENT_FIELDS[card.content.type]]),
+    source: card.source,
+    l1: card.l1,
+    revision: card.revision,
+    editedFields: [...card.editedFields],
+  }
+}

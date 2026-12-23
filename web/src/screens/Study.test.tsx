@@ -61,6 +61,15 @@ describe('Study', () => {
     ])
   })
 
+  it('practises only the learner’s own cards when the address keeps to them (?scope=cards)', async () => {
+    const ctx = await setup()
+    const id = await ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', ctx.client.l1)
+    renderWith(<Study kind="practice" mode="flashcard" cards />, ctx)
+    expect((await screen.findByRole('progressbar', { name: 'Session progress' })).getAttribute('aria-valuemax')).toBe('1')
+    expect(document.body.textContent).toContain('start a conversation')
+    expect(ctx.client.snapshot.states.has(id)).toBe(false)
+  })
+
   it('practises a unit of a skipped level from words never started, starts none, and ends as a unit’s practice does', async () => {
     const ctx = await setup()
     await ctx.client.updateSettings({ declaredLevel: 'A2' })

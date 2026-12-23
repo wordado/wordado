@@ -1,6 +1,6 @@
 import { useClient, useClientSnapshot } from '@wordado/client-data'
 import type { L1 } from '@wordado/core'
-import { BookOpen, ChevronLeft, ChevronRight, CircleHelp, ExternalLink, Globe, Info, Package, Smartphone, User, Bell, Volume2, type LucideIcon } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, CircleHelp, ExternalLink, Globe, Info, Layers, Package, Smartphone, User, Bell, Volume2, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useApp } from '../app/context'
 import { guideUrl, privacyUrl } from '../app/site'
@@ -66,6 +66,7 @@ export interface SettingsPage {
  */
 export function Settings(props: { readonly section: SettingsSection | null; readonly page?: SettingsPage }) {
   const { t } = useT()
+  const { account } = useApp()
   const summaries = useSummaries()
   // A section with nothing to show here (no audio to download) is left out.
   const available = (section: SettingsSection) => summaries[section] !== null
@@ -102,6 +103,19 @@ export function Settings(props: { readonly section: SettingsSection | null; read
                     </li>
                   )
                 })}
+                {group.label === 'settings.groupYou' && account !== null && (
+                  <li>
+                    <Link className="settings-row" to={{ name: 'cards' }}>
+                      <span className="settings-row-icon" aria-hidden="true">
+                        <Layers size={20} strokeWidth={1.75} />
+                      </span>
+                      <span className="settings-row-text">
+                        <span className="settings-row-title">{t('cards.menuItem')}</span>
+                      </span>
+                      <ChevronRight aria-hidden="true" size={18} className="settings-chevron" />
+                    </Link>
+                  </li>
+                )}
                 {group.label === 'settings.groupWordado' && (
                   <li>
                     <HelpRow />

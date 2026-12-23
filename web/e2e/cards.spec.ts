@@ -1,0 +1,200 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { WORKER_LOG } from './accounts.setup'
+import { SETTLE_MS, answer, expectAccessible, finishSetup, forwardConsole, heading } from './helpers'
+
+// Personal cards end to end (design §6 point 2): a card added on one device is studied offline, and a second device
+// agrees after sync. The first test needs the app alone; the second needs plan 5's Worker, which only
+// `playwright.accounts.config.ts` starts (its global setup also writes WORKER_LOG), and is skipped without it.
+
+const PHRASE = 'take a rain check'
+const MEANING = 'to decline an offer for now'
+
+/** The words the card is found by on the screens: its headword and meaning, as the learner typed them. */
+const cardRow = (page: Page) => page.getByRole('listitem').filter({ hasText: PHRASE })
+
+/** A context in English; with `ip`, its own client address, as Better Auth limits code requests per address. */
+async function context(browser: Browser, ip?: string): Promise<BrowserContext> {
+  const ctx = await browser.newContext()
+  forwardConsole(ctx)
+  if (ip !== undefined) await ctx.setExtraHTTPHeaders({ 'cf-connecting-ip': ip })
+  await ctx.addInitScript(() => {
+    if (localStorage.getItem('wordado.locale') === null) localStorage.setItem('wordado.locale', 'en')
+  })
+  return ctx
+}
+
+/** Adds the phrase card from My cards, as the form asks for it, and waits for it in the list. */
+async function addPhrase(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Add a card' }).click()
+  await page.getByLabel('Phrase', { exact: true }).fill(PHRASE)
+  await page.getByLabel('Meaning', { exact: true }).fill(MEANING)
+  await page.getByRole('button', { name: 'Save card' }).click()
+  await expect(heading(page)).toHaveText('My cards')
+  await expect(cardRow(page)).toBeVisible()
+}
+
+/**
+ * Studies in today's session until the learner's own card comes up (it is served among the day's new words), checks
+ * its face, answers it, and stops there. A phrase card is a flashcard: its front is the meaning, never the phrase.
+ */
+async function studyCard(page: Page): Promise<void> {
+  await page.goto('/study')
+  const mine = page.locator('.card[data-phase="prompt"]', { has: page.getByText('My card', { exact: true }) })
+  const prompt = page.locator('.card[data-phase="prompt"]')
+  for (let i = 0; i < 12; i += 1) {
+    await expect(prompt).toBeVisible()
+    if (await mine.isVisible()) break
+    await answer(page)
+  }
+  await expect(mine).toBeVisible()
+  await expect(mine).toHaveAttribute('data-mode', 'flashcard')
+  await expect(mine).toContainText(MEANING)
+  await expect(mine).not.toContainText(PHRASE)
+  await page.waitForTimeout(SETTLE_MS)
+  await page.keyboard.press('Space')
+  const revealed = page.locator('.card[data-phase="revealed"]')
+  await expect(revealed).toContainText(PHRASE)
+  await page.waitForTimeout(SETTLE_MS)
+  await page.keyboard.press('3')
+  await expect(page.locator('.card[data-phase="revealed"]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Stop for now' }).click()
+  await expect(page.locator('.done')).toBeVisible()
+}
+
+/**
+ * Cuts the network, reloads on My cards, studies the card with none and reloads again: the card is still there and
+ * still studied (its stage moved on from New). The network comes back at the end.
+ */
+async function studyOffline(ctx: BrowserContext, page: Page): Promise<void> {
+  await ctx.setOffline(true)
+  await page.goto('/cards')
+  await expect(cardRow(page)).toContainText('New')
+  await studyCard(page)
+  await page.goto('/cards')
+  await expect(cardRow(page)).toContainText('Learning')
+  await ctx.setOffline(false)
+}
+
+test('adds a card, studies it, and still studies it after reloading offline (design §6 point 2)', async ({ browser, browserName }) => {
+  test.skip(browserName === 'webkit', 'Playwright’s WebKit fails page.goto while offline ("WebKit encountered an internal error"); Safari offline is on the release checklist (docs/deploy.md)')
+  const ctx = await context(browser)
+  const page = await ctx.newPage()
+  await page.goto('/')
+  await finishSetup(page)
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.goto('/cards')
+  await expect(heading(page)).toHaveText('My cards')
+  await expect(page.getByText('You have no cards of your own yet.')).toBeVisible()
+  await expectAccessible(page, { dark: true })
+  await page.getByRole('button', { name: 'Add a card' }).click()
+  await expectAccessible(page, { dark: true })
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await addPhrase(page)
+  await expectAccessible(page, { dark: true })
+  await studyOffline(ctx, page)
+  await ctx.close()
+})
+
+/** Whether plan 5's Worker answers: a log left by an earlier run says nothing about this one. */
+const workerUp = async (): Promise<boolean> => {
+  try {
+    return (await fetch('http://localhost:8787/health')).ok
+  } catch {
+    return false
+  }
+}
+
+// Signing in with an emailed code, as accounts.spec.ts does (spec §8.6): the code is read from the Worker's log.
+const address = () => `e2e-cards-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
+
+async function codeFor(email: string, already: number): Promise<string> {
+  const pattern = new RegExp(`Sign-in code for ${email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: (\\d{6})`, 'g')
+  const deadline = Date.now() + 15_000
+  for (;;) {
+    const matches = [...readFileSync(WORKER_LOG, 'utf8').matchAll(pattern)]
+    if (matches.length > already) return matches.at(-1)![1]!
+    if (Date.now() > deadline) throw new Error(`No sign-in code for ${email} in ${WORKER_LOG}`)
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  }
+}
+
+/** Signs in with a code. A new address passes the age step first; `returning` is one that has an account. */
+async function signIn(page: Page, email: string, already: number, returning = false): Promise<void> {
+  await page.goto('/signin')
+  await page.getByLabel('Email').fill(email)
+  await page.getByRole('button', { name: 'Email me a code' }).click()
+  await page.getByLabel('Code').fill(await codeFor(email, already))
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  if (!returning) {
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+    await page.getByLabel('Country where you live').selectOption('BG')
+    await page.getByRole('checkbox', { name: /^I’m \d+ or older$/ }).check()
+    await page.getByRole('button', { name: 'Create account' }).click()
+  }
+  await expect(page).toHaveURL('/')
+}
+
+/** The sync line lives in the account menu: open it (it stays open until the next navigation) and read it. */
+async function synced(page: Page): Promise<void> {
+  const circle = page.getByRole('button', { name: /^Account: / })
+  if ((await circle.getAttribute('aria-expanded')) !== 'true') await circle.click()
+  await expect(page.getByText('All progress saved to your account')).toBeVisible({ timeout: 15_000 })
+}
+
+interface Exported {
+  readonly documents: { readonly type: string; readonly key: string; readonly fields: Record<string, unknown>; readonly deleted?: boolean }[]
+}
+
+/** The card documents the server holds for the signed-in account. */
+async function serverCards(page: Page): Promise<Exported['documents']> {
+  const response = await page.request.get('/v1/export')
+  expect(response.status()).toBe(200)
+  return ((await response.json()) as Exported).documents.filter((d) => d.type === 'card' && d.deleted !== true)
+}
+
+test('a card added on one device is studied offline and on another, and both agree after sync (design §6 point 2)', async ({ browser, browserName }) => {
+  test.skip(!(await workerUp()), 'Needs the real server: run it with playwright.accounts.config.ts')
+  test.skip(browserName === 'webkit', 'Playwright’s WebKit fails page.goto while offline ("WebKit encountered an internal error"); Safari offline is on the release checklist (docs/deploy.md)')
+  const run = Math.floor(Math.random() * 250)
+  const email = address()
+
+  const first = await context(browser, `10.${run}.77.1`)
+  const a = await first.newPage()
+  await a.goto('/')
+  await a.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await signIn(a, email, 0)
+  await finishSetup(a)
+  await a.getByRole('button', { name: `Account: ${email}` }).click()
+  await a.getByRole('link', { name: 'My cards' }).click()
+  await expect(heading(a)).toHaveText('My cards')
+  await addPhrase(a)
+  await studyOffline(first, a)
+  await a.goto('/cards')
+  await synced(a)
+  const held = await serverCards(a)
+  expect(held).toHaveLength(1)
+  expect(held[0]!.fields).toMatchObject({ type: 'phrase', text: PHRASE, meaning: MEANING, source: 'manual' })
+
+  // Another device: the same card arrives with the account, already studied, and the server still holds one card.
+  const second = await context(browser, `10.${run}.77.2`)
+  const b = await second.newPage()
+  await signIn(b, email, 1, true)
+  await synced(b)
+  await b.goto('/cards')
+  await expect(cardRow(b)).toBeVisible()
+  await expect(cardRow(b)).toHaveCount(1)
+  await expect(cardRow(b)).toContainText('Learning')
+  expect((await serverCards(b)).map((d) => d.key)).toEqual(held.map((d) => d.key))
+  // The first device agrees after its own sync: one card, the same one.
+  await a.goto('/cards')
+  await synced(a)
+  await expect(cardRow(a)).toHaveCount(1)
+  await expect(cardRow(a)).toContainText('Learning')
+  await first.close()
+  await second.close()
+})

@@ -70,6 +70,17 @@ async function addPasskeys(h: Harness, s: Session): Promise<number[]> {
   return [t1, t2]
 }
 
+/** A personal card (#331): its document, written as the pull and export read it, and one answer on it. */
+async function withCard(h: Harness, s: Session): Promise<void> {
+  await h.deps.db.query(
+    `insert into document (user_id, type, key, class, version, fields, field_versions, deleted)
+     values ($1, 'card', 'u:card-1', 'versioned', 99, $2::jsonb, '{}'::jsonb, false)`,
+    [s.userId, JSON.stringify({ kind: 'phrase', front: 'break the ice', back: 'start a conversation' })],
+  )
+  const reply = await s.post('/v1/sync/push', pushPage('dev-c', h.clock.now, [rawEvent('dev-c', 1, h.clock.now - MINUTE, { wordId: 'u:card-1' })]))
+  expect(reply.body.rejected).toEqual([])
+}
+
 describe('account deletion (spec §11)', () => {
   it('leaves no row that names the learner, and keeps their reports and feedback without them', async () => {
     const h = harness()
@@ -97,6 +108,17 @@ describe('account deletion (spec §11)', () => {
     expect(await h.deps.db.query('select count(*) as n from passkey')).toEqual([{ n: 2 }])
     expect((await s.del('/v1/account', { confirm: true })).status).toBe(200)
     expect(await h.deps.db.query('select count(*) as n from passkey')).toEqual([{ n: 0 }])
+  })
+
+  it('deleting the account removes its personal cards and their answers (INV11)', async () => {
+    const h = harness()
+    const s = await h.signIn()
+    await withCard(h, s)
+    expect(await h.deps.db.query(`select count(*) as n from document where type = 'card'`)).toEqual([{ n: 1 }])
+    expect(await h.deps.db.query(`select count(*) as n from review_event where word_id = 'u:card-1'`)).toEqual([{ n: 1 }])
+    expect((await s.del('/v1/account', { confirm: true })).status).toBe(200)
+    expect(await h.deps.db.query(`select count(*) as n from document where type = 'card'`)).toEqual([{ n: 0 }])
+    expect(await h.deps.db.query(`select count(*) as n from review_event where word_id = 'u:card-1'`)).toEqual([{ n: 0 }])
   })
 
   it('ends the session everywhere: an old cookie can neither read nor write', async () => {
@@ -172,6 +194,17 @@ describe('data export (spec §11)', () => {
     expect(exported.documents.filter((d: { type: string }) => d.type === 'course').map((d: { key: string; fields: unknown }) => [d.key, d.fields])).toEqual([
       ['de', { l1: 'en', declaredLevel: 'A2', activeTheme: null }],
     ])
+  })
+
+  it('has the personal cards and their answers (INV11)', async () => {
+    const h = harness()
+    const s = await h.signIn()
+    await withCard(h, s)
+    const exported = (await s.get('/v1/export')).body
+    expect(exported.documents.filter((d: { type: string }) => d.type === 'card').map((d: { key: string; fields: unknown }) => [d.key, d.fields])).toEqual([
+      ['u:card-1', { kind: 'phrase', front: 'break the ice', back: 'start a conversation' }],
+    ])
+    expect(exported.reviewEvents.filter((e: { wordId: string }) => e.wordId === 'u:card-1')).toHaveLength(1)
   })
 
   it('lists passkeys by creation date, with no key material', async () => {

@@ -1,7 +1,8 @@
 import { checkDocumentWrite, type WireDocument } from '@wordado/core'
 import { describe, expect, it } from 'vitest'
 import { Database } from './database'
-import { applyServerDocument, confirmPushedDocument, getDocument, pendingDocumentWrites, writeLocalPatch } from './documents'
+import { addCard, readCards } from './cards'
+import { applyServerDocument, confirmPushedDocument, dropPendingPatch, getDocument, pendingDocumentWrites, writeLocalPatch } from './documents'
 import { addContentReport, addUnlocks, patchSettings, readEntitlement, readFlags, readSettings, readUnlocks, setFlag } from './documentTypes'
 import { nodeSqliteDriver } from './drivers/nodeSqlite'
 import { migrate } from './schema'
@@ -182,5 +183,27 @@ describe('typed documents', () => {
     expect(fields('c:hello-1')).toMatchObject({ suggestion: 'здравей' })
     expect(fields('c:bread-1')).not.toHaveProperty('suggestion')
     for (const w of writes) expect(checkDocumentWrite(w)).toEqual({ ok: true })
+  })
+})
+
+describe('a refused personal card (INV7)', () => {
+  it('removes a never-synced card the server refused: no row, no pending write', async () => {
+    const db = await open()
+    const id = await db.transaction((tx) => addCard(tx, testEnv(), { type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', 'de'))
+    expect(await readCards(db.driver)).toHaveLength(1)
+    await db.transaction((tx) => dropPendingPatch(tx, 'card', id))
+    expect(await getDocument(db.driver, 'card', id)).toBeNull()
+    expect(await readCards(db.driver)).toEqual([])
+    expect(await pendingDocumentWrites(db.driver)).toEqual([])
+  })
+
+  it('keeps the row of a card the server holds and only forgets the refused edit', async () => {
+    const db = await open()
+    const fields = { type: 'phrase', text: 'break the ice', meaning: 'start a conversation', source: 'manual', l1: 'de', revision: 1, editedFields: [] }
+    await db.transaction((tx) => applyServerDocument(tx, wire({ type: 'card', key: 'u:00000000-0000-4000-8000-000000000001', version: 3, fields, fieldVersions: {} })))
+    await db.transaction((tx) => writeLocalPatch(tx, 'card', 'u:00000000-0000-4000-8000-000000000001', { meaning: 'x' }))
+    await db.transaction((tx) => dropPendingPatch(tx, 'card', 'u:00000000-0000-4000-8000-000000000001'))
+    expect(await pendingDocumentWrites(db.driver)).toEqual([])
+    expect(await readCards(db.driver)).toHaveLength(1)
   })
 })

@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest'
+import { CARD_LIMITS, cardFromFields, cardToFields, validateCardFields } from './card'
+import type { Card } from './card'
+import { userWordId } from './wordId'
+
+const meta = { source: 'manual', l1: 'de', revision: 1 }
+const phrase = { type: 'phrase', text: 'break the ice', meaning: 'start a conversation', ...meta }
+const error = { type: 'error', prompt: 'I am agree', answer: 'I agree', ...meta }
+
+describe('validateCardFields', () => {
+  it('accepts minimal and full phrase and error cards', () => {
+    expect(validateCardFields(phrase, undefined)).toEqual([])
+    expect(validateCardFields(error, false)).toEqual([])
+    expect(
+      validateCardFields(
+        { ...phrase, example: 'He broke the ice.', collocations: ['really break the ice'], register: 'informal', note: 'n', editedFields: ['meaning'] },
+        undefined,
+      ),
+    ).toEqual([])
+    expect(validateCardFields({ ...error, alsoAccepted: ['I do agree'], mistake: 'm', rule: 'r', example: 'e', note: 'n' }, undefined)).toEqual([])
+  })
+
+  it('needs the required content of its type', () => {
+    expect(validateCardFields({ ...phrase, text: '' }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, text: '   ' }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, meaning: undefined }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...error, prompt: '' }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...error, answer: undefined }, undefined)).not.toEqual([])
+    // An error card's fields do not satisfy a phrase.
+    expect(validateCardFields({ ...error, type: 'phrase' }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...meta }, undefined)).toEqual(['type must be phrase or error'])
+    expect(validateCardFields({ ...phrase, type: 'word' }, undefined)).toEqual(['type must be phrase or error'])
+  })
+
+  it('holds every field to its limit, at the limit and one over', () => {
+    const L = CARD_LIMITS
+    const cases: [Record<string, unknown>, string, number][] = [
+      [phrase, 'text', L.text],
+      [phrase, 'meaning', L.meaning],
+      [phrase, 'example', L.example],
+      [phrase, 'note', L.note],
+      [error, 'prompt', L.prompt],
+      [error, 'answer', L.answer],
+      [error, 'mistake', L.mistake],
+      [error, 'rule', L.rule],
+      [error, 'example', L.example],
+      [error, 'note', L.note],
+    ]
+    for (const [base, name, max] of cases) {
+      expect(validateCardFields({ ...base, [name]: 'x'.repeat(max) }, undefined)).toEqual([])
+      expect(validateCardFields({ ...base, [name]: 'x'.repeat(max + 1) }, undefined)).not.toEqual([])
+      expect(validateCardFields({ ...base, [name]: 5 }, undefined)).not.toEqual([])
+    }
+  })
+
+  it('bounds the lists by count and item length', () => {
+    const L = CARD_LIMITS
+    expect(validateCardFields({ ...phrase, collocations: Array(L.collocationsMax).fill('a') }, undefined)).toEqual([])
+    expect(validateCardFields({ ...phrase, collocations: Array(L.collocationsMax + 1).fill('a') }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, collocations: ['x'.repeat(L.collocation + 1)] }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, collocations: 'a' }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, collocations: [1] }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...error, alsoAccepted: Array(L.alsoAcceptedMax).fill('a') }, undefined)).toEqual([])
+    expect(validateCardFields({ ...error, alsoAccepted: Array(L.alsoAcceptedMax + 1).fill('a') }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...error, alsoAccepted: ['x'.repeat(L.alsoAccepted + 1)] }, undefined)).not.toEqual([])
+  })
+
+  it('checks the register, source, L1, revision and edited fields', () => {
+    expect(validateCardFields({ ...phrase, register: 'rude' }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, source: 'web' }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, l1: 'xx' }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, revision: 0 }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, revision: 1.5 }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, revision: undefined }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, editedFields: ['bogus'] }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, editedFields: 'text' }, undefined)).not.toEqual([])
+    expect(validateCardFields({ ...phrase, editedFields: ['text', 'meaning'] }, undefined)).toEqual([])
+  })
+
+  it('ignores unknown fields', () => {
+    expect(validateCardFields({ ...phrase, future: 1 }, undefined)).toEqual([])
+  })
+
+  it('lets a tombstone carry nothing, and nothing else', () => {
+    expect(validateCardFields({}, true)).toEqual([])
+    expect(validateCardFields({}, false)).not.toEqual([])
+    expect(validateCardFields({}, undefined)).not.toEqual([])
+  })
+})
+
+describe('cardFromFields and cardToFields', () => {
+  const wordId = userWordId('0b6f')
+
+  it('round-trips a phrase and an error card', () => {
+    const cards: Card[] = [
+      {
+        wordId,
+        content: { type: 'phrase', text: 'break the ice', meaning: 'start a talk', example: 'e', collocations: ['a', 'b'], register: 'informal', note: 'n' },
+        source: 'import',
+        l1: 'bg',
+        revision: 3,
+        editedFields: ['meaning'],
+      },
+      { wordId, content: { type: 'error', prompt: 'p', answer: 'a', alsoAccepted: ['b'], mistake: 'm', rule: 'r', example: 'e', note: 'n' }, source: 'manual', l1: 'en', revision: 1, editedFields: [] },
+      { wordId, content: { type: 'phrase', text: 't', meaning: 'm' }, source: 'manual', l1: 'de', revision: 1, editedFields: [] },
+    ]
+    for (const card of cards) {
+      const fields = cardToFields(card)
+      expect(validateCardFields(fields, false)).toEqual([])
+      expect(cardFromFields(wordId, fields)).toEqual(card)
+    }
+  })
+
+  it('writes no key for an absent optional field and reads an absent editedFields as none', () => {
+    const fields = cardToFields({ content: { type: 'phrase', text: 't', meaning: 'm' }, source: 'manual', l1: 'de', revision: 1, editedFields: [] })
+    expect(Object.keys(fields).sort()).toEqual(['editedFields', 'l1', 'meaning', 'revision', 'source', 'text', 'type'])
+    expect(cardFromFields(wordId, phrase)?.editedFields).toEqual([])
+  })
+
+  it('drops fields that are not the type\'s and unknown ones', () => {
+    const card = cardFromFields(wordId, { ...phrase, prompt: 'p', future: 1 })
+    expect(card?.content).toEqual({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' })
+  })
+
+  it('reads a null optional field as absent and still requires the required ones', () => {
+    const card = cardFromFields(wordId, { ...phrase, example: null, collocations: null, register: null })
+    expect(card?.content).toEqual({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' })
+    expect(validateCardFields({ ...phrase, note: null }, false)).toEqual([])
+    expect(validateCardFields({ ...phrase, text: null }, false)).toEqual(['text is required'])
+  })
+
+  it('returns null for malformed fields and for a tombstone', () => {
+    expect(cardFromFields(wordId, { ...phrase, text: '' })).toBeNull()
+    expect(cardFromFields(wordId, {})).toBeNull()
+    expect(cardFromFields(wordId, { ...error, revision: 'x' })).toBeNull()
+  })
+})

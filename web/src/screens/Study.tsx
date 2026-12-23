@@ -7,10 +7,13 @@ import { errorMessageKey } from '../errors'
 import { useT } from '../i18n/i18n'
 import { Link } from '../router'
 import { RunView } from '../study/RunView'
-import { usePracticeScope, type ScopeParams } from './practiceScope'
+import { cardsScope, usePracticeScope, type ScopeParams } from './practiceScope'
 
-/** A session or a practice run (spec §7.4), in one mode or mixed; practice may keep to one unit of the path or one theme (`unit`, `theme`). */
-export function Study(props: { readonly kind: RunKind; readonly mode: Mode | null } & ScopeParams) {
+/**
+ * A session or a practice run (spec §7.4), in one mode or mixed; practice may keep to one unit of the path or one theme
+ * (`unit`, `theme`), or to the learner's own cards (`cards`, which a unit or a theme wins over).
+ */
+export function Study(props: { readonly kind: RunKind; readonly mode: Mode | null; readonly cards?: true | undefined } & ScopeParams) {
   const { t } = useT()
   const client = useClient()
   const { env, audio } = useApp()
@@ -19,8 +22,9 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
   const { kind, mode } = props
   const scope = usePracticeScope(kind === 'practice' ? { unit: props.unit, theme: props.theme } : {})
   // The scope by its parts: the run restarts when the learner moves to another unit or theme, not on every answer.
-  const scopeKind = scope?.scope.kind
-  const scopeId = scope?.scope.id
+  const own = kind === 'practice' && props.cards === true && props.unit === undefined && props.theme === undefined ? cardsScope() : null
+  const scopeKind = scope?.scope.kind ?? own?.kind
+  const scopeId = scope?.scope.id ?? own?.id
   // The installed course by its parts (a new object on every snapshot): a course pack activated mid-run (another
   // device's switch, installed by the watcher) ends this run and starts a fresh one in the new course (spec §5.1).
   const { course } = useClientSnapshot()

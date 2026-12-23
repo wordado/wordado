@@ -27,6 +27,13 @@ const ROUTES: Route[] = [
   { name: 'feedback' },
   { name: 'feedback', from: '/path' },
   { name: 'feedback', from: '/settings/about' },
+  { name: 'cards' },
+  { name: 'card-new' },
+  { name: 'card-new', type: 'error' },
+  { name: 'card-import' },
+  { name: 'card-edit', wordId: 'u:3f2a9c1e-0b7d-4c55-9a1e-6d2f8b1c4e07' },
+  { name: 'practice-words', mode: null, cards: true },
+  { name: 'practice-words', mode: 'flashcard', cards: true },
 ]
 
 describe('routes', () => {
@@ -54,6 +61,28 @@ describe('routes', () => {
     expect(parseRoute('/practice', '?unit=')).toEqual({ name: 'practice' })
     expect('unit' in parseRoute('/practice/matching', '')).toBe(false)
     expect(parseRoute('/study', '?unit=a1-02')).toEqual({ name: 'study', mode: null })
+  })
+
+  it('routes My cards: the list, adding (a phrase unless a mistake is asked for), importing and editing one card', () => {
+    expect(routeHref({ name: 'cards' })).toBe('/cards')
+    expect(routeHref({ name: 'card-new' })).toBe('/cards/new')
+    expect(routeHref({ name: 'card-new', type: 'error' })).toBe('/cards/new?type=error')
+    expect(routeHref({ name: 'card-import' })).toBe('/cards/import')
+    expect(routeHref({ name: 'card-edit', wordId: 'u:abc-1' })).toBe('/cards/u%3Aabc-1/edit')
+    expect(parseRoute('/cards/', '')).toEqual({ name: 'cards' })
+    expect(parseRoute('/cards/new', '?type=phrase')).toEqual({ name: 'card-new' })
+    expect(parseRoute('/cards/new', '?type=other')).toEqual({ name: 'card-new' })
+    expect(parseRoute('/cards/u%3Aabc-1/edit', '')).toEqual({ name: 'card-edit', wordId: 'u:abc-1' })
+    // Not a word ID, or not an edit: nothing of My cards, so home.
+    expect(parseRoute('/cards/not-an-id/edit', '')).toEqual({ name: 'home' })
+    expect(parseRoute('/cards/u%3Aabc-1', '')).toEqual({ name: 'home' })
+  })
+
+  it('carries "only my cards" in practice’s query, and nowhere else', () => {
+    expect(routeHref({ name: 'practice-words', mode: 'flashcard', cards: true })).toBe('/practice/words?scope=cards&mode=flashcard')
+    expect(parseRoute('/practice/words', '?scope=cards')).toEqual({ name: 'practice-words', mode: null, cards: true })
+    expect(parseRoute('/practice/words', '?scope=cards&unit=a1-02')).toEqual({ name: 'practice-words', mode: null, unit: 'a1-02' })
+    expect('cards' in parseRoute('/practice/words', '?scope=other')).toBe(false)
   })
 
   it('carries the theme being practised the same way, and lets a unit win over it', () => {

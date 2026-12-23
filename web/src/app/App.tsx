@@ -3,6 +3,9 @@ import { useClientSnapshot } from '@wordado/client-data'
 import { useEffect, useRef, useState } from 'react'
 import { useT, type MessageKey } from '../i18n/i18n'
 import { Link, navigate, useRoute, type Route } from '../router'
+import { CardForm } from '../screens/CardForm'
+import { CardImport } from '../screens/CardImport'
+import { Cards } from '../screens/Cards'
 import { Feedback } from '../screens/Feedback'
 import { Home } from '../screens/Home'
 import { Matching } from '../screens/Matching'
@@ -36,6 +39,26 @@ const NAV: readonly { readonly route: Route; readonly label: MessageKey; readonl
   { route: { name: 'settings' }, label: 'nav.settings', icon: SlidersVertical },
 ]
 
+const toCards = () => navigate({ name: 'cards' })
+
+/** Adding a card: a phrase, or a mistake (`?type=error`); the two are one choice apart, each its own form. */
+function CardAdd(props: { readonly type: 'error' | undefined }) {
+  const { t } = useT()
+  const type = props.type ?? 'phrase'
+  return (
+    <>
+      <nav className="actions" aria-label={t('cards.filter.type')}>
+        {(['phrase', 'error'] as const).map((value) => (
+          <Link key={value} className="button" to={value === 'error' ? { name: 'card-new', type: 'error' } : { name: 'card-new' }} aria-current={value === type ? 'page' : undefined}>
+            {t(`cards.type.${value}` as MessageKey)}
+          </Link>
+        ))}
+      </nav>
+      <CardForm key={type} type={type} onDone={toCards} onCancel={toCards} />
+    </>
+  )
+}
+
 function Screen(props: { readonly route: Route }) {
   const { route } = props
   switch (route.name) {
@@ -44,7 +67,7 @@ function Screen(props: { readonly route: Route }) {
     case 'practice':
       return <Practice unit={route.unit} theme={route.theme} />
     case 'practice-words':
-      return <Study kind="practice" mode={route.mode} unit={route.unit} theme={route.theme} />
+      return <Study kind="practice" mode={route.mode} unit={route.unit} theme={route.theme} cards={route.cards} />
     case 'matching':
       return <Matching unit={route.unit} theme={route.theme} />
     case 'path':
@@ -55,6 +78,21 @@ function Screen(props: { readonly route: Route }) {
       return <ThemeWords themeId={route.themeId} query={route.q ?? ''} />
     case 'search':
       return <Search q={route.q} />
+    case 'cards':
+      return (
+        <Cards
+          onAdd={() => navigate({ name: 'card-new' })}
+          onImport={() => navigate({ name: 'card-import' })}
+          onEdit={(wordId) => navigate({ name: 'card-edit', wordId })}
+          onPractise={() => navigate({ name: 'practice-words', mode: null, cards: true })}
+        />
+      )
+    case 'card-new':
+      return <CardAdd type={route.type} />
+    case 'card-edit':
+      return <CardForm cardWordId={route.wordId} onDone={toCards} onCancel={toCards} />
+    case 'card-import':
+      return <CardImport onDone={toCards} onCancel={toCards} />
     case 'progress':
       return <Progress />
     case 'signin':

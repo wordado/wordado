@@ -1,4 +1,4 @@
-import type { Mode } from '@wordado/core'
+import { isWordId, type Mode, type WordId } from '@wordado/core'
 import { useMemo, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
 
 /** The sections of settings, each on its own page (`/settings/<section>`); `/settings` alone is their menu. */
@@ -9,7 +9,8 @@ export type Route =
   | { readonly name: 'home' }
   | { readonly name: 'study'; readonly mode: Mode | null }
   | { readonly name: 'practice'; readonly unit?: string | undefined; readonly theme?: string | undefined }
-  | { readonly name: 'practice-words'; readonly mode: Mode | null; readonly unit?: string | undefined; readonly theme?: string | undefined }
+  /** `cards` keeps the run to the learner's own cards (`?scope=cards`); a unit or a theme, when named, wins over it. */
+  | { readonly name: 'practice-words'; readonly mode: Mode | null; readonly unit?: string | undefined; readonly theme?: string | undefined; readonly cards?: true | undefined }
   | { readonly name: 'matching'; readonly unit?: string | undefined; readonly theme?: string | undefined }
   /** The level path; `unit` is the unit it opens at (`?unit=<unitId>`), as a search result links to it. */
   | { readonly name: 'path'; readonly unit?: string | undefined }
@@ -28,6 +29,11 @@ export type Route =
   | { readonly name: 'course' }
   /** Feedback about the app (spec §8.12). `from` is the path of the screen it was opened from, without its query. */
   | { readonly name: 'feedback'; readonly from?: string | undefined }
+  /** My cards: the learner's own cards (`/cards`), adding one (`/cards/new`, a mistake with `?type=error`), importing a file, and editing one. */
+  | { readonly name: 'cards' }
+  | { readonly name: 'card-new'; readonly type?: 'error' | undefined }
+  | { readonly name: 'card-import' }
+  | { readonly name: 'card-edit'; readonly wordId: WordId }
 
 /** Modes a learner can choose for a run; matching has its own route. */
 const RUN_MODES: readonly Mode[] = ['flashcard', 'multiple_choice', 'listening_select']
@@ -63,6 +69,15 @@ function fromParam(search: string): { readonly from?: string } {
   return route.name === 'feedback' ? {} : { from: routePath(route) }
 }
 
+/** A path segment decoded, or null where it is not valid percent-encoding. */
+function safeDecode(segment: string): string | null {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return null
+  }
+}
+
 export function parseRoute(pathname: string, search: string): Route {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   switch (path) {
@@ -70,8 +85,11 @@ export function parseRoute(pathname: string, search: string): Route {
       return { name: 'study', mode: modeParam(search) }
     case '/practice':
       return { name: 'practice', ...scopeParam(search) }
-    case '/practice/words':
-      return { name: 'practice-words', mode: modeParam(search), ...scopeParam(search) }
+    case '/practice/words': {
+      const scope = scopeParam(search)
+      const cards = new URLSearchParams(search).get('scope') === 'cards' && scope.unit === undefined && scope.theme === undefined
+      return { name: 'practice-words', mode: modeParam(search), ...scope, ...(cards ? { cards: true as const } : {}) }
+    }
     case '/practice/matching':
       return { name: 'matching', ...scopeParam(search) }
     case '/path': {
@@ -98,7 +116,19 @@ export function parseRoute(pathname: string, search: string): Route {
       return { name: 'course' }
     case '/feedback':
       return { name: 'feedback', ...fromParam(search) }
+    case '/cards':
+      return { name: 'cards' }
+    case '/cards/new': {
+      return new URLSearchParams(search).get('type') === 'error' ? { name: 'card-new', type: 'error' } : { name: 'card-new' }
+    }
+    case '/cards/import':
+      return { name: 'card-import' }
     default: {
+      const edit = /^\/cards\/([^/]+)\/edit$/.exec(path)
+      if (edit) {
+        const wordId = safeDecode(edit[1]!)
+        return wordId !== null && isWordId(wordId) ? { name: 'card-edit', wordId } : { name: 'home' }
+      }
       const theme = /^\/themes\/([^/]+)$/.exec(path)
       if (theme) {
         const q = new URLSearchParams(search).get('q')
@@ -111,10 +141,11 @@ export function parseRoute(pathname: string, search: string): Route {
 }
 
 /** A path with its query: the unit or the theme first, then the mode, each only when there is one. */
-function withQuery(path: string, query: { readonly unit?: string | undefined; readonly theme?: string | undefined; readonly mode?: Mode | null }): string {
+function withQuery(path: string, query: { readonly unit?: string | undefined; readonly theme?: string | undefined; readonly cards?: true | undefined; readonly mode?: Mode | null }): string {
   const params = new URLSearchParams()
   if (query.unit) params.set('unit', query.unit)
   else if (query.theme) params.set('theme', query.theme)
+  else if (query.cards) params.set('scope', 'cards')
   if (query.mode) params.set('mode', query.mode)
   const search = params.toString()
   return search === '' ? path : `${path}?${search}`
@@ -148,6 +179,12 @@ export function routeHref(route: Route): string {
       return route.section ? `/settings/${route.section}` : '/settings'
     case 'feedback':
       return route.from ? `/feedback?${new URLSearchParams({ from: route.from }).toString()}` : '/feedback'
+    case 'card-new':
+      return route.type ? `/cards/new?type=${route.type}` : '/cards/new'
+    case 'card-import':
+      return '/cards/import'
+    case 'card-edit':
+      return `/cards/${encodeURIComponent(route.wordId)}/edit`
     case 'theme':
       return `/themes/${encodeURIComponent(route.themeId)}${route.q ? `?${new URLSearchParams({ q: route.q }).toString()}` : ''}`
     default:
