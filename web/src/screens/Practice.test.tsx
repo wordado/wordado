@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import { ITEM_SETTLE_MS, MatchingRun, StudyRun, type Client } from '@wordado/client-data'
 import { corpusWordId, Grade, themeEntries, type PracticeScope } from '@wordado/core'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -318,5 +318,31 @@ describe('Practice in a trial', () => {
     expect(screen.getByText(/^Unit:/)).toBeTruthy()
     expect(screen.queryByText('Nothing to practise yet. Study a few new words first.')).toBeNull()
     expect(screen.getByRole('link', { name: 'Practise this unit' }).getAttribute('href')).toBe(`/practice/words?unit=${a1.unitId}`)
+  })
+
+  it('offers My cards and Fix the mistakes beside the ways to practise', async () => {
+    const ctx = await setup()
+    await answerNew(ctx.client, ctx.env, 5)
+    const l1 = ctx.client.snapshot.corpus!.l1
+    await act(() => ctx.client.addCard({ type: 'phrase', text: 'one', meaning: 'm' }, 'manual', l1))
+    await act(() => ctx.client.addCard({ type: 'error', prompt: 'p', answer: 'a' }, 'manual', l1))
+    renderWith(<Practice />, ctx)
+    expect(screen.getByRole('link', { name: 'My cards' }).getAttribute('href')).toBe('/practice/words?scope=cards')
+    expect(screen.getByRole('link', { name: 'Fix the mistakes' }).getAttribute('href')).toBe('/practice/words?scope=mistakes')
+  })
+
+  it('offers the cards even when no course word can be practised yet', async () => {
+    const ctx = await setup()
+    renderWith(<Practice />, ctx)
+    expect(screen.getByText('Nothing to practise yet. Study a few new words first.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'My cards' }).getAttribute('href')).toBe('/cards/new')
+  })
+
+  it('keeps to the unit and offers no card rows in a unit’s practice', async () => {
+    const ctx = await setup()
+    await answerNew(ctx.client, ctx.env, 5)
+    await act(() => ctx.client.addCard({ type: 'phrase', text: 'one', meaning: 'm' }, 'manual', ctx.client.snapshot.corpus!.l1))
+    renderWith(<Practice unit={ctx.client.snapshot.corpus!.units[0]!.unitId} />, ctx)
+    expect(screen.queryByRole('link', { name: 'My cards' })).toBeNull()
   })
 })

@@ -7,6 +7,8 @@ import { languageInSentence, useT } from '../i18n/i18n'
 import { MODE_LABEL } from '../labels'
 import { Link } from '../router'
 import { useOnline } from '../useOnline'
+import { CardEntries } from './CardEntries'
+import { useCardStats } from './cardStats'
 import { todayCounts } from './today'
 
 const ONE_WAY = ['flashcard', 'multiple_choice', 'listening_select'] as const satisfies readonly Mode[]
@@ -17,6 +19,7 @@ export function Home() {
   const { t, locale } = useT()
   const { audio } = useApp()
   const { plan, progress, xp, settings, path, course } = useClientSnapshot()
+  const cardStats = useCardStats()
   useOnline() // re-renders on every `online`/`offline` event, so `canListen` below is re-evaluated
   if (!plan || !progress) return null
   const { reviews, fresh, nothing } = todayCounts(plan)
@@ -79,6 +82,14 @@ export function Home() {
             </ul>
           </nav>
         )}
+
+        {cardStats.notServed !== null && (
+          <p className="note cards-not-served">
+            {t(cardStats.notServed === 'paused' ? 'cards.notServed.paused' : 'cards.notServed.shared')}{' '}
+            <Link to={{ name: 'practice-words', mode: null, cards: true }}>{t('cards.notServed.link')}</Link>
+          </p>
+        )}
+        <CardEntries variant="tiles" />
       </div>
 
       <section className="panel motivation" aria-labelledby="motivation">

@@ -123,7 +123,7 @@ export function practisable(wordId: WordId, ctx: PracticeContext): boolean {
 /** What practice keeps to when it is not over everything (spec §7.4): one unit of the path, or one theme. */
 export interface PracticeScope {
   readonly kind: 'unit' | 'theme' | 'cards'
-  /** The unit's or the theme's ID; for `cards`, unused. */
+  /** The unit's or the theme's ID; for `cards`, `'cards'` for every card or `'mistakes'` for the error cards only. */
   readonly id: string
 }
 

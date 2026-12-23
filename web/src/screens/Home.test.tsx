@@ -213,4 +213,56 @@ describe('Home: listening follows the connection and the audio setting (spec §9
       expect(screen.getByRole('link', { name: 'Create an account' })).toBeTruthy()
     })
   })
+
+  describe('your cards', () => {
+    const l1 = (ctx: Awaited<ReturnType<typeof setup>>) => ctx.client.snapshot.corpus!.l1
+    const phrase = (ctx: Awaited<ReturnType<typeof setup>>, text: string) => act(() => ctx.client.addCard({ type: 'phrase', text, meaning: 'm' }, 'manual', l1(ctx)))
+    const mistake = (ctx: Awaited<ReturnType<typeof setup>>) => act(() => ctx.client.addCard({ type: 'error', prompt: 'p', answer: 'a' }, 'manual', l1(ctx)))
+
+    it('offers My cards with what is due and how many', async () => {
+      const ctx = await setup()
+      await phrase(ctx, 'one')
+      await phrase(ctx, 'two')
+      renderWith(<Home />, ctx)
+      const link = screen.getByRole('link', { name: 'My cards' })
+      expect(link.getAttribute('href')).toBe('/practice/words?scope=cards')
+      expect(document.getElementById(link.getAttribute('aria-describedby')!)?.textContent).toBe('2 due today · 2 cards')
+    })
+
+    it('offers to add a first card when there are none', async () => {
+      const ctx = await setup()
+      renderWith(<Home />, ctx)
+      expect(screen.getByRole('link', { name: 'My cards' }).getAttribute('href')).toBe('/cards/new')
+      expect(screen.getByText('Add your first card')).toBeTruthy()
+      expect(screen.queryByText('Fix the mistakes')).toBeNull()
+    })
+
+    it('offers Fix the mistakes only when a mistake card exists', async () => {
+      const ctx = await setup()
+      await phrase(ctx, 'one')
+      renderWith(<Home />, ctx)
+      expect(screen.queryByText('Fix the mistakes')).toBeNull()
+      await mistake(ctx)
+      const link = screen.getByRole('link', { name: 'Fix the mistakes' })
+      expect(link.getAttribute('href')).toBe('/practice/words?scope=mistakes')
+      expect(document.getElementById(link.getAttribute('aria-describedby')!)?.textContent).toContain('1 mistake')
+    })
+
+    it('says once, kindly, that no card came up today, with a way to practise them', async () => {
+      const ctx = await setup()
+      await ctx.client.updateSettings({ newWordLimit: 1 })
+      await phrase(ctx, 'one')
+      renderWith(<Home />, ctx)
+      expect(document.querySelector('.cards-not-served')?.textContent).toContain('None of your cards came up today')
+      expect(screen.getByRole('link', { name: 'Practise them now' }).getAttribute('href')).toBe('/practice/words?scope=cards')
+    })
+
+    it('keeps the card entries on a finished day', async () => {
+      const ctx = await setup()
+      await phrase(ctx, 'one')
+      await ctx.client.updateSettings({ newWordLimit: 0 })
+      renderWith(<Home />, ctx)
+      expect(screen.getByRole('link', { name: 'My cards' })).toBeTruthy()
+    })
+  })
 })

@@ -7,13 +7,13 @@ import { errorMessageKey } from '../errors'
 import { useT } from '../i18n/i18n'
 import { Link } from '../router'
 import { RunView } from '../study/RunView'
-import { cardsScope, usePracticeScope, type ScopeParams } from './practiceScope'
+import { cardsScope, mistakesScope, usePracticeScope, type ScopeParams } from './practiceScope'
 
 /**
  * A session or a practice run (spec §7.4), in one mode or mixed; practice may keep to one unit of the path or one theme
  * (`unit`, `theme`), or to the learner's own cards (`cards`, which a unit or a theme wins over).
  */
-export function Study(props: { readonly kind: RunKind; readonly mode: Mode | null; readonly cards?: true | undefined } & ScopeParams) {
+export function Study(props: { readonly kind: RunKind; readonly mode: Mode | null; readonly cards?: true | undefined; readonly mistakes?: true | undefined } & ScopeParams) {
   const { t } = useT()
   const client = useClient()
   const { env, audio } = useApp()
@@ -22,7 +22,8 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
   const { kind, mode } = props
   const scope = usePracticeScope(kind === 'practice' ? { unit: props.unit, theme: props.theme } : {})
   // The scope by its parts: the run restarts when the learner moves to another unit or theme, not on every answer.
-  const own = kind === 'practice' && props.cards === true && props.unit === undefined && props.theme === undefined ? cardsScope() : null
+  const unscoped = kind === 'practice' && props.unit === undefined && props.theme === undefined
+  const own = unscoped && props.cards === true ? cardsScope() : unscoped && props.mistakes === true ? mistakesScope() : null
   const scopeKind = scope?.scope.kind ?? own?.kind
   const scopeId = scope?.scope.id ?? own?.id
   // The installed course by its parts (a new object on every snapshot): a course pack activated mid-run (another
@@ -72,5 +73,5 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
         <ProgressBar label={t('study.loading')} />
       </section>
     )
-  return <RunView key={`${courseKey}:${kind}:${mode ?? 'mixed'}:${scopeKind ?? ''}:${scopeId ?? ''}`} run={run} kind={kind} scope={scope} />
+  return <RunView key={`${courseKey}:${kind}:${mode ?? 'mixed'}:${scopeKind ?? ''}:${scopeId ?? ''}`} run={run} kind={kind} scope={scope} ownCards={own ? { again: { name: 'practice-words', mode, ...(own.id === 'mistakes' ? { mistakes: true } : { cards: true }) } } : undefined} />
 }

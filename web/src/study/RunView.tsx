@@ -9,7 +9,7 @@ import { ClipSuperseded } from '../content/audio'
 import { refusedByBrowser } from '../content/player'
 import { errorMessageKey } from '../errors'
 import { languageInSentence, localized, useT } from '../i18n/i18n'
-import { Link } from '../router'
+import { Link, type Route } from '../router'
 import type { PracticeScopeView } from '../screens/practiceScope'
 import { useStore } from '../useStore'
 import { AUTO_CONTINUE_MS, readAutoContinue } from './autoContinue'
@@ -20,7 +20,7 @@ import { PersonalCardFace } from './PersonalCardFace'
 import { ReportDialog } from './ReportDialog'
 
 /** Renders a StudyRun and forwards the learner's input to it (spec §8.1, §11.1). */
-export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind; /** The unit or theme a practice run keeps to, if any. */ readonly scope?: PracticeScopeView | null }) {
+export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind; /** The unit or theme a practice run keeps to, if any. */ readonly scope?: PracticeScopeView | null; /** Set when the run practises the learner's own cards or mistakes: Done leads back to My cards, and "Practise more" stays in that scope. */ readonly ownCards?: OwnCardsBack | undefined }) {
   const { run } = props
   const { t } = useT()
   const snapshot = useStore(run.store)
@@ -70,7 +70,7 @@ export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind;
     else run.resume()
   }, [reporting, run])
 
-  if (snapshot.phase === 'done') return <Done snapshot={snapshot} kind={props.kind} scope={props.scope ?? null} />
+  if (snapshot.phase === 'done') return <Done snapshot={snapshot} kind={props.kind} scope={props.scope ?? null} ownCards={props.ownCards} />
   if (!item) return null
 
   const total = snapshot.answered + snapshot.remaining
@@ -459,7 +459,9 @@ function Choice(props: {
   )
 }
 
-function Done(props: { readonly snapshot: RunSnapshot; readonly kind: RunKind; readonly scope: PracticeScopeView | null }) {
+type OwnCardsBack = { readonly again: Route }
+
+function Done(props: { readonly snapshot: RunSnapshot; readonly kind: RunKind; readonly scope: PracticeScopeView | null; readonly ownCards?: OwnCardsBack | undefined }) {
   const { t, locale } = useT()
   const { afterRun } = useApp()
   const client = useClient()
@@ -541,12 +543,16 @@ function Done(props: { readonly snapshot: RunSnapshot; readonly kind: RunKind; r
           <Link className="button primary study-main" to={scope.back}>
             {t(scope.backLabel)}
           </Link>
+        ) : props.ownCards ? (
+          <Link className="button primary study-main" to={{ name: 'cards' }}>
+            {t('cards.backToCards')}
+          </Link>
         ) : (
           <Link className="button primary study-main" to={{ name: 'home' }}>
             {t('done.home')}
           </Link>
         )}
-        <Link className="button study-main" to={{ name: 'practice', ...scope?.params }}>
+        <Link className="button study-main" to={!scope && props.ownCards ? props.ownCards.again : { name: 'practice', ...scope?.params }}>
           {t('done.practiceMore')}
         </Link>
         {/* The same choice as "Study this next" on the themes screen; the learner stays here, and a line says it is done. */}

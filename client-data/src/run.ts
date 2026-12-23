@@ -1,4 +1,4 @@
-import { buildItem, gradeAnswer, practicePool, practiceWords, scopePool, type Grade, type Mode, type PracticeInput, type PracticePool, type PracticeScope, type StudyItem, type WordFlag, type WordId } from '@wordado/core'
+import { buildItem, gradeAnswer, practicePool, practiceWords, scopePool, type Card, type Grade, type Mode, type PracticeInput, type PracticePool, type PracticeScope, type StudyItem, type WordFlag, type WordId } from '@wordado/core'
 import type { Client, ClientSnapshot } from './client'
 import type { ClientEnv } from './env'
 import { createStore, type Store } from './store'
@@ -75,6 +75,12 @@ const INITIAL: RunSnapshot = {
   error: null,
 }
 
+/** The cards a scope draws on: the error cards only for the mistakes scope, every card otherwise. */
+export function scopeCardIds(cards: ReadonlyMap<WordId, Card>, scope: PracticeScope | undefined): Iterable<WordId> {
+  if (scope?.kind !== 'cards' || scope.id !== 'mistakes') return cards.keys()
+  return [...cards].filter(([, card]) => card.content.type === 'error').map(([wordId]) => wordId)
+}
+
 /**
  * What a practice run draws from now: the learner's words, without today's session, kept to the scope if the corpus
  * holds it. The `cards` scope is the learner's live cards, whole (S8).
@@ -82,7 +88,7 @@ const INITIAL: RunSnapshot = {
 function practiceInput(snapshot: ClientSnapshot, scope: PracticeScope | undefined): Omit<PracticeInput, 'count' | 'rng' | 'shown'> {
   const { states, flags, plan, corpus, cards } = snapshot
   const exclude = new Set<WordId>([...(plan?.reviews ?? []), ...(plan?.newWords ?? [])])
-  return { states, flags, retired: corpus?.retired ?? new Set(), notTaught: corpus?.notTaught ?? new Set(), exclude, ...scopePool(corpus, scope, cards.keys()) }
+  return { states, flags, retired: corpus?.retired ?? new Set(), notTaught: corpus?.notTaught ?? new Set(), exclude, ...scopePool(corpus, scope, scopeCardIds(cards, scope)) }
 }
 
 /**

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { WORKER_LOG } from './accounts.setup'
 import { SETTLE_MS, answer, expectAccessible, finishSetup, forwardConsole, heading } from './helpers'
 
@@ -24,14 +24,24 @@ async function context(browser: Browser, ip?: string): Promise<BrowserContext> {
   return ctx
 }
 
-/** Adds the phrase card from My cards, as the form asks for it, and waits for it in the list. */
+/** Adds the phrase card from the empty My cards screen, as the form asks for it, and waits for it in the list. */
 async function addPhrase(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Add a card' }).click()
+  await page.getByRole('button', { name: /^Add a phrase/ }).click()
   await page.getByLabel('Phrase', { exact: true }).fill(PHRASE)
   await page.getByLabel('Meaning', { exact: true }).fill(MEANING)
   await page.getByRole('button', { name: 'Save card' }).click()
   await expect(heading(page)).toHaveText('My cards')
   await expect(cardRow(page)).toBeVisible()
+}
+
+/** Adds a mistake card through the form's mistake route, and waits for it in the list. */
+async function addMistake(page: Page): Promise<void> {
+  await page.goto('/cards/new?type=error')
+  await page.getByLabel('What do you want to be asked?').fill('He go to school.')
+  await page.getByLabel('Correct answer', { exact: true }).fill('He goes to school.')
+  await page.getByRole('button', { name: 'Save card' }).click()
+  await expect(heading(page)).toHaveText('My cards')
+  await expect(page.getByRole('listitem').filter({ hasText: 'He goes to school.' })).toBeVisible()
 }
 
 /**
@@ -40,7 +50,7 @@ async function addPhrase(page: Page): Promise<void> {
  */
 async function studyCard(page: Page): Promise<void> {
   await page.goto('/study')
-  const mine = page.locator('.card[data-phase="prompt"]', { has: page.getByText('My card', { exact: true }) })
+  const mine = page.locator('.card[data-phase="prompt"]', { has: page.getByText('My card', { exact: true }), hasText: MEANING })
   const prompt = page.locator('.card[data-phase="prompt"]')
   for (let i = 0; i < 12; i += 1) {
     await expect(prompt).toBeVisible()
@@ -87,14 +97,49 @@ test('adds a card, studies it, and still studies it after reloading offline (des
   })
   await page.goto('/cards')
   await expect(heading(page)).toHaveText('My cards')
-  await expect(page.getByText('You have no cards of your own yet.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Keep a phrase you met, or a mistake you made' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Add a phrase/ })).toBeVisible()
   await expectAccessible(page, { dark: true })
-  await page.getByRole('button', { name: 'Add a card' }).click()
+  await page.getByRole('button', { name: /^Add a phrase/ }).click()
   await expectAccessible(page, { dark: true })
   await page.getByRole('button', { name: 'Cancel' }).click()
   await addPhrase(page)
+  await addMistake(page)
   await expectAccessible(page, { dark: true })
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: 'Your cards' })).toBeVisible()
+  await expectAccessible(page, { dark: true })
+  await page.goto('/cards')
   await studyOffline(ctx, page)
+  await ctx.close()
+})
+
+test('deletes a card from the ⋯ menu by keyboard', async ({ browser }) => {
+  const ctx = await context(browser)
+  const page = await ctx.newPage()
+  await page.goto('/')
+  await finishSetup(page)
+  await page.goto('/cards')
+  await addPhrase(page)
+  await addMistake(page)
+  const deleteFrom = async (more: Locator): Promise<void> => {
+    await more.focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Delete…' }).focus()
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Delete', exact: true }).focus()
+    await page.keyboard.press('Enter')
+    await expect(dialog).toHaveCount(0)
+  }
+  await deleteFrom(page.getByRole('button', { name: `More for “${PHRASE}”` }))
+  await expect(cardRow(page)).toHaveCount(0)
+  // With a card left, focus lands on the remaining card's open button, not on the body.
+  await expect(page.locator('.card-tile-open')).toHaveCount(1)
+  await expect(page.locator('.card-tile-open')).toBeFocused()
+  await deleteFrom(page.getByRole('button', { name: /^More for / }))
+  await expect(page.getByRole('heading', { name: 'Keep a phrase you met, or a mistake you made' })).toBeVisible()
+  await expect(page.locator('#cards-title')).toBeFocused()
   await ctx.close()
 })
 
@@ -169,8 +214,7 @@ test('a card added on one device is studied offline and on another, and both agr
   })
   await signIn(a, email, 0)
   await finishSetup(a)
-  await a.getByRole('button', { name: `Account: ${email}` }).click()
-  await a.getByRole('link', { name: 'My cards' }).click()
+  await a.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My cards' }).click()
   await expect(heading(a)).toHaveText('My cards')
   await addPhrase(a)
   await studyOffline(first, a)

@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { localized, useT, type MessageKey } from '../i18n/i18n'
 import { MODE_LABEL } from '../labels'
 import { Link, type Route } from '../router'
+import { CardEntries } from './CardEntries'
 import { practisableCount, usePracticeScope, type ScopeParams } from './practiceScope'
 
 /** The ways to practise one kind at a time, each with a line on what it is. */
@@ -46,7 +47,10 @@ export function Practice(props: ScopeParams) {
         <p className="lede">{t('practice.intro')}</p>
       </div>
       {none ? (
-        <p className="panel">{t('practice.noneYet')}</p>
+        <>
+          <p className="panel">{t('practice.noneYet')}</p>
+          {scope === null && <CardEntries variant="rows" />}
+        </>
       ) : (
         <>
           <div className="panel practice-mixed">
@@ -73,9 +77,10 @@ export function Practice(props: ScopeParams) {
           <h2 className="practice-one-way">{t('practice.oneWay')}</h2>
           <ul className="practice-list">
             {ONE_WAY.map((way) => (
-              <PracticeRow key={way.label} {...way} route={way.route(params)} />
+              <PracticeRow key={way.label} route={way.route(params)} label={t(way.label)} hint={t(way.hint)} icon={way.icon} />
             ))}
           </ul>
+          {scope === null && <CardEntries variant="rows" />}
         </>
       )}
     </section>
@@ -83,21 +88,20 @@ export function Practice(props: ScopeParams) {
 }
 
 /** One way to practise: the whole row is the link, named by its title and described by its line. */
-function PracticeRow(props: { readonly route: Route; readonly label: MessageKey; readonly hint: MessageKey; readonly icon: LucideIcon }) {
-  const { t } = useT()
+export function PracticeRow(props: { readonly route: Route; readonly label: string; readonly hint: string; readonly icon: LucideIcon; readonly tone?: string }) {
   const hintId = useId()
   const Icon = props.icon
   return (
     <li className="practice-row">
-      <span className="practice-icon" aria-hidden="true">
+      <span className={props.tone ? `practice-icon ${props.tone}` : 'practice-icon'} aria-hidden="true">
         <Icon size={22} strokeWidth={1.75} />
       </span>
       <span className="practice-row-text">
         <Link className="practice-row-link" to={props.route} aria-describedby={hintId}>
-          {t(props.label)}
+          {props.label}
         </Link>
         <span className="note" id={hintId}>
-          {t(props.hint)}
+          {props.hint}
         </span>
       </span>
       <ChevronRight aria-hidden="true" size={18} className="practice-chevron" />

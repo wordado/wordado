@@ -85,6 +85,12 @@ describe('routes', () => {
     expect('cards' in parseRoute('/practice/words', '?scope=other')).toBe(false)
   })
 
+  it('reads and writes the mistakes scope', () => {
+    expect(routeHref({ name: 'practice-words', mode: null, mistakes: true })).toBe('/practice/words?scope=mistakes')
+    expect(parseRoute('/practice/words', '?scope=mistakes')).toEqual({ name: 'practice-words', mode: null, mistakes: true })
+    expect(parseRoute('/practice/words', '?scope=mistakes&unit=a1-02')).toEqual({ name: 'practice-words', mode: null, unit: 'a1-02' })
+  })
+
   it('carries the theme being practised the same way, and lets a unit win over it', () => {
     expect(routeHref({ name: 'practice', theme: 'daily-life' })).toBe('/practice?theme=daily-life')
     expect(routeHref({ name: 'practice-words', mode: 'multiple_choice', theme: 'daily-life' })).toBe('/practice/words?theme=daily-life&mode=multiple_choice')

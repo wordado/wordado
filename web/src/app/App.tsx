@@ -1,4 +1,4 @@
-import { ChartColumn, LayoutGrid, Route as RouteIcon, Search as SearchIcon, SlidersVertical, Sun, type LucideIcon } from 'lucide-react'
+import { ChartColumn, LayoutGrid, NotebookPen, Route as RouteIcon, Search as SearchIcon, SlidersVertical, Sun, type LucideIcon } from 'lucide-react'
 import { useClientSnapshot } from '@wordado/client-data'
 import { useEffect, useRef, useState } from 'react'
 import { useT, type MessageKey } from '../i18n/i18n'
@@ -33,6 +33,7 @@ import { useUpdateSafety } from './updateSafety'
 /** The icons show only in the phone's tab bar; the label is always the link's name. */
 const NAV: readonly { readonly route: Route; readonly label: MessageKey; readonly icon: LucideIcon }[] = [
   { route: { name: 'home' }, label: 'nav.home', icon: Sun },
+  { route: { name: 'cards' }, label: 'nav.cards', icon: NotebookPen },
   { route: { name: 'path' }, label: 'nav.path', icon: RouteIcon },
   { route: { name: 'themes' }, label: 'nav.themes', icon: LayoutGrid },
   { route: { name: 'progress' }, label: 'nav.progress', icon: ChartColumn },
@@ -67,7 +68,7 @@ function Screen(props: { readonly route: Route }) {
     case 'practice':
       return <Practice unit={route.unit} theme={route.theme} />
     case 'practice-words':
-      return <Study kind="practice" mode={route.mode} unit={route.unit} theme={route.theme} cards={route.cards} />
+      return <Study kind="practice" mode={route.mode} unit={route.unit} theme={route.theme} cards={route.cards} mistakes={route.mistakes} />
     case 'matching':
       return <Matching unit={route.unit} theme={route.theme} />
     case 'path':
@@ -81,7 +82,7 @@ function Screen(props: { readonly route: Route }) {
     case 'cards':
       return (
         <Cards
-          onAdd={() => navigate({ name: 'card-new' })}
+          onAdd={(type) => navigate({ name: 'card-new', ...(type === 'error' ? { type: 'error' as const } : {}) })}
           onImport={() => navigate({ name: 'card-import' })}
           onEdit={(wordId) => navigate({ name: 'card-edit', wordId })}
           onPractise={() => navigate({ name: 'practice-words', mode: null, cards: true })}
@@ -265,7 +266,8 @@ export function App(props: {
                       aria-current={
                         item.route.name === route.name ||
                         (item.route.name === 'settings' && (route.name === 'placement' || route.name === 'native-language')) ||
-                        (item.route.name === 'themes' && route.name === 'theme')
+                        (item.route.name === 'themes' && route.name === 'theme') ||
+                        (item.route.name === 'cards' && (route.name === 'card-new' || route.name === 'card-edit' || route.name === 'card-import'))
                           ? 'page'
                           : undefined
                       }

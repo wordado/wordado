@@ -2,7 +2,7 @@ import { corpusWordId, DAY_MS, Grade, RELEARN_DELAY_MS, themeEntries, userWordId
 import { describe, expect, it, vi } from 'vitest'
 import { Client } from './client'
 import { MatchingRun } from './matching'
-import { ITEM_SETTLE_MS, PRACTICE_RUN_SIZE, StudyRun, visitProgress, type RunOptions } from './run'
+import { ITEM_SETTLE_MS, PRACTICE_RUN_SIZE, scopeCardIds, StudyRun, visitProgress, type RunOptions } from './run'
 import { openSampleClient } from './testing/sample'
 import { testEnv, type TestEnv } from './testing/testEnv'
 
@@ -903,5 +903,25 @@ describe('StudyRun with personal cards (S1, S8)', () => {
     }
     expect([...seen].sort()).toEqual(mine.map((c) => c.wordId).sort())
     expect(run.snapshot).toMatchObject({ phase: 'done', answered: 3, opened: [] })
+  })
+
+  const mistake = (n: number): Card => ({ ...card(n), content: { type: 'error', prompt: 'He go to school.', answer: 'He goes to school.' } })
+
+  it('scopeCardIds keeps every card for the cards scope and error cards for mistakes', () => {
+    const mine = [card(1), mistake(2)]
+    const map = new Map(mine.map((c) => [c.wordId, c]))
+    expect([...scopeCardIds(map, { kind: 'cards', id: 'cards' })]).toEqual(mine.map((c) => c.wordId))
+    expect([...scopeCardIds(map, undefined)]).toEqual(mine.map((c) => c.wordId))
+    expect([...scopeCardIds(map, { kind: 'cards', id: 'mistakes' })]).toEqual([mine[1]!.wordId])
+  })
+
+  it('a mistakes practice run draws only error cards, flashcards only (S6)', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const mine = [card(1), mistake(2)]
+    holding(client, mine)
+    const run = await StudyRun.start(client, env, options({ kind: 'practice', mode: null, scope: { kind: 'cards', id: 'mistakes' } }))
+    expect(run.snapshot.remaining).toBe(1)
+    expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine[1]!.wordId })
   })
 })

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { navigate } from '../router'
 import { renderWith, setup } from '../test/fixtures'
@@ -124,13 +124,30 @@ describe('focus on the search screen', () => {
   })
 })
 
+describe('the main navigation', () => {
+  it('puts My cards in the main navigation directly after Study', async () => {
+    window.history.replaceState(null, '', '/cards')
+    renderWith(app(), await setup())
+    const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link')
+    expect(links.map((l) => l.textContent)).toEqual(['Study', 'My cards', 'Path', 'Themes', 'Progress', 'Settings'])
+    expect(links[1]!.getAttribute('href')).toBe('/cards')
+    for (const path of ['/cards', '/cards/new', '/cards/import']) {
+      await act(async () => window.history.pushState(null, '', path) as void)
+      await act(async () => window.dispatchEvent(new PopStateEvent('popstate')))
+      expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'My cards' }).getAttribute('aria-current')).toBe('page')
+    }
+  })
+})
+
 describe('My cards', () => {
   const at = (path: string) => window.history.replaceState(null, '', path)
   const here = () => window.location.pathname + window.location.search
 
   it('shows the list on /cards, not today, and leads to adding and importing', async () => {
     at('/cards')
-    renderWith(app(), await setup())
+    const ctx = await setup()
+    await act(() => ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', ctx.client.snapshot.corpus!.l1))
+    renderWith(app(), ctx)
     expect(screen.getByRole('heading', { level: 1, name: 'My cards' })).toBeTruthy()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add a card' })))
     expect(here()).toBe('/cards/new')
@@ -139,6 +156,21 @@ describe('My cards', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Import cards' })))
     expect(here()).toBe('/cards/import')
     expect(screen.getByRole('heading', { name: 'Import cards' })).toBeTruthy()
+  })
+
+  it('leads from Note a mistake to the mistake form', async () => {
+    at('/cards')
+    renderWith(app(), await setup())
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /Note a mistake/ })))
+    expect(here()).toBe('/cards/new?type=error')
+  })
+
+  it('starts a run over only the mistakes from Fix the mistakes', async () => {
+    const ctx = await setup()
+    await act(() => ctx.client.addCard({ type: 'error', prompt: 'p', answer: 'a' }, 'manual', ctx.client.snapshot.corpus!.l1))
+    renderWith(app(), ctx)
+    await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Fix the mistakes' })))
+    expect(here()).toBe('/practice/words?scope=mistakes')
   })
 
   it('adds a card from the form and goes back to the list; cancelling goes back too', async () => {
@@ -180,7 +212,7 @@ describe('My cards', () => {
     await act(() => ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', ctx.client.snapshot.corpus!.l1))
     at('/cards')
     renderWith(app(), ctx)
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Practise only my cards' })))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Practise' })))
     expect(here()).toBe('/practice/words?scope=cards')
   })
 })

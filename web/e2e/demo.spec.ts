@@ -134,6 +134,7 @@ test('a screen opens at its top, with the way to sign in in view: after the setu
   }
   await atTop()
   for (const [tab, title] of [
+    ['My cards', 'My cards'],
     ['Path', 'Your path'],
     ['Themes', 'Themes'],
     ['Progress', 'Progress'],
@@ -820,9 +821,9 @@ for (const [locale, l1] of [
         const labels = await page.locator('.nav a span').evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })))
         // A long note on a Settings row is cut short; it does not widen the page.
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
-        expect(labels).toHaveLength(5)
+        expect(labels).toHaveLength(6)
         expect(labels[0]!.left).toBeGreaterThanOrEqual(0)
-        expect(labels[4]!.right).toBeLessThanOrEqual(width)
+        expect(labels[5]!.right).toBeLessThanOrEqual(width)
         for (let i = 1; i < labels.length; i++) expect(labels[i]!.left - labels[i - 1]!.right).toBeGreaterThanOrEqual(4)
       }
     } finally {
