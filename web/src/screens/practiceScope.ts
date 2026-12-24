@@ -1,5 +1,5 @@
 import { useClientSnapshot, type ClientSnapshot } from '@wordado/client-data'
-import { offeredThemes, practisable, scopePool, unitPractisable, type LocalizedText, type PracticeContext, type PracticeScope, type WordId } from '@wordado/core'
+import { cardSubsetScopeId, offeredThemes, practisable, scopePool, unitPractisable, type CardSubset, type LocalizedText, type PracticeContext, type PracticeScope, type WordId } from '@wordado/core'
 import { useMemo } from 'react'
 import type { MessageKey } from '../i18n/i18n'
 import type { Route } from '../router'
@@ -102,8 +102,8 @@ export function scopeWords(snapshot: Pick<ClientSnapshot, 'corpus' | 'states' | 
 }
 
 /** What practice keeps to when it is over only the learner's own cards (id `'cards'`); the cards' IDs travel beside it, not in it. */
-export function cardsScope(): PracticeScope {
-  return { kind: 'cards', id: 'cards' }
+export function cardsScope(subset?: CardSubset): PracticeScope {
+  return { kind: 'cards', id: cardSubsetScopeId(subset ?? {}) }
 }
 
 /** What practice keeps to when it is over only the learner's mistake cards (id `'mistakes'`). */

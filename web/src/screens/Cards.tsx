@@ -1,18 +1,23 @@
 import { useClient, useClientSnapshot } from '@wordado/client-data'
-import { masteryTier, searchCards, type Card, type MasteryTier, type PracticeScope, type WordId } from '@wordado/core'
-import { Ellipsis, FileUp, Pencil, Plus, Quote, Trash2, TriangleAlert } from 'lucide-react'
+import { cardTopic, inCardSubset, masteryTier, RETENTION_TARGETS, type Card, type MasteryTier, type PracticeScope, type WordId } from '@wordado/core'
+import { ChevronDown, Ellipsis, FileUp, Pencil, Plus, Quote, Trash2, TriangleAlert } from 'lucide-react'
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { ConfirmDialog } from '../app/Confirm'
+import { useShowMore } from '../app/useShowMore'
 import { usePopover } from '../app/usePopover'
 import { useT, type MessageKey } from '../i18n/i18n'
 import { cardsScope } from './practiceScope'
 import { useCardStats } from './cardStats'
+import { cardOptions, filterCards, groupCards, keepsSearchRank, pageRows, sortCards, type CardGroup, type CardSort, type DeckFilter, type TopicFilter } from './cardList'
 
 const STAGES: readonly MasteryTier[] = ['new', 'learning', 'young', 'mature']
 const TYPES = ['all', 'phrase', 'error'] as const
 
 type TypeFilter = (typeof TYPES)[number]
 type StageFilter = 'all' | MasteryTier
+
+/** Cards shown at first, and added by each "Show more". */
+export const CARDS_STEP = 50
 
 /** The one-line example of a phrase card in the empty state, by the course's target language; none for a target without one. */
 const EXAMPLE_PHRASE: Readonly<Partial<Record<string, string>>> = { en: 'keep me posted' }
@@ -85,47 +90,85 @@ function RowMenu(props: { readonly label: string; onEdit(): void; onDelete(): vo
 export function Cards(props: CardsProps) {
   const { t } = useT()
   const client = useClient()
-  const { cards, states, course } = useClientSnapshot()
+  const { cards, states, course, plan, settings } = useClientSnapshot()
   const stats = useCardStats()
   const [query, setQuery] = useState('')
   const [type, setType] = useState<TypeFilter>('all')
   const [stage, setStage] = useState<StageFilter>('all')
+  const [topic, setTopic] = useState<TopicFilter>('all')
+  const [deck, setDeck] = useState<DeckFilter>('all')
+  const [sort, setSort] = useState<CardSort>('due')
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
   const [deleting, setDeleting] = useState<Card | null>(null)
+  const { shown: budget, reset, more } = useShowMore(CARDS_STEP)
   const deferred = useDeferredValue(query)
   const typed = deferred.trim()
   const search = useRef<HTMLInputElement>(null)
-  const list = useRef<HTMLUListElement>(null)
+  const root = useRef<HTMLElement>(null)
   /** A confirmed delete: where focus goes once the dialog has closed (the next tile, else the previous, else the search). */
   const removed = useRef<{ readonly wordId: WordId; readonly next: WordId | null; readonly previous: WordId | null } | null>(null)
 
-  const shown = useMemo(() => {
-    const matching = typed === '' ? [...cards.values()] : searchCards(cards, typed).flatMap((id) => cards.get(id) ?? [])
-    return matching.filter((card) => (type === 'all' || card.content.type === type) && (stage === 'all' || masteryTier(states.get(card.wordId)) === stage))
-  }, [cards, states, typed, type, stage])
+  const options = useMemo(() => cardOptions(cards), [cards])
+  // A sort by topic or deck needs one to exist: the last one deleted leaves the default.
+  const activeSort: CardSort = (sort === 'topic' && options.topics.length === 0) || (sort === 'deck' && options.decks.length === 0) ? 'due' : sort
+  const retention = RETENTION_TARGETS[settings.retention]
+  // Every card passes the filters and the sort; only the rows drawn are paged.
+  const { matching, groups } = useMemo(() => {
+    const found = filterCards(cards, states, { query: typed, type, stage, topic, deck })
+    const served = new Set<WordId>(plan ? [...plan.reviews, ...plan.newWords] : [])
+    const ordered = keepsSearchRank({ query: typed }, activeSort) ? found : sortCards(found, activeSort, { states, served, retention })
+    const grouped: CardGroup[] =
+      activeSort === 'topic' || activeSort === 'deck' ? groupCards(ordered, activeSort, options) : [{ key: '', label: null, cards: ordered }]
+    return { matching: ordered, groups: grouped }
+  }, [cards, states, plan, retention, typed, type, stage, topic, deck, activeSort, options])
+  const grouped = activeSort === 'topic' || activeSort === 'deck'
+  const paged = useMemo(() => {
+    const open = new Set(groups.filter((group) => !collapsed.has(group.key)).map((group) => group.key))
+    return pageRows(groups, open, budget)
+  }, [groups, collapsed, budget])
+  /** The cards drawn, in the order they are drawn. */
+  const flat = useMemo(() => paged.groups.flatMap((group) => group.cards), [paged])
 
   const practise = () => props.onPractise(cardsScope(), [...cards.keys()])
-  const filtering = type !== 'all' || stage !== 'all' || typed !== ''
+  // The subset the topic and deck filters name, counted by them alone (not type, stage or search).
+  const subset = useMemo(() => {
+    const keep = { ...(typeof topic === 'object' ? { topic: topic.key } : {}), ...(typeof deck === 'object' ? { deck: deck.deck } : {}) }
+    if (Object.keys(keep).length === 0) return null
+    const ids = [...cards].filter(([, card]) => inCardSubset(card, keep)).map(([wordId]) => wordId)
+    return { keep, ids }
+  }, [cards, topic, deck])
+  const practiseSubset = () => subset && props.onPractise(cardsScope(subset.keep), subset.ids)
+  const filtering = type !== 'all' || stage !== 'all' || topic !== 'all' || deck !== 'all' || typed !== ''
   const clear = () => {
     setQuery('')
     setType('all')
     setStage('all')
+    setTopic('all')
+    setDeck('all')
+    reset()
     search.current?.focus()
   }
   const stageWord = (value: MasteryTier) => t(`tier.${value}` as MessageKey)
+  const topicLabel = topic === 'all' ? '' : topic === 'none' ? t('cards.filter.noTopic') : (options.topics.find((o) => o.key === topic.key)?.label ?? '')
+  const deckLabel = deck === 'all' ? '' : deck === 'none' ? t('cards.filter.ownCards') : deck.deck
+  // "Show more" puts focus on the first row it added: the nth tile drawn, whatever groups it sits in.
+  const firstNew = (from: number) => root.current?.querySelectorAll<HTMLElement>('[data-card]')[from]
 
   if (cards.size === 0) return <EmptyCards {...props} target={course.target} />
 
   const status = filtering
     ? [
-        t('cards.shown', { count: shown.length, total: cards.size }),
+        t('cards.shown', { count: matching.length, total: cards.size }),
         ...(type !== 'all' ? [t(`cards.types.${type}` as MessageKey)] : []),
         ...(stage !== 'all' ? [stageWord(stage)] : []),
+        ...(topic !== 'all' ? [topicLabel] : []),
+        ...(deck !== 'all' ? [deckLabel] : []),
         ...(typed !== '' ? [`“${typed}”`] : []),
       ].join(' · ')
     : ''
 
   return (
-    <section className="cards-page" aria-labelledby="cards-title">
+    <section className="cards-page" aria-labelledby="cards-title" ref={root}>
       <header className="cards-head">
         <h1 id="cards-title">{t('cards.title')}</h1>
         <p className="cards-summary">{[t('cards.count', { count: stats.total }), ...(stats.due > 0 ? [t('cards.dueToday', { count: stats.due })] : [])].join(' · ')}</p>
@@ -145,7 +188,10 @@ export function Cards(props: CardsProps) {
       </header>
       <div role="group" aria-label={t('cards.stages.label')} className="cards-stages">
         {STAGES.map((value) => (
-          <button key={value} type="button" aria-pressed={stage === value} onClick={() => setStage(stage === value ? 'all' : value)}>
+          <button key={value} type="button" aria-pressed={stage === value} onClick={() => {
+              setStage(stage === value ? 'all' : value)
+              reset()
+            }}>
             <span className="cards-stage-count">{stats.stages[value]}</span>
             <StageRing tier={value} />
             <span>{stageWord(value)}</span>
@@ -157,21 +203,101 @@ export function Cards(props: CardsProps) {
           <label className="visually-hidden" htmlFor="cards-search">
             {t('cards.search.label')}
           </label>
-          <input ref={search} id="cards-search" type="search" value={query} placeholder={t('cards.search.placeholder')} autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
+          <input ref={search} id="cards-search" type="search" value={query} placeholder={t('cards.search.placeholder')} autoComplete="off" onChange={(e) => {
+              setQuery(e.target.value)
+              reset()
+            }} />
         </form>
         <div role="group" aria-label={t('cards.types.label')} className="cards-chips">
           {TYPES.map((value) => (
-            <button key={value} type="button" aria-pressed={type === value} onClick={() => setType(value)}>
+            <button key={value} type="button" aria-pressed={type === value} onClick={() => {
+                setType(value)
+                reset()
+              }}>
               {value === 'phrase' && <Quote aria-hidden="true" size={16} />}
               {value === 'error' && <TriangleAlert aria-hidden="true" size={16} />}
               {t(`cards.types.${value}` as MessageKey)} {value === 'all' ? stats.total : value === 'phrase' ? stats.phrases : stats.mistakes}
             </button>
           ))}
         </div>
+        <div className="cards-controls field">
+          {options.topics.length > 0 && (
+            <div>
+              <label htmlFor="cards-topic">{t('cards.filter.topic')}</label>
+              <select
+                id="cards-topic"
+                value={topic === 'all' ? 'all' : topic === 'none' ? 'none' : `t:${topic.key}`}
+                onChange={(e) => {
+                  const value = e.target.value
+                  setTopic(value === 'all' ? 'all' : value === 'none' ? 'none' : { key: value.slice(2) })
+                  reset()
+                }}
+              >
+                <option value="all">{t('cards.filter.allTopics')}</option>
+                {options.topics.map((option) => (
+                  <option key={option.key} value={`t:${option.key}`}>
+                    {t('cards.filter.option', { label: option.label, count: option.count })}
+                  </option>
+                ))}
+                {options.untopiced > 0 && <option value="none">{t('cards.filter.noTopic')}</option>}
+              </select>
+            </div>
+          )}
+          {options.decks.length > 0 && (
+            <div>
+              <label htmlFor="cards-deck">{t('cards.filter.deck')}</label>
+              <select
+                id="cards-deck"
+                value={deck === 'all' ? 'all' : deck === 'none' ? 'none' : `d:${deck.deck}`}
+                onChange={(e) => {
+                  const value = e.target.value
+                  setDeck(value === 'all' ? 'all' : value === 'none' ? 'none' : { deck: value.slice(2) })
+                  reset()
+                }}
+              >
+                <option value="all">{t('cards.filter.allDecks')}</option>
+                {options.decks.map((option) => (
+                  <option key={option.deck} value={`d:${option.deck}`}>
+                    {t('cards.filter.option', { label: option.deck, count: option.count })}
+                  </option>
+                ))}
+                {options.ownCards > 0 && <option value="none">{t('cards.filter.ownCards')}</option>}
+              </select>
+            </div>
+          )}
+          <div>
+            <label htmlFor="cards-sort">{t('cards.sort.label')}</label>
+            <select
+              id="cards-sort"
+              value={activeSort}
+              onChange={(e) => {
+                setSort(e.target.value as CardSort)
+                setCollapsed(new Set())
+                reset()
+              }}
+            >
+              {(['due', 'newest', 'az', 'stage'] as const).map((value) => (
+                <option key={value} value={value}>
+                  {t(`cards.sort.${value}` as MessageKey)}
+                </option>
+              ))}
+              {options.topics.length > 0 && <option value="topic">{t('cards.sort.topic')}</option>}
+              {options.decks.length > 0 && <option value="deck">{t('cards.sort.deck')}</option>}
+            </select>
+          </div>
+        </div>
       </div>
       <p className="search-status" role="status">
         {status}
-        {status !== '' && shown.length === 0 && ` ${t('cards.noMatch')}`}
+        {subset && (
+          <>
+            {status !== '' && ' '}
+            <button type="button" className="button" onClick={practiseSubset}>
+              {t(topic !== 'all' && topic !== 'none' && deck !== 'all' && deck !== 'none' ? 'cards.practiseSubset' : topic !== 'all' && topic !== 'none' ? 'cards.practiseTopic' : 'cards.practiseDeck', { count: subset.ids.length })}
+            </button>
+          </>
+        )}
+        {status !== '' && matching.length === 0 && ` ${t('cards.noMatch')}`}
         {filtering && (
           <>
             {' '}
@@ -181,57 +307,52 @@ export function Cards(props: CardsProps) {
           </>
         )}
       </p>
-      {shown.length > 0 && (
-        <ul className="cards-list" ref={list}>
-          {shown.map((card) => {
-            const { content } = card
-            const head = headOf(card)
-            const tier = masteryTier(states.get(card.wordId))
+      {matching.length > 0 &&
+        (grouped ? (
+          paged.groups.map((group, index) => {
+            const id = `cards-group-${index}`
+            const label = group.label ?? (activeSort === 'topic' ? t('cards.filter.noTopic') : t('cards.filter.ownCards'))
             return (
-              <li key={card.wordId} className="card-tile panel">
-                <button
-                  type="button"
-                  className="card-tile-open"
-                  data-card={card.wordId}
-                  onClick={() => props.onEdit(card.wordId)}
-                >
-                  {content.type === 'phrase' ? (
-                    <>
-                      <Quote aria-hidden="true" size={18} />
-                      <span className="visually-hidden">{t('cards.row.phrase')} </span>
-                      <span className="card-tile-head">{head}</span>
-                      <span className="card-tile-sub">{content.meaning}</span>
-                      <span className="card-tile-meta">
-                        <StageRing tier={tier} />
-                        <span>{stageWord(tier)}</span>
-                        {content.register && content.register !== 'neutral' && <span>{t(`cards.register.${content.register}` as MessageKey)}</span>}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <TriangleAlert aria-hidden="true" size={18} style={{ color: 'var(--amber)' }} />
-                      {content.mistake && (
-                        <>
-                          <span className="visually-hidden">{t('cards.face.myMistake')}: </span>
-                          <s className="card-mistake is-wrong">{content.mistake}</s>
-                        </>
-                      )}
-                      <span className="visually-hidden">{t('cards.row.right')} </span>
-                      <span className="card-tile-head">{head}</span>
-                      <span className="card-tile-sub">{content.rule ?? content.prompt}</span>
-                      <span className="card-tile-meta">
-                        <StageRing tier={tier} />
-                        <span>{stageWord(tier)}</span>
-                        <span>{t('cards.face.myMistake')}</span>
-                      </span>
-                    </>
-                  )}
-                </button>
-                <RowMenu label={head} onEdit={() => props.onEdit(card.wordId)} onDelete={() => setDeleting(card)} />
-              </li>
+              <section key={group.key} className="cards-group">
+                <h2>
+                  <button
+                    type="button"
+                    className="cards-group-toggle"
+                    aria-expanded={group.open}
+                    aria-controls={id}
+                    onClick={() => {
+                      const next = new Set(collapsed)
+                      if (group.open) next.add(group.key)
+                      else next.delete(group.key)
+                      setCollapsed(next)
+                    }}
+                  >
+                    <span>{label}</span>
+                    <span className="note">{t('cards.group.count', { count: group.count })}</span>
+                    <ChevronDown aria-hidden="true" size={18} className="level-chevron" />
+                  </button>
+                </h2>
+                {group.open && (
+                  <ul className="cards-list" id={id}>
+                    {group.cards.map((card) => (
+                      <CardTile key={card.wordId} card={card} tier={masteryTier(states.get(card.wordId))} stageWord={stageWord} onEdit={props.onEdit} onDelete={setDeleting} />
+                    ))}
+                  </ul>
+                )}
+              </section>
             )
-          })}
-        </ul>
+          })
+        ) : (
+          <ul className="cards-list">
+            {flat.map((card) => (
+              <CardTile key={card.wordId} card={card} tier={masteryTier(states.get(card.wordId))} stageWord={stageWord} onEdit={props.onEdit} onDelete={setDeleting} />
+            ))}
+          </ul>
+        ))}
+      {paged.more && (
+        <button type="button" className="button search-more" onClick={() => more(firstNew)}>
+          {t('search.more')}
+        </button>
       )}
       <button type="button" className="button primary cards-practise-sticky" onClick={practise}>
         {t('cards.practiseCount', { count: cards.size })}
@@ -242,8 +363,8 @@ export function Cards(props: CardsProps) {
           body={t('cards.deleteConfirm')}
           confirmLabel={t('cards.delete')}
           onConfirm={async () => {
-            const index = shown.findIndex((card) => card.wordId === deleting.wordId)
-            const next = { wordId: deleting.wordId, next: shown[index + 1]?.wordId ?? null, previous: shown[index - 1]?.wordId ?? null }
+            const index = flat.findIndex((card) => card.wordId === deleting.wordId)
+            const next = { wordId: deleting.wordId, next: flat[index + 1]?.wordId ?? null, previous: flat[index - 1]?.wordId ?? null }
             await client.deleteCard(deleting.wordId)
             removed.current = next
           }}
@@ -253,12 +374,67 @@ export function Cards(props: CardsProps) {
             removed.current = null
             if (!gone) return
             // The dialog has closed, so the page is no longer inert and focus can move.
-            const open = (id: WordId | null) => (id === null ? null : list.current?.querySelector<HTMLElement>(`[data-card="${id}"]`))
+            const open = (id: WordId | null) => (id === null ? null : root.current?.querySelector<HTMLElement>(`[data-card="${id}"]`))
             ;(open(gone.next) ?? open(gone.previous) ?? search.current ?? document.getElementById('cards-title'))?.focus()
           }}
         />
       )}
     </section>
+  )
+}
+
+/** A card's tile: opens the card to edit, with the ⋯ menu beside it. Text only, never markup. */
+function CardTile(props: { readonly card: Card; readonly tier: MasteryTier; stageWord(tier: MasteryTier): string; onEdit(wordId: WordId): void; onDelete(card: Card): void }) {
+  const { t } = useT()
+  const { card, tier } = props
+  const { content } = card
+  const head = headOf(card)
+  const topic = cardTopic(card)
+  const topicTag = topic !== undefined && (
+    <span>
+      <span className="visually-hidden">{t('cards.row.topic')} </span>
+      {topic}
+    </span>
+  )
+  return (
+    <li className="card-tile panel">
+      <button type="button" className="card-tile-open" data-card={card.wordId} onClick={() => props.onEdit(card.wordId)}>
+        {content.type === 'phrase' ? (
+          <>
+            <Quote aria-hidden="true" size={18} />
+            <span className="visually-hidden">{t('cards.row.phrase')} </span>
+            <span className="card-tile-head">{head}</span>
+            <span className="card-tile-sub">{content.meaning}</span>
+            <span className="card-tile-meta">
+              <StageRing tier={tier} />
+              <span>{props.stageWord(tier)}</span>
+              {content.register && content.register !== 'neutral' && <span>{t(`cards.register.${content.register}` as MessageKey)}</span>}
+              {topicTag}
+            </span>
+          </>
+        ) : (
+          <>
+            <TriangleAlert aria-hidden="true" size={18} style={{ color: 'var(--amber)' }} />
+            {content.mistake && (
+              <>
+                <span className="visually-hidden">{t('cards.face.myMistake')}: </span>
+                <s className="card-mistake is-wrong">{content.mistake}</s>
+              </>
+            )}
+            <span className="visually-hidden">{t('cards.row.right')} </span>
+            <span className="card-tile-head">{head}</span>
+            <span className="card-tile-sub">{content.rule ?? content.prompt}</span>
+            <span className="card-tile-meta">
+              <StageRing tier={tier} />
+              <span>{props.stageWord(tier)}</span>
+              <span>{t('cards.face.myMistake')}</span>
+              {topicTag}
+            </span>
+          </>
+        )}
+      </button>
+      <RowMenu label={head} onEdit={() => props.onEdit(card.wordId)} onDelete={() => props.onDelete(card)} />
+    </li>
   )
 }
 

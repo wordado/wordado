@@ -1,5 +1,6 @@
 import { ChartColumn, LayoutGrid, NotebookPen, Route as RouteIcon, Search as SearchIcon, SlidersVertical, Sun, type LucideIcon } from 'lucide-react'
 import { useClientSnapshot } from '@wordado/client-data'
+import { parseCardSubsetScopeId } from '@wordado/core'
 import { useEffect, useRef, useState } from 'react'
 import { useT, type MessageKey } from '../i18n/i18n'
 import { Link, navigate, useRoute, type Route } from '../router'
@@ -68,7 +69,7 @@ function Screen(props: { readonly route: Route }) {
     case 'practice':
       return <Practice unit={route.unit} theme={route.theme} />
     case 'practice-words':
-      return <Study kind="practice" mode={route.mode} unit={route.unit} theme={route.theme} cards={route.cards} mistakes={route.mistakes} />
+      return <Study kind="practice" mode={route.mode} unit={route.unit} theme={route.theme} cards={route.cards} mistakes={route.mistakes} topic={route.topic} deck={route.deck} />
     case 'matching':
       return <Matching unit={route.unit} theme={route.theme} />
     case 'path':
@@ -85,7 +86,7 @@ function Screen(props: { readonly route: Route }) {
           onAdd={(type) => navigate({ name: 'card-new', ...(type === 'error' ? { type: 'error' as const } : {}) })}
           onImport={() => navigate({ name: 'card-import' })}
           onEdit={(wordId) => navigate({ name: 'card-edit', wordId })}
-          onPractise={() => navigate({ name: 'practice-words', mode: null, cards: true })}
+          onPractise={(scope) => navigate({ name: 'practice-words', mode: null, cards: true, ...parseCardSubsetScopeId(scope.id) })}
         />
       )
     case 'card-new':

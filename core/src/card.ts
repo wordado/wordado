@@ -25,6 +25,7 @@ export const CARD_LIMITS = {
   rule: 300,
   note: 300,
   deck: 64,
+  topic: 40,
 } as const
 
 /** Characters a card's deck may use. */
@@ -40,6 +41,8 @@ export interface PhraseContent {
   collocations?: string[]
   register?: CardRegister
   note?: string
+  /** One short line the learner groups cards by. */
+  topic?: string
 }
 
 export interface ErrorContent {
@@ -51,6 +54,8 @@ export interface ErrorContent {
   rule?: string
   example?: string
   note?: string
+  /** One short line the learner groups cards by. */
+  topic?: string
 }
 
 export type CardContent = PhraseContent | ErrorContent
@@ -62,6 +67,8 @@ export interface Card {
   source: CardSource
   /** The curated deck or tool the card came from (the file's `source`). Lets its cards be listed, updated or removed as a group. Absent for the learner's own cards. */
   deck?: string
+  /** Epoch ms the card entered Wordado (typed or imported). Absent on cards from before it was kept. */
+  createdAt?: number
   l1: string
   revision: number
   editedFields: readonly string[]
@@ -69,8 +76,8 @@ export interface Card {
 
 type Fields = Readonly<Record<string, unknown>>
 
-const PHRASE_FIELDS = ['text', 'meaning', 'example', 'collocations', 'register', 'note'] as const
-const ERROR_FIELDS = ['prompt', 'answer', 'alsoAccepted', 'mistake', 'rule', 'example', 'note'] as const
+const PHRASE_FIELDS = ['text', 'meaning', 'example', 'collocations', 'register', 'note', 'topic'] as const
+const ERROR_FIELDS = ['prompt', 'answer', 'alsoAccepted', 'mistake', 'rule', 'example', 'note', 'topic'] as const
 const CONTENT_FIELDS: Record<CardType, readonly string[]> = { phrase: PHRASE_FIELDS, error: ERROR_FIELDS }
 const REQUIRED_FIELDS: Record<CardType, readonly string[]> = { phrase: ['text', 'meaning'], error: ['prompt', 'answer'] }
 const KNOWN_EDITED_FIELDS: readonly string[] = [...new Set([...PHRASE_FIELDS, ...ERROR_FIELDS])]
@@ -95,11 +102,21 @@ const listProblem = (fields: Fields, name: string, itemMax: number, countMax: nu
     : [`each of ${name} must be text of at most ${itemMax} characters`]
 }
 
+const topicProblem = (fields: Fields): string[] => {
+  const value = fields['topic']
+  if (value === undefined || value === null) return []
+  if (typeof value !== 'string') return ['topic must be text']
+  // eslint-disable-next-line no-control-regex
+  return !/[\u0000-\u001f\u007f]/.test(value) && value.trim().length <= CARD_LIMITS.topic ? [] : [`topic must be one line of at most ${CARD_LIMITS.topic} characters`]
+}
+
+const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+
 /** Validates the flat `fields` of a `card` document write. Returns error strings; [] when valid. */
 export function validateCardFields(fields: Readonly<Record<string, unknown>>, deleted: boolean | undefined): string[] {
   // A tombstone takes the card back: it may carry nothing.
   if (deleted === true) return []
-  const { type, source, l1, revision, editedFields, register, deck } = fields
+  const { type, source, l1, revision, editedFields, register, deck, createdAt } = fields
   if (!isType(type)) return ['type must be phrase or error']
   const L = CARD_LIMITS
   const content =
@@ -111,6 +128,7 @@ export function validateCardFields(fields: Readonly<Record<string, unknown>>, de
           ...listProblem(fields, 'collocations', L.collocation, L.collocationsMax),
           ...(register === undefined || register === null || (CARD_REGISTERS as readonly unknown[]).includes(register) ? [] : ['register must be formal, neutral or informal']),
           ...textProblem(fields, 'note', L.note, false),
+          ...topicProblem(fields),
         ]
       : [
           ...textProblem(fields, 'prompt', L.prompt, true),
@@ -120,11 +138,13 @@ export function validateCardFields(fields: Readonly<Record<string, unknown>>, de
           ...textProblem(fields, 'rule', L.rule, false),
           ...textProblem(fields, 'example', L.example, false),
           ...textProblem(fields, 'note', L.note, false),
+          ...topicProblem(fields),
         ]
   return [
     ...content,
     ...((CARD_SOURCES as readonly unknown[]).includes(source) ? [] : ['source must be manual or import']),
     ...(deck === undefined || deck === null || isCardDeck(deck) ? [] : ['deck must be at most 64 characters of a-z, 0-9, ":", "_" or "-"']),
+    ...(createdAt === undefined || createdAt === null || isTime(createdAt) ? [] : ['createdAt must be a time']),
     ...(isSupportedL1(l1) ? [] : ['l1 must be a supported L1']),
     ...(typeof revision === 'number' && Number.isSafeInteger(revision) && revision >= 1 ? [] : ['revision must be an integer of at least 1']),
     ...(editedFields === undefined ||
@@ -160,6 +180,7 @@ export function cardFromFields(wordId: WordId, fields: Readonly<Record<string, u
     content,
     source: fields['source'] as CardSource,
     ...(typeof fields['deck'] === 'string' ? { deck: fields['deck'] } : {}),
+    ...(isTime(fields['createdAt']) ? { createdAt: fields['createdAt'] } : {}),
     l1: fields['l1'] as string,
     revision: fields['revision'] as number,
     editedFields: (fields['editedFields'] as string[] | undefined) ?? [],
@@ -172,6 +193,7 @@ export function cardToFields(card: Omit<Card, 'wordId'>): Record<string, unknown
     ...pick(card.content as unknown as Fields, ['type', ...CONTENT_FIELDS[card.content.type]]),
     source: card.source,
     ...(card.deck !== undefined ? { deck: card.deck } : {}),
+    ...(card.createdAt !== undefined ? { createdAt: card.createdAt } : {}),
     l1: card.l1,
     revision: card.revision,
     editedFields: [...card.editedFields],

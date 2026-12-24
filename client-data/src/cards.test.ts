@@ -51,6 +51,22 @@ describe('card repository', () => {
     expect(card?.revision).toBe(3)
   })
 
+  it('stamps createdAt when a card is added', async () => {
+    const { db, env } = await open()
+    await addCard(db, env, PHRASE, 'manual', 'de')
+    expect((await readCards(db))[0]?.createdAt).toBe(env.now())
+  })
+
+  it('an edited topic joins editedFields and the edit keeps createdAt and deck', async () => {
+    const { db, env } = await open()
+    const id = await addCard(db, env, PHRASE, 'import', 'de')
+    const created = env.now()
+    await writeLocalPatch(db, 'card', id, { deck: 'wiki:a1' })
+    env.advance(60_000)
+    await updateCard(db, id, { topic: 'Travel' })
+    expect((await readCards(db))[0]).toMatchObject({ content: { topic: 'Travel' }, editedFields: ['topic'], createdAt: created, deck: 'wiki:a1', revision: 2 })
+  })
+
   it('treats an unchanged patch as no edit', async () => {
     const { db, env } = await open()
     const id = await addCard(db, env, PHRASE, 'manual', 'de')

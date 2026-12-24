@@ -284,3 +284,22 @@ describe('previewImport', () => {
     expect(preview.liveAfter).toBe(1)
   })
 })
+
+describe('topic and createdAt in a card file', () => {
+  const parseOne = (card: Record<string, unknown>) => ok(parseCardFile(file([card]), { byteLength: 100, learnerL1: 'bg' }))
+  it("keeps a card's topic from the file", () => {
+    expect(ok(parseFixture('valid.json')).valid.find((c) => c.id === ID_A)?.content).toMatchObject({ topic: 'travel' })
+    expect(parseOne({ ...phrase(ID_A, 1), topic: 'work' }).valid[0]?.content).toMatchObject({ topic: 'work' })
+  })
+  it('ignores a createdAt in the file', () => {
+    const parsed = parseOne({ ...phrase(ID_A, 1), createdAt: 'bad' })
+    expect(parsed.invalid).toEqual([])
+    expect(parsed.valid).toHaveLength(1)
+    expect(JSON.stringify(parsed.valid[0])).not.toContain('createdAt')
+  })
+  it('an old file without topics still reads', () => {
+    const parsed = parseOne(phrase(ID_A, 1))
+    expect(parsed.valid).toHaveLength(1)
+    expect(parsed.valid[0]?.content).not.toHaveProperty('topic')
+  })
+})

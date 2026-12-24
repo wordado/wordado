@@ -215,4 +215,14 @@ describe('My cards', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Practise' })))
     expect(here()).toBe('/practice/words?scope=cards')
   })
+
+  it('practise this topic opens the cards run with the topic', async () => {
+    const ctx = await setup()
+    await act(() => ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation', topic: 'Work emails' }, 'manual', ctx.client.snapshot.corpus!.l1))
+    at('/cards')
+    renderWith(app(), ctx)
+    fireEvent.change(screen.getByLabelText('Topic'), { target: { value: Array.from((screen.getByLabelText('Topic') as HTMLSelectElement).options).find((o) => o.textContent?.startsWith('Work emails'))!.value } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /Practise this topic/ })))
+    expect(here()).toBe('/practice/words?scope=cards&topic=work+emails')
+  })
 })

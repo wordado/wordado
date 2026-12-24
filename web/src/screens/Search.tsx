@@ -3,6 +3,7 @@ import { offeredThemes, pathUnits, searchCards, searchWordIndex, studyUnits, typ
 import { Lock, Search as SearchIcon, X } from 'lucide-react'
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../app/context'
+import { useShowMore } from '../app/useShowMore'
 import { localized, useT } from '../i18n/i18n'
 import { Link, navigate, onNavigation, parseRoute } from '../router'
 import { courseIndex } from '../study/wordIndex'
@@ -25,12 +26,16 @@ export function Search(props: { readonly q: string }) {
   const { account } = useApp()
   const { corpus, path, settings, cards } = useClientSnapshot()
   const [query, setQuery] = useState(props.q)
-  const [shown, setShown] = useState(RESULTS_STEP)
+  const { shown, reset, more } = useShowMore(RESULTS_STEP)
   // Opened with nothing to search for, the field takes focus; opened on a query, the page does, as on any arrival.
   const [fresh] = useState(props.q === '')
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
-  const added = useRef<number | null>(null)
+  // A course word's row has its buttons and links; a card's row has none, so the row itself takes focus.
+  const firstNew = (from: number) => {
+    const row = list.current?.children[from]
+    return row?.querySelector<HTMLElement>('button, a') ?? (row as HTMLElement | undefined)
+  }
   // What the screen itself last wrote to the address: any other change of it comes from outside.
   const written = useRef(props.q)
   // The address changed without typing (back or forward between two searches, the magnifier pressed again): the
@@ -39,7 +44,7 @@ export function Search(props: { readonly q: string }) {
     const outside = props.q !== written.current
     written.current = props.q
     setQuery(props.q)
-    setShown(RESULTS_STEP)
+    reset()
     if (outside && props.q === '') input.current?.focus()
   }, [props.q])
   // The magnifier pressed on a search that is already empty changes nothing in the address: the field takes focus
@@ -52,14 +57,6 @@ export function Search(props: { readonly q: string }) {
       }),
     [],
   )
-  // "Show more" puts focus on the first of the rows it added (spec §11.1).
-  useEffect(() => {
-    if (added.current === null) return
-    const row = list.current?.children[added.current]
-    // A course word's row has its buttons and links; a card's row has none, so the row itself takes focus.
-    ;(row?.querySelector<HTMLElement>('button, a') ?? (row as HTMLElement | undefined))?.focus()
-    added.current = null
-  }, [shown])
   // The list follows the field a moment behind, so typing stays quick while the rows redraw.
   const deferred = useDeferredValue(query)
   const index = useMemo(() => (corpus ? courseIndex(corpus) : null), [corpus])
@@ -82,7 +79,7 @@ export function Search(props: { readonly q: string }) {
 
   const search = (next: string) => {
     setQuery(next)
-    setShown(RESULTS_STEP)
+    reset()
     written.current = next
     navigate({ name: 'search', q: next }, { replace: true })
   }
@@ -188,10 +185,7 @@ export function Search(props: { readonly q: string }) {
             <button
               type="button"
               className="button search-more"
-              onClick={() => {
-                added.current = shown
-                setShown(shown + RESULTS_STEP)
-              }}
+              onClick={() => more(firstNew)}
             >
               {t('search.more')}
             </button>

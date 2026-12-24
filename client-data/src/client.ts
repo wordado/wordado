@@ -560,6 +560,8 @@ export class Client {
             revision: row.revision,
             editedFields: held ? [...held.editedFields] : [],
             ...(imported.deck !== undefined ? { deck: imported.deck } : {}),
+            // A card keeps the time it first entered Wordado through an update; every other row is new to the learner now.
+            ...(held ? (held.createdAt !== undefined ? { createdAt: held.createdAt } : {}) : { createdAt: this.env.now() }),
           })
           // A patch only adds or overwrites, so an optional field the newer revision dropped is cleared with null.
           const cleared = Object.fromEntries(

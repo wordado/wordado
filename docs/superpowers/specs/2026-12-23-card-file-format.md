@@ -56,7 +56,8 @@ A UTF-8 JSON file, made by an exporter and imported by Wordado. One direction on
 | `mistake` | error | no | Shown only with the answer, up to 300 |
 | `rule` | error | no | Up to 300 |
 | `note` | both | no | Up to 300 |
-| `source` | both | no | Up to 64 characters of `a-z`, `0-9`, `:`, `_`, `-`. Names the curated deck or tool the card comes from (e.g. `coach`, `deck:common-mistakes-bg`), so its cards can be handled as a group. Never shown to the learner. |
+| `topic` | both | no | One line of plain text, up to 40 characters, in any language. A label the learner groups cards by in My cards |
+| `source` | both | no | Up to 64 characters of `a-z`, `0-9`, `:`, `_`, `-`. Names the curated deck or tool the card comes from (e.g. `coach`, `deck:common-mistakes-bg`), so its cards can be handled as a group. Shown as the card's deck in My cards' filter. |
 
 ## Rules
 
@@ -66,6 +67,8 @@ A UTF-8 JSON file, made by an exporter and imported by Wordado. One direction on
 - **Same or lower `revision` than the stored card:** no change.
 - **Higher `revision`:** update the text but keep the learning history and any field the learner edited in Wordado. A card's `type` never changes.
 - **Higher `revision`:** `source` follows the file; a newer revision without it removes it.
+- `topic` follows the file like any content field; a newer revision without it removes it; an older importer ignores it (unknown-field rule), so the version stays `wordado-cards-1`.
+- `createdAt` in a file is ignored: Wordado sets it when the card is first stored.
 - The version stays `wordado-cards-1`: an older importer ignores `source` under the unknown-field rule.
 - **Deleted in Wordado:** importing it again does not bring it back, unless the learner chooses to restore it.
 - No pasted work text, names, or personal data in any field. This is the exporter's duty: every field is newly written and previewed before export. The importer cannot check it.

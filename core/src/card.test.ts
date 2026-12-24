@@ -183,3 +183,42 @@ describe('deck', () => {
     expect(p).not.toContain('meaning')
   })
 })
+
+describe('topic', () => {
+  it('holds the topic to 40 characters on one line, on both card types', () => {
+    for (const base of [phrase, error]) {
+      expect(validateCardFields({ ...base, topic: 'a'.repeat(40) }, undefined)).toEqual([])
+      expect(validateCardFields({ ...base, topic: 'a'.repeat(41) }, undefined)).not.toEqual([])
+      expect(validateCardFields({ ...base, topic: 'a\nb' }, undefined)).not.toEqual([])
+      expect(validateCardFields({ ...base, topic: 5 }, undefined)).toEqual(['topic must be text'])
+      for (const ok of [null, undefined, '']) expect(validateCardFields({ ...base, topic: ok }, undefined)).toEqual([])
+    }
+  })
+
+  it('lists topic among the edited and clearable fields', () => {
+    for (const type of ['phrase', 'error'] as const) {
+      expect(optionalCardFields(type)).toContain('topic')
+      expect(clearableCardFields(type)).toContain('topic')
+    }
+    expect(validateCardFields({ ...phrase, editedFields: ['topic'] }, undefined)).toEqual([])
+  })
+})
+
+describe('createdAt', () => {
+  it('reads and writes createdAt as a time, never as content', () => {
+    const card: Omit<Card, 'wordId'> = { content: { type: 'phrase', text: 'a', meaning: 'b' }, source: 'manual', l1: 'de', revision: 1, editedFields: [], createdAt: 1_700_000_000_000 }
+    const fields = cardToFields(card)
+    expect(fields['createdAt']).toBe(1_700_000_000_000)
+    expect(cardFromFields(userWordId('x'), fields)?.createdAt).toBe(1_700_000_000_000)
+    expect(validateCardFields({ ...phrase, createdAt: -1 }, undefined)).toEqual(['createdAt must be a time'])
+    expect(validateCardFields({ ...phrase, createdAt: 'x' }, undefined)).toEqual(['createdAt must be a time'])
+    expect(validateCardFields({ ...phrase, createdAt: null }, undefined)).toEqual([])
+    expect(clearableCardFields('phrase')).not.toContain('createdAt')
+    expect(optionalCardFields('phrase')).not.toContain('createdAt')
+    expect(validateCardFields({ ...phrase, editedFields: ['createdAt'] }, undefined)).not.toEqual([])
+    const { createdAt: _c, ...plain } = card
+    expect('createdAt' in cardToFields(plain)).toBe(false)
+    expect(cardFromFields(userWordId('x'), { ...fields, createdAt: null })?.createdAt).toBeUndefined()
+    expect(cardFromFields(userWordId('x'), cardToFields(plain))?.createdAt).toBeUndefined()
+  })
+})

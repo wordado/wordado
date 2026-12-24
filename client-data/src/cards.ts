@@ -9,7 +9,7 @@ const sameValue = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSO
 /** Adds a personal card as a local document keyed by a fresh user word ID; it syncs like any document and works offline. */
 export async function addCard(tx: SqlDriver, env: ClientEnv, content: CardContent, source: CardSource, l1: string): Promise<WordId> {
   const wordId = userWordId(env.uuid())
-  const fields = cardToFields({ content, source, l1, revision: 1, editedFields: [] })
+  const fields = cardToFields({ content, source, l1, revision: 1, editedFields: [], createdAt: env.now() })
   const problems = validateCardFields(fields, false)
   if (problems.length > 0) throw new Error(`Invalid card: ${problems.join(', ')}`)
   await writeLocalPatch(tx, DOC.card, wordId, fields as Fields, false)
@@ -31,7 +31,7 @@ export async function updateCard(tx: SqlDriver, wordId: WordId, patch: Partial<C
   if (changed.length === 0) return
   const content = { ...card.content, ...Object.fromEntries(changed) } as CardContent
   const editedFields = [...new Set([...card.editedFields, ...changed.map(([name]) => name)])]
-  const fields = cardToFields({ content, source: card.source, l1: card.l1, revision: card.revision + 1, editedFields, ...(card.deck !== undefined ? { deck: card.deck } : {}) })
+  const fields = cardToFields({ content, source: card.source, l1: card.l1, revision: card.revision + 1, editedFields, ...(card.deck !== undefined ? { deck: card.deck } : {}), ...(card.createdAt !== undefined ? { createdAt: card.createdAt } : {}) })
   const problems = validateCardFields(fields, false)
   if (problems.length > 0) throw new Error(`Invalid card: ${problems.join(', ')}`)
   await writeLocalPatch(tx, DOC.card, wordId, fields as Fields)

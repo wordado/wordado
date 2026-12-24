@@ -101,7 +101,7 @@ The owner described this as a "plugin". To the learner it is optional: it appear
 ```
 
 ### 5.5 My cards screen
-- **M1.** A list with search and filters for type and learning stage, plus add, import, edit and delete.
+- **M1.** A list with search and filters for type and learning stage, plus add, import, edit and delete. At scale it also has topic and deck filters, a sort, collapsible groups, paging (50 rows, then "Show more") and practise by topic or deck.
 - **M2.** Personal cards also appear in the app's search, marked as the learner's own.
 - **M3.** They carry a "My card" label, so they are never mistaken for Wordado's reviewed content. "Report this word" is not offered.
 

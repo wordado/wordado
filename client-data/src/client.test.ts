@@ -1156,4 +1156,50 @@ describe('personal cards', () => {
     const fields = (await getDocument(driver, 'card', id))?.fields ?? {}
     for (const name of ['text', 'meaning', 'collocations', 'register', 'example', 'note']) expect(fields[name]).toBeNull()
   })
+
+  it('an import stamps new cards with createdAt and keeps it through an update', async () => {
+    const env = testEnv()
+    const client = await Client.open({ driver: nodeSqliteDriver(), env, l1: 'bg' })
+    const first = importOf(client, [{ id: fileId(1), content: PHRASE }])
+    const stamped = env.now()
+    await client.importCards(first.preview, first.choices)
+    const id = userWordId(fileId(1))
+    expect(client.snapshot.cards.get(id)?.createdAt).toBe(stamped)
+    env.advance(86_400_000)
+    const second = importOf(client, [{ id: fileId(1), revision: 2, content: { ...PHRASE, note: 'n' } }])
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(id)).toMatchObject({ createdAt: stamped, revision: 2 })
+  })
+
+  it('a newer revision\'s topic replaces the old one, but a topic the learner edited is kept', async () => {
+    const { client } = await plusClient()
+    const first = importOf(client, [
+      { id: fileId(1), content: { ...PHRASE, topic: 'Travel' } },
+      { id: fileId(2), content: { ...ERROR, topic: 'Verbs' } },
+    ])
+    await client.importCards(first.preview, first.choices)
+    await client.editCard(userWordId(fileId(2)), { topic: 'Mine' })
+    const second = importOf(client, [
+      { id: fileId(1), revision: 2, content: { ...PHRASE, topic: 'Work' } },
+      { id: fileId(2), revision: 2, content: { ...ERROR, topic: 'Grammar' } },
+    ])
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(userWordId(fileId(1)))?.content).toMatchObject({ topic: 'Work' })
+    expect(client.snapshot.cards.get(userWordId(fileId(2)))?.content).toMatchObject({ topic: 'Mine' })
+  })
+
+  it('a newer revision without a topic removes it (null), and another device reads it as absent', async () => {
+    const { client, env, server } = await plusClient()
+    const first = importOf(client, [{ id: fileId(1), content: { ...PHRASE, topic: 'Travel' } }])
+    await client.importCards(first.preview, first.choices)
+    await client.sync()
+    const id = userWordId(fileId(1))
+    const second = importOf(client, [{ id: fileId(1), revision: 2, content: PHRASE }])
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(id)?.content).not.toHaveProperty('topic')
+    await client.sync()
+    const other = await openClient(env, server)
+    await other.sync()
+    expect(other.snapshot.cards.get(id)?.content).not.toHaveProperty('topic')
+  })
 })

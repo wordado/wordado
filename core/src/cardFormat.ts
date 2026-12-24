@@ -51,8 +51,8 @@ export function parseCardFile(json: unknown, opts: { byteLength: number; learner
       return void invalid.push({ index, ...(typeof id === 'string' ? { id } : {}), reason: 'id must be a lowercase UUID' })
     }
     // The file's own l1 may differ from the learner's (a warning, not a refusal): the card is checked as the learner's.
-    // The file's `source` names the deck; Wordado's stored `source` stays 'import'. A file-level `deck` key is unknown and dropped.
-    const { source: fileSource, deck: _unknown, ...rest } = raw
+    // The file's `source` names the deck; Wordado's stored `source` stays 'import'. A file-level `deck` or `createdAt` key is unknown and dropped.
+    const { source: fileSource, deck: _unknown, createdAt: _createdAt, ...rest } = raw
     if (fileSource !== undefined && fileSource !== null && !isCardDeck(fileSource)) {
       return void invalid.push({ index, id, reason: 'source must be at most 64 characters of a-z, 0-9, ":", "_" or "-"' })
     }

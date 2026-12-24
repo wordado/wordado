@@ -915,6 +915,30 @@ describe('StudyRun with personal cards (S1, S8)', () => {
     expect([...scopeCardIds(map, { kind: 'cards', id: 'mistakes' })]).toEqual([mine[1]!.wordId])
   })
 
+  it('scopeCardIds keeps only the cards of a topic, a deck, or both', () => {
+    const withTopic = (n: number, topic: string | undefined, deck?: string): Card => {
+      const c = card(n)
+      return { ...c, content: { ...c.content, ...(topic !== undefined ? { topic } : {}) } as Card['content'], ...(deck !== undefined ? { deck } : {}) }
+    }
+    const mine = [withTopic(1, 'Travel', 'wiki:a1'), withTopic(2, ' travel  ', 'wiki:b'), withTopic(3, 'Work', 'wiki:a1'), withTopic(4, undefined)]
+    const map = new Map(mine.map((c) => [c.wordId, c]))
+    const ids = (id: string): WordId[] => [...scopeCardIds(map, { kind: 'cards', id })]
+    expect(ids('topic:travel')).toEqual([mine[0]!.wordId, mine[1]!.wordId])
+    expect(ids('deck:wiki:a1')).toEqual([mine[0]!.wordId, mine[2]!.wordId])
+    expect(ids('deck:wiki:a1|topic:travel')).toEqual([mine[0]!.wordId])
+  })
+
+  it('a topic practice run draws only that topic\'s cards, flashcards only (S6)', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const a = card(1)
+    const mine = [{ ...a, content: { ...a.content, topic: 'Travel' } as Card['content'] }, card(2)]
+    holding(client, mine)
+    const run = await StudyRun.start(client, env, options({ kind: 'practice', mode: null, scope: { kind: 'cards', id: 'topic:travel' } }))
+    expect(run.snapshot.remaining).toBe(1)
+    expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine[0]!.wordId })
+  })
+
   it('a mistakes practice run draws only error cards, flashcards only (S6)', async () => {
     const env = testEnv()
     const client = await openSampleClient(env)

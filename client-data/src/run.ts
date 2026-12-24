@@ -1,4 +1,4 @@
-import { buildItem, gradeAnswer, practicePool, practiceWords, scopePool, type Card, type Grade, type Mode, type PracticeInput, type PracticePool, type PracticeScope, type StudyItem, type WordFlag, type WordId } from '@wordado/core'
+import { buildItem, gradeAnswer, inCardSubset, parseCardSubsetScopeId, practicePool, practiceWords, scopePool, type Card, type Grade, type Mode, type PracticeInput, type PracticePool, type PracticeScope, type StudyItem, type WordFlag, type WordId } from '@wordado/core'
 import type { Client, ClientSnapshot } from './client'
 import type { ClientEnv } from './env'
 import { createStore, type Store } from './store'
@@ -77,6 +77,10 @@ const INITIAL: RunSnapshot = {
 
 /** The cards a scope draws on: the error cards only for the mistakes scope, every card otherwise. */
 export function scopeCardIds(cards: ReadonlyMap<WordId, Card>, scope: PracticeScope | undefined): Iterable<WordId> {
+  if (scope?.kind === 'cards') {
+    const subset = parseCardSubsetScopeId(scope.id)
+    if (subset) return [...cards].filter(([, card]) => inCardSubset(card, subset)).map(([wordId]) => wordId)
+  }
   if (scope?.kind !== 'cards' || scope.id !== 'mistakes') return cards.keys()
   return [...cards].filter(([, card]) => card.content.type === 'error').map(([wordId]) => wordId)
 }

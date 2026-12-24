@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { WORKER_LOG } from './accounts.setup'
@@ -14,8 +15,8 @@ const MEANING = 'to decline an offer for now'
 const cardRow = (page: Page) => page.getByRole('listitem').filter({ hasText: PHRASE })
 
 /** A context in English; with `ip`, its own client address, as Better Auth limits code requests per address. */
-async function context(browser: Browser, ip?: string): Promise<BrowserContext> {
-  const ctx = await browser.newContext()
+async function context(browser: Browser, ip?: string, viewport?: { width: number; height: number }): Promise<BrowserContext> {
+  const ctx = await browser.newContext(viewport ? { viewport } : {})
   forwardConsole(ctx)
   if (ip !== undefined) await ctx.setExtraHTTPHeaders({ 'cf-connecting-ip': ip })
   await ctx.addInitScript(() => {
@@ -140,6 +141,55 @@ test('deletes a card from the ⋯ menu by keyboard', async ({ browser }) => {
   await deleteFrom(page.getByRole('button', { name: /^More for / }))
   await expect(page.getByRole('heading', { name: 'Keep a phrase you met, or a mistake you made' })).toBeVisible()
   await expect(page.locator('#cards-title')).toBeFocused()
+  await ctx.close()
+})
+
+/** A `wordado-cards-1` file of `count` phrase cards: every 5th is on topic Travel, every 5th after it on Work emails. */
+function cardFile(count: number): Buffer {
+  const cards = Array.from({ length: count }, (_, i) => ({
+    id: randomUUID(),
+    revision: 1,
+    type: 'phrase',
+    text: `phrase number ${String(i).padStart(3, '0')}`,
+    meaning: `meaning number ${i}`,
+    ...(i % 5 === 0 ? { topic: 'Travel' } : i % 5 === 1 ? { topic: 'Work emails' } : {}),
+  }))
+  return Buffer.from(JSON.stringify({ format: 'wordado-cards-1', exportedAt: '2027-02-01T18:30:00Z', target: 'en', l1: 'bg', cards }))
+}
+
+test('pages, filters and practises 500 imported cards on a phone, accessible in light and dark', async ({ browser }) => {
+  const ctx = await context(browser, undefined, { width: 390, height: 664 })
+  const page = await ctx.newPage()
+  await page.goto('/')
+  await finishSetup(page)
+  await page.goto('/cards/import')
+  await page.locator('input[type="file"]').setInputFiles({ name: 'cards.json', mimeType: 'application/json', buffer: cardFile(500) })
+  await page.getByRole('button', { name: 'Apply these changes' }).click()
+  await expect(page.getByText('Your cards are imported.')).toBeVisible({ timeout: 30_000 })
+  await page.goto('/cards')
+  await expect(heading(page)).toHaveText('My cards')
+
+  const rows = page.locator('[data-card]')
+  await expect(rows).toHaveCount(50)
+  // "Show more" by keyboard puts focus on the first row it added.
+  await page.getByRole('button', { name: 'Show more' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(rows).toHaveCount(100)
+  await expect(rows.nth(50)).toBeFocused()
+
+  // The topic filter narrows the list and says so.
+  await page.getByLabel('Topic', { exact: true }).selectOption({ label: 'Travel (100)' })
+  await expect(page.getByRole('status').filter({ hasText: 'of 500 cards' })).toContainText('100 of 500 cards')
+  await expect(rows).toHaveCount(50)
+  await page.getByRole('button', { name: /^Practise this topic/ }).click()
+  await expect(page).toHaveURL(/\/practice\/words\?.*scope=cards.*topic=/)
+  await expect(page.locator('.card[data-phase="prompt"]')).toBeVisible()
+
+  // Grouped by topic, in the dark theme.
+  await page.goto('/cards')
+  await page.getByLabel('Sort', { exact: true }).selectOption('topic')
+  await expect(page.getByRole('button', { name: /^Travel/ })).toBeVisible()
+  await expectAccessible(page, { dark: true })
   await ctx.close()
 })
 

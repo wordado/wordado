@@ -1266,6 +1266,53 @@ main:focus,
   gap: var(--space-2);
 }
 
+.cards-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.cards-controls > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cards-controls select {
+  max-width: 100%;
+}
+
+.cards-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.cards-group h2 {
+  margin: 0;
+  font-size: inherit;
+}
+
+.cards-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  font: 600 var(--step--1) / 1 var(--font-ui);
+  color: var(--ink);
+  text-align: left;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.cards-group-toggle .note {
+  margin-left: auto;
+}
+
 .cards-list,
 .cards-empty-options {
   display: grid;

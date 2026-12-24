@@ -1,9 +1,10 @@
 import { useClient, useClientSnapshot } from '@wordado/client-data'
-import { CARD_LIMITS, CARD_REGISTERS, corpusWordId, searchWordIndex, type Card, type CardContent, type CardRegister, type CardType, type WordId } from '@wordado/core'
+import { CARD_LIMITS, CARD_REGISTERS, cardTopicKey, corpusWordId, searchWordIndex, type Card, type CardContent, type CardRegister, type CardType, type WordId } from '@wordado/core'
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { errorMessageKey } from '../errors'
 import { useT, type MessageKey } from '../i18n/i18n'
 import { courseIndex } from '../study/wordIndex'
+import { cardOptions } from './cardList'
 
 const REGISTER_LABEL: Readonly<Record<CardRegister, MessageKey>> = {
   formal: 'cards.register.formal',
@@ -13,13 +14,13 @@ const REGISTER_LABEL: Readonly<Record<CardRegister, MessageKey>> = {
 
 /** One field's problem: it is empty, it is too long (with the limit), or a list holds too many items. */
 type Problem = { readonly key: MessageKey; readonly max?: number }
-type FieldName = 'text' | 'meaning' | 'prompt' | 'answer' | 'example' | 'collocations' | 'alsoAccepted' | 'mistake' | 'rule' | 'note'
+type FieldName = 'text' | 'meaning' | 'prompt' | 'answer' | 'example' | 'collocations' | 'alsoAccepted' | 'mistake' | 'rule' | 'note' | 'topic'
 type Values = Readonly<Record<FieldName, string>>
 
-const EMPTY: Values = { text: '', meaning: '', prompt: '', answer: '', example: '', collocations: '', alsoAccepted: '', mistake: '', rule: '', note: '' }
+const EMPTY: Values = { text: '', meaning: '', prompt: '', answer: '', example: '', collocations: '', alsoAccepted: '', mistake: '', rule: '', note: '', topic: '' }
 
-const PHRASE_FIELDS: readonly FieldName[] = ['text', 'meaning', 'example', 'collocations', 'note']
-const ERROR_FIELDS: readonly FieldName[] = ['prompt', 'answer', 'alsoAccepted', 'mistake', 'rule', 'example', 'note']
+const PHRASE_FIELDS: readonly FieldName[] = ['text', 'meaning', 'example', 'collocations', 'note', 'topic']
+const ERROR_FIELDS: readonly FieldName[] = ['prompt', 'answer', 'alsoAccepted', 'mistake', 'rule', 'example', 'note', 'topic']
 const REQUIRED: Readonly<Record<CardType, readonly FieldName[]>> = { phrase: ['text', 'meaning'], error: ['prompt', 'answer'] }
 const MAX: Readonly<Record<FieldName, number>> = {
   text: CARD_LIMITS.text,
@@ -32,6 +33,7 @@ const MAX: Readonly<Record<FieldName, number>> = {
   mistake: CARD_LIMITS.mistake,
   rule: CARD_LIMITS.rule,
   note: CARD_LIMITS.note,
+  topic: CARD_LIMITS.topic,
 }
 const LIST_MAX: Partial<Record<FieldName, number>> = { collocations: CARD_LIMITS.collocationsMax, alsoAccepted: CARD_LIMITS.alsoAcceptedMax }
 const LABEL: Readonly<Record<FieldName, MessageKey>> = {
@@ -45,6 +47,7 @@ const LABEL: Readonly<Record<FieldName, MessageKey>> = {
   mistake: 'cards.form.mistake',
   rule: 'cards.form.rule',
   note: 'cards.form.note',
+  topic: 'cards.form.topic',
 }
 const MULTILINE: ReadonlySet<FieldName> = new Set(['meaning', 'example', 'mistake', 'rule', 'note'])
 
@@ -97,7 +100,8 @@ function Form(props: { readonly card: Card | null; readonly type: CardType; read
   const { card, type } = props
   const { t } = useT()
   const client = useClient()
-  const { corpus, l1, states } = useClientSnapshot()
+  const { corpus, l1, states, cards } = useClientSnapshot()
+  const topics = useMemo(() => cardOptions(cards).topics, [cards])
   const idBase = useId()
   const [values, setValues] = useState<Values>(() => (card ? valuesOf(card) : EMPTY))
   const [register, setRegister] = useState<CardRegister | null>(() => (card?.content.type === 'phrase' ? (card.content.register ?? null) : null))
@@ -132,6 +136,13 @@ function Form(props: { readonly card: Card | null; readonly type: CardType; read
     if (Object.keys(found).length > 0) return null
     const typed = (name: FieldName): string => values[name].trim()
     const stored = (card?.content ?? {}) as unknown as Record<string, unknown>
+    // A topic is one line; one that matches an existing topic apart from case and spacing takes that spelling.
+    const typedTopic = ((): string => {
+      const own = values.topic.trim().replace(/\s+/g, ' ')
+      // A topic the learner did not change is saved as stored: it was not typed, so it is not converged.
+      if (card && values.topic === valuesOf(card).topic) return (stored.topic as string | undefined) ?? own
+      return topics.find((topic) => topic.key === cardTopicKey(own))?.label ?? own
+    })()
     // An optional field is left out unless it has a value, or had one that is being cleared.
     const optional = (name: FieldName, value: string | string[]): Record<string, string | string[]> =>
       value.length > 0 || stored[name] !== undefined ? { [name]: value } : {}
@@ -144,6 +155,7 @@ function Form(props: { readonly card: Card | null; readonly type: CardType; read
         ...optional('collocations', items(values.collocations)),
         ...(register === null ? {} : { register }),
         ...optional('note', typed('note')),
+        ...optional('topic', typedTopic),
       }
     }
     return {
@@ -155,6 +167,7 @@ function Form(props: { readonly card: Card | null; readonly type: CardType; read
       ...optional('rule', typed('rule')),
       ...optional('example', typed('example')),
       ...optional('note', typed('note')),
+      ...optional('topic', typedTopic),
     }
   }
 
@@ -192,7 +205,7 @@ function Form(props: { readonly card: Card | null; readonly type: CardType; read
     <form className="card-form" onSubmit={(event) => void submit(event)} noValidate>
       {fields.map((name) => {
         const id = `${idBase}-${name}`
-        const hint = LIST_MAX[name] === undefined ? undefined : `${id}-hint`
+        const hint = LIST_MAX[name] === undefined && name !== 'topic' ? undefined : `${id}-hint`
         const problem = problems[name]
         const describedBy = [hint, problem ? `${id}-error` : undefined].filter((v) => v !== undefined).join(' ')
         const shared = {
@@ -207,12 +220,19 @@ function Form(props: { readonly card: Card | null; readonly type: CardType; read
             {MULTILINE.has(name) ? (
               <textarea {...shared} rows={name === 'meaning' || name === 'example' ? 2 : 3} onChange={(event) => change(name, event.target.value)} />
             ) : (
-              <input type="text" {...shared} onChange={(event) => change(name, event.target.value)} />
+              <input type="text" {...shared} list={name === 'topic' ? 'card-topics' : undefined} onChange={(event) => change(name, event.target.value)} />
             )}
             {hint !== undefined && (
               <p className="note" id={hint}>
-                {t('cards.form.collocationsHint', { max: LIST_MAX[name]! })}
+                {name === 'topic' ? t('cards.form.topicHint', { max: MAX.topic }) : t('cards.form.collocationsHint', { max: LIST_MAX[name]! })}
               </p>
+            )}
+            {name === 'topic' && (
+              <datalist id="card-topics">
+                {topics.map((topic) => (
+                  <option key={topic.key} value={topic.label} />
+                ))}
+              </datalist>
             )}
             {problem !== undefined && (
               <p className="field-error" role="alert" id={`${id}-error`}>
