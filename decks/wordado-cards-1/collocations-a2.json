@@ -1,0 +1,908 @@
+{
+  "format": "wordado-cards-1",
+  "exportedAt": "2026-12-25T00:00:00Z",
+  "target": "en",
+  "l1": "bg",
+  "cards": [
+    {
+      "id": "95333be8-ebb5-4612-8f2f-6fca3212a877",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "make a mistake",
+      "meaning": "правя грешка",
+      "example": "I made a mistake in the test.",
+      "collocations": [
+        "make a big mistake",
+        "make the same mistake"
+      ],
+      "topic": "study",
+      "note": "to do something wrong by accident"
+    },
+    {
+      "id": "540bf3a8-b41c-44c1-b529-431b63246275",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "have a shower",
+      "meaning": "вземам душ",
+      "example": "I have a shower every morning.",
+      "collocations": [
+        "have a quick shower",
+        "have a hot shower"
+      ],
+      "topic": "daily life",
+      "note": "to wash yourself under running water"
+    },
+    {
+      "id": "acae3601-a80e-460a-a4f8-e5c2bea7569d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "catch a bus",
+      "meaning": "хващам автобус",
+      "example": "We caught the last bus home.",
+      "collocations": [
+        "catch the bus",
+        "catch a train"
+      ],
+      "topic": "travel",
+      "note": "to get on a bus before it leaves"
+    },
+    {
+      "id": "4663b570-6157-4fa4-99fb-24ddba4bc8e6",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "do the shopping",
+      "meaning": "пазарувам",
+      "example": "She does the shopping on Saturday.",
+      "collocations": [
+        "do the weekly shopping",
+        "do the shopping online"
+      ],
+      "topic": "shopping",
+      "note": "to buy food and things for the home"
+    },
+    {
+      "id": "b3305522-f7e3-47c4-a90c-49abac27f2b0",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "take a photo",
+      "meaning": "правя снимка",
+      "example": "Can you take a photo of us?",
+      "collocations": [
+        "take a nice photo",
+        "take photos of friends"
+      ],
+      "topic": "free time",
+      "note": "to make a picture with a camera"
+    },
+    {
+      "id": "1f93db6e-57d5-4af4-8d62-5442f6fc7331",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "have breakfast",
+      "meaning": "закусвам",
+      "example": "We have breakfast at seven.",
+      "collocations": [
+        "have a big breakfast",
+        "have breakfast together"
+      ],
+      "topic": "food",
+      "note": "to eat the first meal of the day"
+    },
+    {
+      "id": "e87ac0a7-4212-4492-9878-3309cf04dc27",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "do homework",
+      "meaning": "пиша домашно",
+      "example": "He does his homework after school.",
+      "collocations": [
+        "do your homework",
+        "do homework together"
+      ],
+      "topic": "study",
+      "note": "to do school work at home"
+    },
+    {
+      "id": "1b6a5115-95a3-41ab-84ec-84285564191f",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "make a cake",
+      "meaning": "правя торта",
+      "example": "My mother made a cake for my birthday.",
+      "collocations": [
+        "make a chocolate cake",
+        "bake a cake"
+      ],
+      "topic": "food",
+      "note": "to prepare and bake a cake"
+    },
+    {
+      "id": "75a71357-8038-4315-95b7-ec574852143c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "play football",
+      "meaning": "играя футбол",
+      "example": "They play football in the park.",
+      "collocations": [
+        "play football with friends",
+        "play football on Sunday"
+      ],
+      "topic": "free time",
+      "note": "to take part in the game of football"
+    },
+    {
+      "id": "1301be0f-0288-4eb0-8f21-07fb23eb0799",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "go for a walk",
+      "meaning": "разхождам се",
+      "example": "Let's go for a walk after dinner.",
+      "collocations": [
+        "go for a long walk",
+        "go for a walk in the park"
+      ],
+      "topic": "free time",
+      "note": "to walk for pleasure"
+    },
+    {
+      "id": "c1368a9b-1e65-4f6b-a033-0013b11b704c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "take a seat",
+      "meaning": "сядам",
+      "example": "Please take a seat in the waiting room.",
+      "collocations": [
+        "take a seat at the table",
+        "take a seat here"
+      ],
+      "topic": "daily life",
+      "note": "to sit down"
+    },
+    {
+      "id": "978ba2b5-7738-4af8-af35-6292c3accaa1",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "make a phone call",
+      "meaning": "обаждам се по телефона",
+      "example": "I need to make a phone call.",
+      "collocations": [
+        "make a quick call",
+        "make a call home"
+      ],
+      "topic": "communication",
+      "note": "to telephone someone"
+    },
+    {
+      "id": "09e29a44-0efa-412c-a0b3-653d48e11326",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "make dinner",
+      "meaning": "готвя вечеря",
+      "example": "He makes dinner for the family.",
+      "collocations": [
+        "make dinner at home",
+        "make a simple dinner"
+      ],
+      "topic": "food",
+      "note": "to cook the evening meal"
+    },
+    {
+      "id": "aa6f8606-5003-4cbe-86f7-56d4fcf6e7c2",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "do the washing up",
+      "meaning": "мия чиниите",
+      "example": "I do the washing up after lunch.",
+      "collocations": [
+        "do the washing up together",
+        "do the dishes"
+      ],
+      "topic": "home",
+      "note": "to wash the plates and cups after a meal"
+    },
+    {
+      "id": "28cbe8fb-9140-4a33-b555-668d800dee59",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "clean the house",
+      "meaning": "чистя къщата",
+      "example": "We clean the house on Sundays.",
+      "collocations": [
+        "clean the kitchen",
+        "clean the windows"
+      ],
+      "topic": "home",
+      "note": "to make the rooms tidy"
+    },
+    {
+      "id": "20223798-3576-4f8f-b2f8-719e626d367e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "make the bed",
+      "meaning": "оправям леглото",
+      "example": "She makes her bed every day.",
+      "collocations": [
+        "make the bed in the morning",
+        "make your bed"
+      ],
+      "topic": "home",
+      "note": "to put the sheets and covers in order"
+    },
+    {
+      "id": "f7ea5973-5e99-496c-b6a6-248e6fef890e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "take a taxi",
+      "meaning": "вземам такси",
+      "example": "We took a taxi to the station.",
+      "collocations": [
+        "take a taxi home",
+        "take a taxi to the airport"
+      ],
+      "topic": "travel",
+      "note": "to travel by taxi"
+    },
+    {
+      "id": "4b93d192-caf0-4d44-bcf7-9fd0626560bc",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "ride a bike",
+      "meaning": "карам колело",
+      "example": "I ride a bike to school.",
+      "collocations": [
+        "ride a bike to work",
+        "ride a bike in the park"
+      ],
+      "topic": "free time",
+      "note": "to travel on a bicycle"
+    },
+    {
+      "id": "df652275-d4f4-4ef0-a395-664f5785d448",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "drive a car",
+      "meaning": "карам кола",
+      "example": "My father drives his car to work.",
+      "collocations": [
+        "drive a new car",
+        "drive a car slowly"
+      ],
+      "topic": "travel",
+      "note": "to control a car on the road"
+    },
+    {
+      "id": "fc0bb914-625c-41a0-828e-c6d150b203e8",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "buy a ticket",
+      "meaning": "купувам билет",
+      "example": "I need to buy a ticket for the train.",
+      "collocations": [
+        "buy a train ticket",
+        "buy a ticket online"
+      ],
+      "topic": "travel",
+      "note": "to pay for a ticket"
+    },
+    {
+      "id": "b477ae5e-632b-4f5a-a280-6453aa0139a0",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "pay the bill",
+      "meaning": "плащам сметката",
+      "example": "Can I pay the bill, please?",
+      "collocations": [
+        "pay the bill in cash",
+        "pay the bill by card"
+      ],
+      "topic": "money",
+      "note": "to give money for what you ate or used"
+    },
+    {
+      "id": "6e997020-af3f-4113-92ef-fce089db22e0",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "save money",
+      "meaning": "спестявам пари",
+      "example": "I want to save money for a holiday.",
+      "collocations": [
+        "save some money",
+        "save money every month"
+      ],
+      "topic": "money",
+      "note": "to keep money and not spend it"
+    },
+    {
+      "id": "5467fa4c-35c8-43a3-879d-5ded34294852",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "spend money",
+      "meaning": "харча пари",
+      "example": "She spends too much money on clothes.",
+      "collocations": [
+        "spend money on food",
+        "spend a lot of money"
+      ],
+      "topic": "money",
+      "note": "to use money to buy things"
+    },
+    {
+      "id": "544021cc-bcf1-4407-86f2-9a85e04100a1",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "have a party",
+      "meaning": "устройвам парти",
+      "example": "We are having a party on Friday.",
+      "collocations": [
+        "have a birthday party",
+        "have a party at home"
+      ],
+      "topic": "free time",
+      "note": "to hold a social event"
+    },
+    {
+      "id": "d2ef80e6-f42e-49dd-aee5-c86abd9f6214",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "have a good time",
+      "meaning": "прекарвам си добре",
+      "example": "We had a good time at the beach.",
+      "collocations": [
+        "have a really good time",
+        "have a good time together"
+      ],
+      "topic": "free time",
+      "note": "to enjoy yourself"
+    },
+    {
+      "id": "5536c02d-2105-4d12-973f-f9edfe72ed17",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "have a cold",
+      "meaning": "настинал съм",
+      "example": "I have a cold and a sore throat.",
+      "collocations": [
+        "have a bad cold",
+        "have a cold for a week"
+      ],
+      "topic": "health",
+      "note": "to be ill with a cold"
+    },
+    {
+      "id": "7a5a0744-029e-4c11-979e-1b440a606913",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "have a headache",
+      "meaning": "боли ме главата",
+      "example": "I have a headache today.",
+      "collocations": [
+        "have a terrible headache",
+        "have a headache all day"
+      ],
+      "topic": "health",
+      "note": "to feel pain in your head"
+    },
+    {
+      "id": "3f7db8d7-504a-4006-b7a2-89a8e70025e6",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "feel tired",
+      "meaning": "чувствам се уморен",
+      "example": "I feel tired after the long day.",
+      "collocations": [
+        "feel very tired",
+        "feel tired and hungry"
+      ],
+      "topic": "feelings",
+      "note": "to have little energy"
+    },
+    {
+      "id": "ba85edee-81e4-4dbe-8ed2-53ce144c9597",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "catch a cold",
+      "meaning": "настивам",
+      "example": "He caught a cold in the rain.",
+      "collocations": [
+        "catch a bad cold",
+        "catch a cold easily"
+      ],
+      "topic": "health",
+      "note": "to become ill with a cold"
+    },
+    {
+      "id": "60d007db-b897-47f2-8d44-7c479d53e84d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "take a break",
+      "meaning": "почивам си малко",
+      "example": "Let's take a break for ten minutes.",
+      "collocations": [
+        "take a short break",
+        "take a coffee break"
+      ],
+      "topic": "time",
+      "note": "to stop for a short rest"
+    },
+    {
+      "id": "d08ae8ba-0b1a-43a0-b110-a782adafb42b",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "take a bath",
+      "meaning": "вземам вана",
+      "example": "She takes a bath in the evening.",
+      "collocations": [
+        "take a hot bath",
+        "take a long bath"
+      ],
+      "topic": "home",
+      "note": "to wash yourself in a bath"
+    },
+    {
+      "id": "c7c05324-2fad-4813-bef1-6dea88bcea1d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "read a book",
+      "meaning": "чета книга",
+      "example": "He reads a book before bed.",
+      "collocations": [
+        "read a good book",
+        "read a book in English"
+      ],
+      "topic": "free time",
+      "note": "to look at the words in a book"
+    },
+    {
+      "id": "ebc3b1e0-001a-4f44-a94b-22aec8f71488",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "watch television",
+      "meaning": "гледам телевизия",
+      "example": "We watch television after dinner.",
+      "collocations": [
+        "watch television at night",
+        "watch the news on television"
+      ],
+      "topic": "free time",
+      "note": "to look at programmes on a screen"
+    },
+    {
+      "id": "7bbe1d83-f606-4557-9b7b-2ddf34b23e1d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "listen to music",
+      "meaning": "слушам музика",
+      "example": "I listen to music on the bus.",
+      "collocations": [
+        "listen to music every day",
+        "listen to loud music"
+      ],
+      "topic": "free time",
+      "note": "to hear songs for pleasure"
+    },
+    {
+      "id": "db8e0a20-a321-43ec-9d42-bfb27dd6ffb4",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "send a message",
+      "meaning": "изпращам съобщение",
+      "example": "I will send you a message later.",
+      "collocations": [
+        "send a text message",
+        "send a message to a friend"
+      ],
+      "topic": "communication",
+      "note": "to write and send a short text"
+    },
+    {
+      "id": "140fe65a-cbd5-46cb-a41d-31c384a2423d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "ask a question",
+      "meaning": "задавам въпрос",
+      "example": "Can I ask a question, please?",
+      "collocations": [
+        "ask a simple question",
+        "ask a question in class"
+      ],
+      "topic": "communication",
+      "note": "to say something to get an answer"
+    },
+    {
+      "id": "016aa942-4465-484a-83d7-15fbb821d9f1",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "give an answer",
+      "meaning": "давам отговор",
+      "example": "She gave the right answer.",
+      "collocations": [
+        "give a short answer",
+        "give the correct answer"
+      ],
+      "topic": "study",
+      "note": "to reply to a question"
+    },
+    {
+      "id": "abbc1fa9-c636-410f-8c70-02d13c25ccde",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "tell a story",
+      "meaning": "разказвам история",
+      "example": "My grandfather tells a story every night.",
+      "collocations": [
+        "tell a funny story",
+        "tell a story to children"
+      ],
+      "topic": "communication",
+      "note": "to say what happened or what was imagined"
+    },
+    {
+      "id": "1d03da05-7a2c-429e-bee8-fd64edb15419",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "learn a language",
+      "meaning": "уча език",
+      "example": "She wants to learn a new language.",
+      "collocations": [
+        "learn a foreign language",
+        "learn a language at school"
+      ],
+      "topic": "study",
+      "note": "to get knowledge of a language"
+    },
+    {
+      "id": "b3922c3f-322d-4799-a4a6-7f054d950220",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "pass an exam",
+      "meaning": "издържам изпит",
+      "example": "He passed the exam last week.",
+      "collocations": [
+        "pass a driving test",
+        "pass an exam easily"
+      ],
+      "topic": "study",
+      "note": "to be successful in a test"
+    },
+    {
+      "id": "a646626e-d54c-46d4-9481-5863b0ab4f34",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "take an exam",
+      "meaning": "явявам се на изпит",
+      "example": "We take an exam in June.",
+      "collocations": [
+        "take a test",
+        "take an English exam"
+      ],
+      "topic": "study",
+      "note": "to sit a test"
+    },
+    {
+      "id": "093e05ea-83bb-4ea7-ad68-781b12ac1390",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "get a job",
+      "meaning": "намирам си работа",
+      "example": "She wants to get a job in a shop.",
+      "collocations": [
+        "get a good job",
+        "get a part-time job"
+      ],
+      "topic": "work",
+      "note": "to find work"
+    },
+    {
+      "id": "4da11830-8e9c-43d1-bc87-fdc7a7f84d74",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "go to work",
+      "meaning": "отивам на работа",
+      "example": "I go to work by train.",
+      "collocations": [
+        "go to work early",
+        "go to work on foot"
+      ],
+      "topic": "work",
+      "note": "to travel to your place of work"
+    },
+    {
+      "id": "b14ee15c-7e5c-4378-a5c2-7ee82b7e5618",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "have lunch",
+      "meaning": "обядвам",
+      "example": "We have lunch at one o'clock.",
+      "collocations": [
+        "have lunch at work",
+        "have a light lunch"
+      ],
+      "topic": "food",
+      "note": "to eat the midday meal"
+    },
+    {
+      "id": "db710063-d784-49e2-a00d-5d94d63ed315",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "do exercise",
+      "meaning": "спортувам",
+      "example": "I do exercise three times a week.",
+      "collocations": [
+        "do some exercise",
+        "do exercise every day"
+      ],
+      "topic": "health",
+      "note": "to move your body to stay fit"
+    },
+    {
+      "id": "94cad8fa-4e70-4a23-851b-4a2d9157a091",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "keep a secret",
+      "meaning": "пазя тайна",
+      "example": "Can you keep a secret?",
+      "collocations": [
+        "keep a secret from friends",
+        "keep a secret for years"
+      ],
+      "topic": "people",
+      "note": "to not tell something to anyone"
+    },
+    {
+      "id": "f2a6a03b-ccfc-4b2b-99cf-7e68a61548ac",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "make a noise",
+      "meaning": "вдигам шум",
+      "example": "The children made a lot of noise.",
+      "collocations": [
+        "make a loud noise",
+        "make a noise at night"
+      ],
+      "topic": "problems",
+      "note": "to produce a sound that is too loud"
+    },
+    {
+      "id": "fc33d96b-a339-49e0-a9e4-505cb955ae44",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "wait for a bus",
+      "meaning": "чакам автобус",
+      "example": "I wait for the bus every morning.",
+      "collocations": [
+        "wait for the bus in the rain",
+        "wait for a taxi"
+      ],
+      "topic": "travel",
+      "note": "to stay at a stop until the bus comes"
+    },
+    {
+      "id": "c4a82785-846f-4733-854d-eff85787076c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "pay by card",
+      "meaning": "плащам с карта",
+      "example": "Can I pay by card here?",
+      "collocations": [
+        "pay by credit card",
+        "pay by card online"
+      ],
+      "topic": "shopping",
+      "note": "to use a bank card to pay"
+    },
+    {
+      "id": "0a9c8803-7539-4864-a4bb-b17b210e71e5",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "heavy rain",
+      "meaning": "силен дъжд",
+      "example": "We had heavy rain all day.",
+      "collocations": [
+        "heavy rain at night",
+        "very heavy rain"
+      ],
+      "topic": "daily life",
+      "note": "a lot of rain falling quickly"
+    },
+    {
+      "id": "a214b529-5d8d-4491-90d5-b124af4317b8",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "strong coffee",
+      "meaning": "силно кафе",
+      "example": "I like strong coffee in the morning.",
+      "collocations": [
+        "strong black coffee",
+        "a cup of strong coffee"
+      ],
+      "topic": "food",
+      "note": "coffee with a lot of taste"
+    },
+    {
+      "id": "9a3d228b-5307-43b8-8908-1d53d397640a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "brush your teeth",
+      "meaning": "мия си зъбите",
+      "example": "I brush my teeth twice a day.",
+      "collocations": [
+        "brush your teeth every morning",
+        "brush your teeth after meals"
+      ],
+      "topic": "health",
+      "note": "to clean your teeth with a brush"
+    },
+    {
+      "id": "f948bcf9-0e93-4b98-9c73-b1df9f2ee896",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "set the table",
+      "meaning": "подреждам масата",
+      "example": "Please set the table for dinner.",
+      "collocations": [
+        "set the table for four",
+        "set the table for lunch"
+      ],
+      "topic": "home",
+      "note": "to put plates and cutlery on the table"
+    },
+    {
+      "id": "bf75517f-833e-43fe-a74e-c48620855eab",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "turn left",
+      "meaning": "завивам наляво",
+      "example": "Turn left at the bank.",
+      "collocations": [
+        "turn left at the corner",
+        "turn left at the lights"
+      ],
+      "topic": "travel",
+      "note": "to change direction to the left"
+    },
+    {
+      "id": "234b711b-90cf-49ff-89bc-9927560e6a24",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "book a table",
+      "meaning": "резервирам маса",
+      "example": "I want to book a table for two.",
+      "collocations": [
+        "book a table for dinner",
+        "book a table online"
+      ],
+      "topic": "food",
+      "note": "to ask a restaurant to keep a table for you"
+    },
+    {
+      "id": "328bc9d1-fe25-4b2d-9ef1-062a8e540b70",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "have a rest",
+      "meaning": "почивам си",
+      "example": "You look tired. Have a rest.",
+      "collocations": [
+        "have a short rest",
+        "have a rest after lunch"
+      ],
+      "topic": "health",
+      "note": "to stop work to get energy"
+    },
+    {
+      "id": "f7e6d77b-9d05-4d26-b443-6a7d69aadfc7",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "make friends",
+      "meaning": "сприятелявам се",
+      "example": "It is easy to make friends at school.",
+      "collocations": [
+        "make new friends",
+        "make friends quickly"
+      ],
+      "topic": "people",
+      "note": "to start friendships"
+    },
+    {
+      "id": "9331ffa0-9a11-455b-b5ac-c5381235b1cf",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "say hello",
+      "meaning": "казвам здравей",
+      "example": "I said hello to my neighbour.",
+      "collocations": [
+        "say hello to everyone",
+        "say hello and goodbye"
+      ],
+      "topic": "communication",
+      "note": "to greet someone"
+    },
+    {
+      "id": "91b5d654-060c-419d-a4cc-0be289d96af3",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "wear a hat",
+      "meaning": "нося шапка",
+      "example": "He wears a hat in the sun.",
+      "collocations": [
+        "wear a warm hat",
+        "wear a hat and gloves"
+      ],
+      "topic": "daily life",
+      "note": "to have a hat on your head"
+    },
+    {
+      "id": "c8d93b65-7645-4d3e-b4af-5a057113dd9b",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-a2",
+      "text": "get dressed",
+      "meaning": "обличам се",
+      "example": "I get dressed and go downstairs.",
+      "collocations": [
+        "get dressed quickly",
+        "get dressed for work"
+      ],
+      "topic": "daily life",
+      "note": "to put clothes on your body"
+    }
+  ]
+}

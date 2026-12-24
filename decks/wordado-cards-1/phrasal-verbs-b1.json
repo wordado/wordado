@@ -1,0 +1,910 @@
+{
+  "format": "wordado-cards-1",
+  "exportedAt": "2026-12-25T00:00:00Z",
+  "target": "en",
+  "l1": "bg",
+  "cards": [
+    {
+      "id": "16c936f9-f2d0-463d-819d-a29026c9fdb8",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "find out",
+      "meaning": "разбирам",
+      "example": "I found out the answer yesterday.",
+      "collocations": [
+        "find out the truth",
+        "find out more"
+      ],
+      "topic": "communication",
+      "note": "to learn a fact"
+    },
+    {
+      "id": "22f83183-9f03-4061-a1d1-84e33fa6c1c8",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "give up",
+      "meaning": "отказвам се",
+      "example": "Don't give up, you can do it.",
+      "collocations": [
+        "give up smoking",
+        "give up easily"
+      ],
+      "topic": "problems",
+      "note": "to stop trying or stop a habit"
+    },
+    {
+      "id": "3491ba29-75f9-4076-a53b-3ddc795f1c3d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "carry on",
+      "meaning": "продължавам",
+      "example": "Please carry on with your work.",
+      "collocations": [
+        "carry on talking",
+        "carry on working"
+      ],
+      "topic": "work",
+      "note": "to continue"
+    },
+    {
+      "id": "2139317e-f88b-4885-a250-f7110caec75d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "run out of",
+      "meaning": "свършва ми",
+      "example": "We have run out of milk.",
+      "collocations": [
+        "run out of time",
+        "run out of money"
+      ],
+      "topic": "problems",
+      "note": "to have none left"
+    },
+    {
+      "id": "a4e43d10-0cd4-4757-a919-5ea78726c802",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "look forward to",
+      "meaning": "очаквам с нетърпение",
+      "example": "I look forward to the holiday.",
+      "collocations": [
+        "look forward to seeing you",
+        "look forward to the weekend"
+      ],
+      "topic": "feelings",
+      "note": "to feel happy about something that will happen"
+    },
+    {
+      "id": "fe98e6e4-d8ef-4522-a381-1d604acb6f04",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "get along",
+      "meaning": "разбирам се",
+      "example": "She gets along with her colleagues.",
+      "collocations": [
+        "get along well",
+        "get along with a neighbour"
+      ],
+      "topic": "people",
+      "note": "to have a good relationship with someone"
+    },
+    {
+      "id": "51b91abe-e4d8-4c70-b75d-6cd58f896f28",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "get over",
+      "meaning": "преодолявам",
+      "example": "It took a week to get over the flu.",
+      "collocations": [
+        "get over an illness",
+        "get over a shock"
+      ],
+      "topic": "health",
+      "note": "to feel better after something bad"
+    },
+    {
+      "id": "7c7802cd-f3cd-4fc3-8633-b088e8f7e041",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "set up",
+      "meaning": "основавам",
+      "example": "They set up a small company.",
+      "collocations": [
+        "set up a business",
+        "set up a meeting"
+      ],
+      "topic": "work",
+      "note": "to start or arrange something"
+    },
+    {
+      "id": "0aba0836-73bc-408e-ae41-d15f23201c58",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "take up",
+      "meaning": "захващам се с",
+      "example": "He took up painting last year.",
+      "collocations": [
+        "take up a new hobby",
+        "take up a sport"
+      ],
+      "topic": "free time",
+      "note": "to begin a hobby or activity"
+    },
+    {
+      "id": "971bc8b8-6cfa-4c72-a3a7-1c0291e4c40c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "cut down on",
+      "meaning": "намалявам",
+      "example": "I need to cut down on sugar.",
+      "collocations": [
+        "cut down on coffee",
+        "cut down on spending"
+      ],
+      "topic": "health",
+      "note": "to reduce the amount of something"
+    },
+    {
+      "id": "e1ca7388-f923-4634-a5fb-8c78fe73ea6a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "break down",
+      "meaning": "развалям се",
+      "example": "Our car broke down on the motorway.",
+      "collocations": [
+        "break down on the road",
+        "break down suddenly"
+      ],
+      "topic": "problems",
+      "note": "to stop working"
+    },
+    {
+      "id": "a867303f-ba0a-4d6c-80a7-b6fc75e0fa1f",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "turn down",
+      "meaning": "отказвам",
+      "example": "She turned down the job offer.",
+      "collocations": [
+        "turn down an offer",
+        "turn down an invitation"
+      ],
+      "topic": "work",
+      "note": "to refuse an offer or request"
+    },
+    {
+      "id": "2665621e-62e0-4920-b96f-2234afb7bae6",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "turn up",
+      "meaning": "появявам се",
+      "example": "He turned up late for the meeting.",
+      "collocations": [
+        "turn up on time",
+        "turn up without warning"
+      ],
+      "topic": "people",
+      "note": "to arrive, often without being expected"
+    },
+    {
+      "id": "997e25b7-7ed1-418d-b9e6-993a836e0615",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "put off",
+      "meaning": "отлагам",
+      "example": "We put off the trip until May.",
+      "collocations": [
+        "put off a decision",
+        "put off the meeting"
+      ],
+      "topic": "time",
+      "note": "to delay something"
+    },
+    {
+      "id": "63b686ce-3f1c-4013-ac1f-9d8805929890",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "call off",
+      "meaning": "отменям",
+      "example": "They called off the match because of rain.",
+      "collocations": [
+        "call off a meeting",
+        "call off a trip"
+      ],
+      "topic": "problems",
+      "note": "to cancel something"
+    },
+    {
+      "id": "5c856fe1-3ade-47a8-a222-a48a78038bce",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "bring up",
+      "meaning": "отглеждам",
+      "example": "She was brought up by her grandmother.",
+      "collocations": [
+        "bring up a child",
+        "bring up three children"
+      ],
+      "topic": "people",
+      "note": "to raise a child"
+    },
+    {
+      "id": "bc6d4942-654d-4a8d-9202-076e0b74f19d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "fill out",
+      "meaning": "попълвам",
+      "example": "Please fill out this application.",
+      "collocations": [
+        "fill out a form",
+        "fill out the details"
+      ],
+      "topic": "work",
+      "note": "to complete a document"
+    },
+    {
+      "id": "382dbb83-f2ba-4a22-af84-64d243251042",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "hand in",
+      "meaning": "предавам",
+      "example": "Students must hand in their work on Friday.",
+      "collocations": [
+        "hand in homework",
+        "hand in an essay"
+      ],
+      "topic": "study",
+      "note": "to give something to a teacher or boss"
+    },
+    {
+      "id": "ad386000-229b-41b8-8b65-e1db24d2f229",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "pass on",
+      "meaning": "предавам нататък",
+      "example": "Please pass on my thanks to your parents.",
+      "collocations": [
+        "pass on a message",
+        "pass on the news"
+      ],
+      "topic": "communication",
+      "note": "to give information to another person"
+    },
+    {
+      "id": "dde00b8f-cd07-4804-967f-4decbd1fa08c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "point out",
+      "meaning": "посочвам",
+      "example": "He pointed out a mistake in my report.",
+      "collocations": [
+        "point out an error",
+        "point out the problem"
+      ],
+      "topic": "communication",
+      "note": "to show or say something to someone"
+    },
+    {
+      "id": "0a27277d-7c1e-405a-ba78-ad2caf60115c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "sort out",
+      "meaning": "уреждам",
+      "example": "I will sort out the problem today.",
+      "collocations": [
+        "sort out a problem",
+        "sort out the papers"
+      ],
+      "topic": "problems",
+      "note": "to deal with a difficulty"
+    },
+    {
+      "id": "276cf239-a0f4-481c-94ad-3950d26ae473",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "figure out",
+      "meaning": "проумявам",
+      "example": "I cannot figure out how to open this.",
+      "collocations": [
+        "figure out the answer",
+        "figure out a plan"
+      ],
+      "topic": "problems",
+      "note": "to find an answer by thinking"
+    },
+    {
+      "id": "db1c0d7a-7b4f-4bbb-bff6-7487b9fdd35e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "make up",
+      "meaning": "измислям",
+      "example": "She made up a story to explain it.",
+      "collocations": [
+        "make up an excuse",
+        "make up a story"
+      ],
+      "topic": "communication",
+      "note": "to invent something"
+    },
+    {
+      "id": "e8161d37-e4d0-4839-a036-01c6e52c4522",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "get back",
+      "meaning": "връщам се",
+      "example": "We got back from the trip on Sunday.",
+      "collocations": [
+        "get back home",
+        "get back late"
+      ],
+      "topic": "travel",
+      "note": "to return from a place"
+    },
+    {
+      "id": "51f4ed58-2d13-4c6f-be0c-8a6ed093005c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "get away",
+      "meaning": "избягвам",
+      "example": "We need to get away for the weekend.",
+      "collocations": [
+        "get away from the city",
+        "get away for a break"
+      ],
+      "topic": "free time",
+      "note": "to leave a place for a rest"
+    },
+    {
+      "id": "76257bb8-98fe-4d89-a2b9-6100a2c406e1",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "drop off",
+      "meaning": "оставям",
+      "example": "Can you drop me off at the station?",
+      "collocations": [
+        "drop off a child",
+        "drop off a parcel"
+      ],
+      "topic": "travel",
+      "note": "to leave someone or something at a place"
+    },
+    {
+      "id": "3ef18171-dc14-47f8-bfce-2312d38db8e2",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "pick up a friend",
+      "meaning": "взимам",
+      "example": "I will pick you up at eight.",
+      "collocations": [
+        "pick up a parcel",
+        "pick up the shopping"
+      ],
+      "topic": "travel",
+      "note": "to collect a person by car"
+    },
+    {
+      "id": "875d2ab5-02bd-4cfd-9199-7c36f0b8b94c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "see off",
+      "meaning": "изпращам",
+      "example": "We went to the airport to see her off.",
+      "collocations": [
+        "see off a friend",
+        "see off a guest"
+      ],
+      "topic": "people",
+      "note": "to say goodbye to someone who leaves"
+    },
+    {
+      "id": "ee94abbc-6ae0-4c90-91a6-1326a7c3bf44",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "show up",
+      "meaning": "появявам се",
+      "example": "Only five people showed up.",
+      "collocations": [
+        "show up on time",
+        "show up late"
+      ],
+      "topic": "people",
+      "note": "to arrive at a place"
+    },
+    {
+      "id": "afc3fc65-c9e7-4387-b10c-ba3336f4c196",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "catch up",
+      "meaning": "наваксвам",
+      "example": "I need to catch up on my sleep.",
+      "collocations": [
+        "catch up with friends",
+        "catch up on work"
+      ],
+      "topic": "work",
+      "note": "to reach the same level as others"
+    },
+    {
+      "id": "89a7dff4-d5ae-405f-81af-6ce007228a0c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "keep up",
+      "meaning": "не изоставам",
+      "example": "It is hard to keep up with the class.",
+      "collocations": [
+        "keep up with the news",
+        "keep up the good work"
+      ],
+      "topic": "study",
+      "note": "to stay at the same level"
+    },
+    {
+      "id": "855e2e09-5e2e-492f-9d7a-ea6e4460dd1a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "join in",
+      "meaning": "включвам се",
+      "example": "Come and join in the game.",
+      "collocations": [
+        "join in a game",
+        "join in the fun"
+      ],
+      "topic": "free time",
+      "note": "to take part in something"
+    },
+    {
+      "id": "2541639c-3f84-4949-9bcb-403bc55dfc51",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "take over",
+      "meaning": "поемам",
+      "example": "She took over the shop from her father.",
+      "collocations": [
+        "take over a business",
+        "take over a job"
+      ],
+      "topic": "work",
+      "note": "to start to control something"
+    },
+    {
+      "id": "b15ad833-07f4-469a-b17e-eb901453a3a9",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "look into",
+      "meaning": "проучвам",
+      "example": "The police will look into the problem.",
+      "collocations": [
+        "look into a complaint",
+        "look into the matter"
+      ],
+      "topic": "problems",
+      "note": "to investigate something"
+    },
+    {
+      "id": "40a78754-c914-4888-a378-b4f6213ce9b0",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "deal with",
+      "meaning": "справям се с",
+      "example": "I have to deal with many emails.",
+      "collocations": [
+        "deal with a problem",
+        "deal with customers"
+      ],
+      "topic": "work",
+      "note": "to take action about something"
+    },
+    {
+      "id": "079c270f-f80f-43a6-9a9b-f9fefa643b19",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "cheer up",
+      "meaning": "ободрявам се",
+      "example": "Cheer up, things will get better.",
+      "collocations": [
+        "cheer up a friend",
+        "cheer up quickly"
+      ],
+      "topic": "feelings",
+      "note": "to become happier"
+    },
+    {
+      "id": "611111e0-be00-48e4-9855-034f717d1ed7",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "calm down",
+      "meaning": "успокоявам се",
+      "example": "Calm down and tell me what happened.",
+      "collocations": [
+        "calm down quickly",
+        "calm down a child"
+      ],
+      "topic": "feelings",
+      "note": "to become less angry or upset"
+    },
+    {
+      "id": "5b7fb218-2d71-416f-b33b-00e6521506e7",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "let down",
+      "meaning": "разочаровам",
+      "example": "I don't want to let you down.",
+      "collocations": [
+        "let down a friend",
+        "feel let down"
+      ],
+      "topic": "feelings",
+      "note": "to disappoint someone"
+    },
+    {
+      "id": "97d8c451-a80d-44d5-a80a-7fc948639d26",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "fall out",
+      "meaning": "карам се",
+      "example": "The two sisters fell out about money.",
+      "collocations": [
+        "fall out with a friend",
+        "fall out over money"
+      ],
+      "topic": "people",
+      "note": "to have an argument and stop being friendly"
+    },
+    {
+      "id": "6e959898-97a2-4d5f-af33-ba5c7576394e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "make up with",
+      "meaning": "сдобрявам се",
+      "example": "He made up with his brother after the fight.",
+      "collocations": [
+        "make up with a friend",
+        "make up after an argument"
+      ],
+      "topic": "people",
+      "note": "to become friends again"
+    },
+    {
+      "id": "81864ff4-9e06-4bcd-a55c-1e7c8c7a2d6a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "split up",
+      "meaning": "разделям се",
+      "example": "They split up last year.",
+      "collocations": [
+        "split up with a partner",
+        "split up after years"
+      ],
+      "topic": "people",
+      "note": "to end a relationship"
+    },
+    {
+      "id": "39312850-da38-4286-a7e0-4f99831d0479",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "move in",
+      "meaning": "нанасям се",
+      "example": "We moved in last Saturday.",
+      "collocations": [
+        "move in together",
+        "move in next month"
+      ],
+      "topic": "home",
+      "note": "to start living in a new home"
+    },
+    {
+      "id": "4347fa64-48e5-4f0d-a45f-d120583ae08a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "move out",
+      "meaning": "изнасям се",
+      "example": "She moved out of her parents' flat.",
+      "collocations": [
+        "move out of a flat",
+        "move out in June"
+      ],
+      "topic": "home",
+      "note": "to leave your home to live elsewhere"
+    },
+    {
+      "id": "0002c278-1e62-4513-8961-45cb6429e723",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "settle in",
+      "meaning": "настанявам се",
+      "example": "It took a month to settle in.",
+      "collocations": [
+        "settle in quickly",
+        "settle into a new job"
+      ],
+      "topic": "home",
+      "note": "to become comfortable in a new place"
+    },
+    {
+      "id": "3a489219-4fd6-4b68-8b48-793f92f8db90",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "set out",
+      "meaning": "тръгвам",
+      "example": "They set out at dawn.",
+      "collocations": [
+        "set out on a journey",
+        "set out early"
+      ],
+      "topic": "travel",
+      "note": "to begin a journey"
+    },
+    {
+      "id": "486d346b-3293-4aeb-8515-1533a05f843e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "hold on",
+      "meaning": "изчаквам",
+      "example": "Hold on, I will find a pen.",
+      "collocations": [
+        "hold on a moment",
+        "hold on a second"
+      ],
+      "register": "informal",
+      "topic": "communication",
+      "note": "to wait for a short time"
+    },
+    {
+      "id": "319d900d-d169-4f9a-9ffa-855cb594c1d8",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "get through",
+      "meaning": "успявам да се свържа",
+      "example": "I could not get through on the phone.",
+      "collocations": [
+        "get through to someone",
+        "get through to the office"
+      ],
+      "topic": "communication",
+      "note": "to reach someone on the phone"
+    },
+    {
+      "id": "8fc34bfa-74f6-4937-becb-1da55acb1e93",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "sell out",
+      "meaning": "изчерпва се",
+      "example": "The tickets sold out in an hour.",
+      "collocations": [
+        "sell out quickly",
+        "sell out in a day"
+      ],
+      "topic": "shopping",
+      "note": "to be all sold"
+    },
+    {
+      "id": "35f27c73-3e55-4943-9688-3ea5a07ec6a6",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "check up on",
+      "meaning": "проверявам",
+      "example": "She checks up on her grandmother every day.",
+      "collocations": [
+        "check up on a friend",
+        "check up on the children"
+      ],
+      "topic": "people",
+      "note": "to make sure someone is well"
+    },
+    {
+      "id": "8a4e2c82-b353-4da8-90b9-740d533f3625",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "back up",
+      "meaning": "подкрепям",
+      "example": "My friends backed me up at the meeting.",
+      "collocations": [
+        "back up a friend",
+        "back up a story"
+      ],
+      "topic": "people",
+      "note": "to support someone"
+    },
+    {
+      "id": "38338fbe-d243-4390-9712-378f991b1e2c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "come across",
+      "meaning": "натъквам се на",
+      "example": "I came across an old photo in a drawer.",
+      "collocations": [
+        "come across a problem",
+        "come across an old friend"
+      ],
+      "topic": "daily life",
+      "note": "to find or meet by chance"
+    },
+    {
+      "id": "092733fc-2ff5-4a51-8a51-055edbcdb9cf",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "come up",
+      "meaning": "изниква",
+      "example": "Something urgent has come up at work.",
+      "collocations": [
+        "come up in conversation",
+        "a problem comes up"
+      ],
+      "topic": "work",
+      "note": "to happen or be mentioned suddenly"
+    },
+    {
+      "id": "bec4176c-65ea-443f-a9a6-fe053c174d11",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "drop in",
+      "meaning": "отбивам се",
+      "example": "Drop in any time you like.",
+      "collocations": [
+        "drop in on a friend",
+        "drop in for coffee"
+      ],
+      "topic": "people",
+      "note": "to visit someone without telling them first"
+    },
+    {
+      "id": "6640234f-0429-40ce-8d2b-929ea925361f",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "end up",
+      "meaning": "озовавам се",
+      "example": "We ended up at a small cafe.",
+      "collocations": [
+        "end up in a bad place",
+        "end up in hospital"
+      ],
+      "topic": "problems",
+      "note": "to be in a place or state at the end"
+    },
+    {
+      "id": "c7ae95cc-b1ce-4b9a-b14d-b15a2bdc3fc8",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "hang out",
+      "meaning": "излизам с приятели",
+      "example": "We hang out at the park after school.",
+      "collocations": [
+        "hang out with friends",
+        "hang out at the mall"
+      ],
+      "register": "informal",
+      "topic": "free time",
+      "note": "to spend time relaxing with friends"
+    },
+    {
+      "id": "59253ba7-6ae2-49da-b2a4-bb64e03f3c58",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "log in",
+      "meaning": "влизам в профил",
+      "example": "I cannot log in to my account.",
+      "collocations": [
+        "log in to a website",
+        "log in with a password"
+      ],
+      "topic": "study",
+      "note": "to enter a computer account"
+    },
+    {
+      "id": "fee2c858-6174-401b-a6ff-cb68f120a9fa",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "look out",
+      "meaning": "внимавам",
+      "example": "Look out! A car is coming.",
+      "collocations": [
+        "look out for cars",
+        "look out for a friend"
+      ],
+      "topic": "problems",
+      "note": "to be careful"
+    },
+    {
+      "id": "dd998a8e-e611-49f9-b7e1-a87c0e4ebff5",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "miss out",
+      "meaning": "изпускам",
+      "example": "Come with us, or you will miss out.",
+      "collocations": [
+        "miss out on a chance",
+        "miss out on the fun"
+      ],
+      "topic": "free time",
+      "note": "to lose a chance to enjoy something"
+    },
+    {
+      "id": "532ffc26-bcb8-4918-bc98-cd4c2d468bf9",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "rely on",
+      "meaning": "разчитам на",
+      "example": "You can rely on me.",
+      "collocations": [
+        "rely on a friend",
+        "rely on public transport"
+      ],
+      "topic": "people",
+      "note": "to depend on someone or something"
+    },
+    {
+      "id": "1e617829-0e86-472c-8b19-ad933bfda663",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b1",
+      "text": "put up with",
+      "meaning": "търпя",
+      "example": "I cannot put up with the noise.",
+      "collocations": [
+        "put up with a noisy neighbour",
+        "put up with the cold"
+      ],
+      "topic": "problems",
+      "note": "to accept something annoying without complaint"
+    }
+  ]
+}
