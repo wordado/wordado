@@ -1,6 +1,6 @@
 {
   "format": "wordado-cards-1",
-  "exportedAt": "2026-12-25T00:00:00Z",
+  "exportedAt": "2026-12-26T00:00:00Z",
   "target": "en",
   "l1": "bg",
   "cards": [
@@ -92,7 +92,7 @@
       "example": "He backed out of the deal at the last minute.",
       "collocations": [
         "back out of a deal",
-        "back out of a promise"
+        "back out of an agreement"
       ],
       "topic": "work",
       "note": "to decide not to do what you agreed"
@@ -119,10 +119,10 @@
       "source": "deck:phrasal-verbs-b2",
       "text": "bring forward",
       "meaning": "премествам по-рано",
-      "example": "We brought forward the meeting to Monday.",
+      "example": "We brought the meeting forward to Monday.",
       "collocations": [
-        "bring forward a date",
-        "bring forward a plan"
+        "bring forward a meeting",
+        "bring forward a deadline"
       ],
       "topic": "time",
       "note": "to move something to an earlier time"
@@ -152,8 +152,8 @@
       "meaning": "пренасям",
       "example": "Unused days carry over to next year.",
       "collocations": [
-        "carry over to the next year",
-        "carry over a habit"
+        "carry over unused leave",
+        "carry over into next month"
       ],
       "topic": "work",
       "note": "to continue into a new period"
@@ -350,7 +350,7 @@
       "example": "We went through the accounts line by line.",
       "collocations": [
         "go through the details",
-        "go through a difficult time"
+        "go through a report"
       ],
       "topic": "work",
       "note": "to check or examine in detail"
@@ -395,25 +395,25 @@
       "example": "He looks down on people who have less money.",
       "collocations": [
         "look down on others",
-        "look down on a job"
+        "look down on manual work"
       ],
       "topic": "opinions",
       "note": "to think you are better than someone"
     },
     {
-      "id": "408cc426-d731-4298-a29a-fc989c6fb9d4",
+      "id": "7b6186e3-ced0-4e50-9c60-61f549fa7aee",
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
-      "text": "knock down",
-      "meaning": "събарям",
-      "example": "They knocked down the old building.",
+      "text": "do up",
+      "meaning": "ремонтирам",
+      "example": "They are doing up an old house.",
       "collocations": [
-        "knock down a wall",
-        "knock down a building"
+        "do up a flat",
+        "do up the kitchen"
       ],
       "topic": "home",
-      "note": "to destroy a building by hitting it"
+      "note": "to repair and decorate a building or room"
     },
     {
       "id": "9889001d-052c-4621-aa9f-bf53cc7310e1",
@@ -516,7 +516,7 @@
       "example": "All her hard work paid off.",
       "collocations": [
         "pay off in the end",
-        "pay off a debt"
+        "a risk pays off"
       ],
       "topic": "work",
       "note": "to bring good results"
@@ -573,12 +573,12 @@
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
-      "text": "set up for",
+      "text": "set someone up for",
       "meaning": "подготвям за",
       "example": "The college set students up for a career.",
       "collocations": [
-        "set up for success",
-        "set up for the future"
+        "set someone up for success",
+        "set someone up for the future"
       ],
       "topic": "study",
       "note": "to prepare someone to do something well"
@@ -605,10 +605,10 @@
       "source": "deck:phrasal-verbs-b2",
       "text": "show off",
       "meaning": "перча се",
-      "example": "He likes to show off his new car.",
+      "example": "He always shows off in front of his friends.",
       "collocations": [
-        "show off new clothes",
-        "show off skills"
+        "show off in front of friends",
+        "like to show off"
       ],
       "register": "informal",
       "topic": "people",
@@ -729,7 +729,7 @@
       "example": "The company wrote off the old debt.",
       "collocations": [
         "write off a debt",
-        "write off a car"
+        "write off an investment"
       ],
       "topic": "money",
       "note": "to treat something as lost or useless"
@@ -740,7 +740,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
       "text": "get away with",
-      "meaning": "оттървавам се безнаказано",
+      "meaning": "отървавам се безнаказано",
       "example": "He got away with breaking the rule.",
       "collocations": [
         "get away with a lie",
@@ -850,7 +850,7 @@
       "example": "I ran into an old friend in town.",
       "collocations": [
         "run into a friend",
-        "run into trouble"
+        "run into a colleague"
       ],
       "topic": "people",
       "note": "to meet someone by chance"
@@ -886,19 +886,19 @@
       "note": "to delay someone or something"
     },
     {
-      "id": "e379b84b-82ab-4902-8338-814bbdd50b8c",
+      "id": "83356917-ad38-4558-bb9f-0219520d4458",
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
-      "text": "stand for",
-      "meaning": "означава",
-      "example": "What does a.m. stand for?",
+      "text": "spell out",
+      "meaning": "разяснявам подробно",
+      "example": "The letter spells out the new rules.",
       "collocations": [
-        "stand for freedom",
-        "stand for a word"
+        "spell out the details",
+        "spell out the risks"
       ],
       "topic": "communication",
-      "note": "to represent or mean something"
+      "note": "to explain something clearly and in detail"
     },
     {
       "id": "f0da4ff2-bffe-47bd-ad1a-f7dda7d9cfd2",

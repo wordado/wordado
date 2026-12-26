@@ -1,6 +1,6 @@
 {
   "format": "wordado-cards-1",
-  "exportedAt": "2026-12-25T00:00:00Z",
+  "exportedAt": "2026-12-26T00:00:00Z",
   "target": "en",
   "l1": "bg",
   "cards": [
@@ -115,7 +115,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "come back",
-      "meaning": "връщам се",
+      "meaning": "връщам се (тук)",
       "example": "She comes back from work at six.",
       "collocations": [
         "come back home",
@@ -280,7 +280,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "give back",
-      "meaning": "връщам",
+      "meaning": "връщам (давам обратно)",
       "example": "Please give back my pen.",
       "collocations": [
         "give back the book",
@@ -369,12 +369,12 @@
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
-      "text": "get out",
+      "text": "get out of",
       "meaning": "слизам",
       "example": "She got out of the car.",
       "collocations": [
         "get out of the car",
-        "get out of bed"
+        "get out of a taxi"
       ],
       "topic": "travel",
       "note": "to leave a car or small space"
@@ -425,19 +425,19 @@
       "note": "to give money for something"
     },
     {
-      "id": "6ddd9fb8-9621-469b-bf07-2b98119f889a",
+      "id": "75af1ac4-b895-423a-8d7c-2f47d17a8b20",
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
-      "text": "shop around",
-      "meaning": "оглеждам цените",
-      "example": "Let's shop around before we buy.",
+      "text": "look around",
+      "meaning": "разглеждам",
+      "example": "We looked around the shop but bought nothing.",
       "collocations": [
-        "shop around for a phone",
-        "shop around online"
+        "look around the town",
+        "just look around"
       ],
       "topic": "shopping",
-      "note": "to compare prices in different shops"
+      "note": "to walk through a place and look at things"
     },
     {
       "id": "12a30260-ba0e-4951-92cd-254dc0db25ae",
@@ -485,34 +485,34 @@
       "note": "to go less fast"
     },
     {
-      "id": "4aa02f3b-90be-4130-8d66-93a698d3b4af",
+      "id": "2d994e89-fc23-4ee4-a248-dcac93ad1053",
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
-      "text": "speed up",
-      "meaning": "ускорявам",
-      "example": "The train sped up after the town.",
+      "text": "get in",
+      "meaning": "качвам се в кола",
+      "example": "Get in, I will drive you home.",
       "collocations": [
-        "speed up a little",
-        "speed up the car"
+        "get in the car",
+        "get in a taxi"
       ],
       "topic": "travel",
-      "note": "to go faster"
+      "note": "to enter a car or taxi"
     },
     {
-      "id": "6b0a92b4-ede1-4b3c-b140-b2cc234a8dd1",
+      "id": "427c6156-33b5-4f3d-a056-27eb0d96d316",
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
-      "text": "set off",
-      "meaning": "тръгвам",
-      "example": "We set off at eight in the morning.",
+      "text": "run away",
+      "meaning": "избягвам",
+      "example": "The dog ran away when it heard the noise.",
       "collocations": [
-        "set off early",
-        "set off on a trip"
+        "run away from home",
+        "run away from danger"
       ],
-      "topic": "travel",
-      "note": "to start a journey"
+      "topic": "daily life",
+      "note": "to leave a place quickly because you are afraid or unhappy"
     },
     {
       "id": "d77a17f3-1523-4d5f-a5bf-f0506ec098b9",
@@ -575,19 +575,19 @@
       "note": "to not go to bed"
     },
     {
-      "id": "bf4e7124-9472-4e6c-ae66-819699e641dd",
+      "id": "4a1e55dd-3d18-4979-bbc9-02a33428af14",
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
-      "text": "go to sleep",
-      "meaning": "заспивам",
-      "example": "The baby went to sleep at eight.",
+      "text": "come over",
+      "meaning": "идвам на гости",
+      "example": "Can you come over after school?",
       "collocations": [
-        "go to sleep early",
-        "go to sleep late"
+        "come over for dinner",
+        "come over to my house"
       ],
-      "topic": "daily life",
-      "note": "to start sleeping"
+      "topic": "people",
+      "note": "to visit someone at their home"
     },
     {
       "id": "63fdaab7-756b-40db-b7c1-894f094015c1",
@@ -626,7 +626,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "go back",
-      "meaning": "връщам се",
+      "meaning": "връщам се (там)",
       "example": "We go back to school in September.",
       "collocations": [
         "go back home",
@@ -659,7 +659,7 @@
       "meaning": "покачвам се",
       "example": "Prices go up every year.",
       "collocations": [
-        "go up the stairs",
+        "prices go up",
         "go up in price"
       ],
       "topic": "money",
@@ -686,7 +686,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "grow up",
-      "meaning": "порастам",
+      "meaning": "пораствам",
       "example": "She grew up in the countryside.",
       "collocations": [
         "grow up in a village",
@@ -761,7 +761,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "switch off",
-      "meaning": "изключвам",
+      "meaning": "изключвам (с копче)",
       "example": "Switch off your phone in the cinema.",
       "collocations": [
         "switch off the light",
@@ -786,19 +786,19 @@
       "note": "to put something in the rubbish"
     },
     {
-      "id": "872a1873-2919-4bd6-9f9e-b60e93c1a06b",
+      "id": "fe2640a5-8458-42d1-ba35-4d16ff9315a6",
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
-      "text": "hang up",
-      "meaning": "затварям телефона",
-      "example": "She hung up and went to bed.",
+      "text": "speak up",
+      "meaning": "говоря по-силно",
+      "example": "Please speak up, I cannot hear you.",
       "collocations": [
-        "hang up the phone",
-        "hang up quickly"
+        "speak up a little",
+        "speak up in class"
       ],
       "topic": "communication",
-      "note": "to end a phone call"
+      "note": "to talk more loudly"
     },
     {
       "id": "7fbe4a85-c3c8-4c01-a917-232164a997ed",
@@ -809,7 +809,7 @@
       "meaning": "изваждам",
       "example": "Take out your books, please.",
       "collocations": [
-        "take out the rubbish",
+        "take out a pen",
         "take it out"
       ],
       "topic": "home",
@@ -821,7 +821,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "bring back",
-      "meaning": "връщам",
+      "meaning": "връщам (донасям обратно)",
       "example": "Please bring back my umbrella.",
       "collocations": [
         "bring back the book",
@@ -891,19 +891,19 @@
       "note": "to do exercise to stay fit"
     },
     {
-      "id": "ff6e72ad-5f10-4aab-94b8-88492d1e2cf3",
+      "id": "4365ff8e-db72-420f-9bc3-32f2156f5f89",
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
-      "text": "sign up",
-      "meaning": "записвам се",
-      "example": "I want to sign up for a course.",
+      "text": "read out",
+      "meaning": "чета на глас",
+      "example": "Please read out the first question.",
       "collocations": [
-        "sign up for a class",
-        "sign up online"
+        "read out a list",
+        "read it out"
       ],
       "topic": "study",
-      "note": "to put your name on a list to join something"
+      "note": "to say written words so others can hear"
     }
   ]
 }

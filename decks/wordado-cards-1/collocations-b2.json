@@ -1,6 +1,6 @@
 {
   "format": "wordado-cards-1",
-  "exportedAt": "2026-12-25T00:00:00Z",
+  "exportedAt": "2026-12-26T00:00:00Z",
   "target": "en",
   "l1": "bg",
   "cards": [
@@ -410,7 +410,7 @@
       "example": "It is widely believed that sleep helps memory.",
       "collocations": [
         "widely believed to be true",
-        "widely known"
+        "it is widely believed that"
       ],
       "topic": "opinions",
       "note": "thought true by many people"
@@ -470,7 +470,7 @@
       "example": "He was bitterly disappointed by the result.",
       "collocations": [
         "bitterly disappointed with the service",
-        "bitterly cold"
+        "feel bitterly disappointed"
       ],
       "topic": "feelings",
       "note": "very sad because things were worse than hoped"
@@ -506,19 +506,19 @@
       "note": "many different kinds of something"
     },
     {
-      "id": "2c8ac42b-3d00-444a-b968-e2febd81c37c",
+      "id": "3b802fa9-0040-4104-92e6-9b9de05fbd4e",
       "revision": 1,
       "type": "phrase",
       "source": "deck:collocations-b2",
-      "text": "a sense of humour",
-      "meaning": "чувство за хумор",
-      "example": "He has a great sense of humour.",
+      "text": "earn someone's trust",
+      "meaning": "спечелвам доверието на някого",
+      "example": "It takes time to earn someone's trust.",
       "collocations": [
-        "a good sense of humour",
-        "lose your sense of humour"
+        "earn the trust of colleagues",
+        "earn public trust"
       ],
       "topic": "people",
-      "note": "the ability to find things funny"
+      "note": "to make someone believe that you are honest"
     },
     {
       "id": "d761a49e-98de-4160-aa02-35934b5ed964",
@@ -574,7 +574,7 @@
       "meaning": "в дългосрочен план",
       "example": "Saving money pays off in the long run.",
       "collocations": [
-        "in the long run it is cheaper",
+        "cheaper in the long run",
         "worth it in the long run"
       ],
       "topic": "time",
@@ -620,8 +620,8 @@
       "meaning": "при тези обстоятелства",
       "example": "Under the circumstances, we did well.",
       "collocations": [
-        "under the circumstances, it was fair",
-        "under no circumstances"
+        "understandable under the circumstances",
+        "do well under the circumstances"
       ],
       "register": "formal",
       "topic": "opinions",
@@ -652,7 +652,7 @@
       "example": "The traffic came to a halt on the bridge.",
       "collocations": [
         "come to a sudden halt",
-        "come to a halt at the lights"
+        "come to a complete halt"
       ],
       "topic": "travel",
       "note": "to stop moving"
@@ -719,20 +719,19 @@
       "note": "to think something is true"
     },
     {
-      "id": "84a5eb02-ca38-4d6f-98b3-9303bba15393",
+      "id": "98a3aba5-5bd1-4f2f-b5e1-d7f962f3ac87",
       "revision": 1,
       "type": "phrase",
       "source": "deck:collocations-b2",
-      "text": "express an opinion",
-      "meaning": "изразявам мнение",
-      "example": "Everyone is free to express an opinion.",
+      "text": "break the news",
+      "meaning": "съобщавам лошата новина",
+      "example": "The doctor broke the news to the family.",
       "collocations": [
-        "express an opinion freely",
-        "express an opinion in public"
+        "break the news gently",
+        "break the bad news"
       ],
-      "register": "formal",
       "topic": "communication",
-      "note": "to say what you think"
+      "note": "to tell someone bad news"
     },
     {
       "id": "3add0c7d-8551-4b30-b2f5-e5ea8b60a47d",
@@ -903,19 +902,19 @@
       "note": "some people like and some dislike something"
     },
     {
-      "id": "a1e788e2-2f8a-40f5-ac4b-8cf965643067",
+      "id": "2f407b4b-e2e9-44d6-8695-00061259bfaf",
       "revision": 1,
       "type": "phrase",
       "source": "deck:collocations-b2",
-      "text": "a tough decision",
-      "meaning": "трудно решение",
-      "example": "Leaving the job was a tough decision.",
+      "text": "take the initiative",
+      "meaning": "поемам инициативата",
+      "example": "She took the initiative and called the client.",
       "collocations": [
-        "make a tough decision",
-        "face a tough decision"
+        "take the initiative in a meeting",
+        "take the initiative at work"
       ],
       "topic": "work",
-      "note": "a hard choice to make"
+      "note": "to act first without waiting to be told"
     }
   ]
 }

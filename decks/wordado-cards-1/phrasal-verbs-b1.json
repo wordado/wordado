@@ -1,6 +1,6 @@
 {
   "format": "wordado-cards-1",
-  "exportedAt": "2026-12-25T00:00:00Z",
+  "exportedAt": "2026-12-26T00:00:00Z",
   "target": "en",
   "l1": "bg",
   "cards": [
@@ -119,10 +119,10 @@
       "example": "They set up a small company.",
       "collocations": [
         "set up a business",
-        "set up a meeting"
+        "set up a charity"
       ],
       "topic": "work",
-      "note": "to start or arrange something"
+      "note": "to start a company or organisation"
     },
     {
       "id": "0aba0836-73bc-408e-ae41-d15f23201c58",
@@ -190,10 +190,10 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "turn up",
-      "meaning": "появявам се",
-      "example": "He turned up late for the meeting.",
+      "meaning": "появявам се неочаквано",
+      "example": "He turned up at our door without warning.",
       "collocations": [
-        "turn up on time",
+        "turn up unexpectedly",
         "turn up without warning"
       ],
       "topic": "people",
@@ -314,7 +314,7 @@
       "example": "I will sort out the problem today.",
       "collocations": [
         "sort out a problem",
-        "sort out the papers"
+        "sort out a misunderstanding"
       ],
       "topic": "problems",
       "note": "to deal with a difficulty"
@@ -350,19 +350,19 @@
       "note": "to invent something"
     },
     {
-      "id": "e8161d37-e4d0-4839-a036-01c6e52c4522",
+      "id": "f235e830-c1d6-419d-bc6e-34f7b292850e",
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
-      "text": "get back",
-      "meaning": "връщам се",
-      "example": "We got back from the trip on Sunday.",
+      "text": "get around",
+      "meaning": "придвижвам се",
+      "example": "It is easy to get around the city by bike.",
       "collocations": [
-        "get back home",
-        "get back late"
+        "get around by bus",
+        "get around town"
       ],
       "topic": "travel",
-      "note": "to return from a place"
+      "note": "to move from place to place"
     },
     {
       "id": "51f4ed58-2d13-4c6f-be0c-8a6ed093005c",
@@ -399,12 +399,12 @@
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
-      "text": "pick up a friend",
+      "text": "pick someone up",
       "meaning": "взимам",
       "example": "I will pick you up at eight.",
       "collocations": [
-        "pick up a parcel",
-        "pick up the shopping"
+        "pick up a friend",
+        "pick up the children"
       ],
       "topic": "travel",
       "note": "to collect a person by car"
@@ -448,11 +448,11 @@
       "meaning": "наваксвам",
       "example": "I need to catch up on my sleep.",
       "collocations": [
-        "catch up with friends",
-        "catch up on work"
+        "catch up on work",
+        "catch up on homework"
       ],
       "topic": "work",
-      "note": "to reach the same level as others"
+      "note": "to do what you missed earlier"
     },
     {
       "id": "89a7dff4-d5ae-405f-81af-6ce007228a0c",
@@ -463,8 +463,8 @@
       "meaning": "не изоставам",
       "example": "It is hard to keep up with the class.",
       "collocations": [
-        "keep up with the news",
-        "keep up the good work"
+        "keep up with others",
+        "keep up with technology"
       ],
       "topic": "study",
       "note": "to stay at the same level"
@@ -538,8 +538,8 @@
       "meaning": "ободрявам се",
       "example": "Cheer up, things will get better.",
       "collocations": [
-        "cheer up a friend",
-        "cheer up quickly"
+        "cheer up quickly",
+        "cheer up a little"
       ],
       "topic": "feelings",
       "note": "to become happier"
@@ -554,7 +554,7 @@
       "example": "Calm down and tell me what happened.",
       "collocations": [
         "calm down quickly",
-        "calm down a child"
+        "try to calm down"
       ],
       "topic": "feelings",
       "note": "to become less angry or upset"
@@ -750,7 +750,7 @@
       "example": "My friends backed me up at the meeting.",
       "collocations": [
         "back up a friend",
-        "back up a story"
+        "back up a colleague"
       ],
       "topic": "people",
       "note": "to support someone"
@@ -832,19 +832,19 @@
       "note": "to spend time relaxing with friends"
     },
     {
-      "id": "59253ba7-6ae2-49da-b2a4-bb64e03f3c58",
+      "id": "d609fbbe-05a6-43be-8446-1d8d173a8393",
       "revision": 1,
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
-      "text": "log in",
-      "meaning": "влизам в профил",
-      "example": "I cannot log in to my account.",
+      "text": "go over",
+      "meaning": "преговарям",
+      "example": "Let's go over the main points again.",
       "collocations": [
-        "log in to a website",
-        "log in with a password"
+        "go over your notes",
+        "go over the lesson"
       ],
       "topic": "study",
-      "note": "to enter a computer account"
+      "note": "to look at or study something again"
     },
     {
       "id": "fee2c858-6174-401b-a6ff-cb68f120a9fa",
@@ -856,7 +856,7 @@
       "example": "Look out! A car is coming.",
       "collocations": [
         "look out for cars",
-        "look out for a friend"
+        "look out for ice"
       ],
       "topic": "problems",
       "note": "to be careful"

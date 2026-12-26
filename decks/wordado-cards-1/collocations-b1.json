@@ -1,6 +1,6 @@
 {
   "format": "wordado-cards-1",
-  "exportedAt": "2026-12-25T00:00:00Z",
+  "exportedAt": "2026-12-26T00:00:00Z",
   "target": "en",
   "l1": "bg",
   "cards": [
@@ -478,8 +478,8 @@
       "meaning": "избухвам в плач",
       "example": "She burst into tears at the news.",
       "collocations": [
-        "burst into tears suddenly",
-        "nearly burst into tears"
+        "nearly burst into tears",
+        "burst into tears of joy"
       ],
       "topic": "feelings",
       "note": "to suddenly start crying"
@@ -506,7 +506,7 @@
       "source": "deck:collocations-b1",
       "text": "get a refund",
       "meaning": "получавам парите си обратно",
-      "example": "I asked for a refund on the shoes.",
+      "example": "I got a refund for the broken shoes.",
       "collocations": [
         "get a full refund",
         "get a refund online"
@@ -530,19 +530,19 @@
       "note": "to make the money spent lower"
     },
     {
-      "id": "7b1fc025-f7a7-4a8f-b9ed-2176a9e6729f",
+      "id": "e8c050bd-85f6-4138-9302-b6083ccba4d5",
       "revision": 1,
       "type": "phrase",
       "source": "deck:collocations-b1",
-      "text": "afford a car",
-      "meaning": "мога да си позволя кола",
-      "example": "We cannot afford a new car.",
+      "text": "open a bank account",
+      "meaning": "откривам банкова сметка",
+      "example": "I opened a bank account last week.",
       "collocations": [
-        "afford a holiday",
-        "afford a house"
+        "open a savings account",
+        "open an account online"
       ],
       "topic": "money",
-      "note": "to have enough money to buy a car"
+      "note": "to start keeping your money at a bank"
     },
     {
       "id": "36943e2b-5ed5-4e24-8733-c0a6c883d9a9",
@@ -598,8 +598,8 @@
       "meaning": "провежда се",
       "example": "The concert takes place on Saturday.",
       "collocations": [
-        "take place next week",
-        "take place in the evening"
+        "an event takes place",
+        "take place every year"
       ],
       "topic": "time",
       "note": "to happen at a planned time"
@@ -659,7 +659,7 @@
       "example": "The old shed caught fire.",
       "collocations": [
         "catch fire quickly",
-        "catch fire at night"
+        "catch fire easily"
       ],
       "topic": "problems",
       "note": "to begin to burn"
@@ -685,7 +685,7 @@
       "type": "phrase",
       "source": "deck:collocations-b1",
       "text": "make a profit",
-      "meaning": "печеля",
+      "meaning": "правя печалба",
       "example": "The shop made a profit this year.",
       "collocations": [
         "make a small profit",
@@ -740,19 +740,19 @@
       "note": "a lot of cars on the road"
     },
     {
-      "id": "1bb49e97-4bcc-4b2d-8060-0569b2308619",
+      "id": "f415dabf-79e1-4b0f-bdba-88c69a5aba15",
       "revision": 1,
       "type": "phrase",
       "source": "deck:collocations-b1",
-      "text": "fast food",
-      "meaning": "бърза храна",
-      "example": "I try not to eat fast food.",
+      "text": "balanced diet",
+      "meaning": "балансирано хранене",
+      "example": "A balanced diet helps you stay healthy.",
       "collocations": [
-        "eat fast food",
-        "a fast food restaurant"
+        "eat a balanced diet",
+        "follow a balanced diet"
       ],
       "topic": "food",
-      "note": "cheap food prepared very quickly"
+      "note": "food with the right mix of what your body needs"
     },
     {
       "id": "d809d878-80d4-4669-b56d-c6d77d68d398",
@@ -760,7 +760,7 @@
       "type": "phrase",
       "source": "deck:collocations-b1",
       "text": "public transport",
-      "meaning": "градски транспорт",
+      "meaning": "обществен транспорт",
       "example": "I go to work by public transport.",
       "collocations": [
         "use public transport",
@@ -875,34 +875,34 @@
       "note": "to use a good chance well"
     },
     {
-      "id": "ad86e06c-b1f8-4c04-b966-581b51a31a33",
+      "id": "18c5b514-46ee-4718-bb71-eb0ceac7c860",
       "revision": 1,
       "type": "phrase",
       "source": "deck:collocations-b1",
-      "text": "get lost",
-      "meaning": "губя се",
-      "example": "We got lost in the old town.",
+      "text": "make a reservation",
+      "meaning": "правя резервация",
+      "example": "I made a reservation at the hotel.",
       "collocations": [
-        "get lost easily",
-        "get lost in a big city"
+        "make a hotel reservation",
+        "make a reservation online"
       ],
       "topic": "travel",
-      "note": "to not know where you are"
+      "note": "to arrange to have a room, seat or table kept for you"
     },
     {
-      "id": "bc64d4a8-bbe1-4629-980c-38e735882e5d",
+      "id": "9adbd8a2-66a3-40eb-9c0e-1a4a792622dd",
       "revision": 1,
       "type": "phrase",
       "source": "deck:collocations-b1",
-      "text": "spend time",
-      "meaning": "прекарвам време",
-      "example": "I like to spend time with my family.",
+      "text": "save time",
+      "meaning": "пестя време",
+      "example": "We took a taxi to save time.",
       "collocations": [
-        "spend time with friends",
-        "spend time alone"
+        "save a lot of time",
+        "save time and money"
       ],
       "topic": "time",
-      "note": "to use your time doing something"
+      "note": "to need less time to do something"
     }
   ]
 }
