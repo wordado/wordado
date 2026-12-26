@@ -70,6 +70,7 @@ The owner described this as a "plugin". To the learner it is optional: it appear
 
 ### 5.3 Import
 - **I1.** The learner chooses a file. The app shows a preview before anything is saved: new, updated, unchanged, previously deleted, and invalid with a reason.
+- **I1b.** A file can also be dropped on the import screen; it is read the same way as a chosen file, and a drop of more than one file is refused.
 - **I2.** Import follows every rule in the shared format and works offline.
 - **I3.** It is all or nothing for the valid cards: a failure half-way leaves nothing changed.
 - **I4.** Importing the same file twice changes nothing.
@@ -82,7 +83,7 @@ The owner described this as a "plugin". To the learner it is optional: it appear
 - **S2.** New personal cards come before course words, but take at most half of the daily new-word limit while course words are waiting. This stops a large import from halting the course. Words the learner marked "Learn this word" keep today's behaviour. Today both share one list that can take the whole daily limit, so they become two separate sources, each with its own tests. [P]
 - **S3.** They are studied as flashcards only. The learner recalls the English and rates it with the usual four buttons.
 - **S4.** **Phrase card:** the front shows the meaning; the back shows the English, example, collocations, tone and note.
-- **S5.** **Mistake card:** the front shows the prompt; the back shows the right answer first, then other accepted answers, the rule, the example and note, and the old mistake clearly marked as wrong.
+- **S5.** **Mistake card:** the front shows the prompt; the back shows the right answer first, then other accepted answers, the rule, the example and note, and the old mistake clearly marked as wrong. A mistake card made in Wordado without a prompt stores 'what I said' as its prompt; its front then asks to say it the right way, with the mistake marked wrong.
 - **S6.** They never appear as wrong options in multiple choice, or in matching and listening.
 - **S7.** A learner can mark a personal card as known or set it aside, with the existing flags.
 - **S8.** A learner can practise only personal cards. This is practice, like practising a unit or theme today: it never changes the schedule. Scheduled reviews stay in the normal session. [P]

@@ -58,6 +58,13 @@ describe('Cards', () => {
     expect(within(rows()[0]!).getByText('New')).toBeTruthy()
   })
 
+  it('shows no subtitle for a mistake whose prompt is its mistake', async () => {
+    const ctx = await setup()
+    await add(ctx, { type: 'error', prompt: 'I am agree', answer: 'I agree', mistake: 'I am agree' })
+    renderWith(<Cards {...noop} />, ctx)
+    expect(rows()[0]!.querySelector('.card-tile-sub')?.textContent).toBe('')
+  })
+
   it('shows a card’s stage from its memory state', async () => {
     const { ctx, phrase } = await withCards()
     await learn(ctx, phrase)

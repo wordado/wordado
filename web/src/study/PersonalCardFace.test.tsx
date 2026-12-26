@@ -88,6 +88,28 @@ describe('PersonalCardFace: a mistake card', () => {
     expect(region.textContent).toContain('Note: Common with Bulgarian speakers.')
   })
 
+  it('a mistake whose prompt is its mistake asks to say it the right way and marks it wrong', async () => {
+    const own: CardContent = { type: 'error', prompt: 'I am agree', answer: 'I agree', mistake: 'I am agree' }
+    const { unmount } = await show(own, 'prompt').then(() => ({ unmount: cleanup }))
+    const front = document.querySelector('p.prompt-text')!
+    expect(document.querySelector('p.instruction')?.textContent).toBe('Say it the right way:')
+    expect(front.classList.contains('is-wrong')).toBe(true)
+    expect(front.classList.contains('card-mistake')).toBe(true)
+    expect(front.getAttribute('lang')).toBe('en')
+    expect(front.textContent).toBe('incorrect: I am agree')
+    expect(front.querySelector('.visually-hidden')?.textContent).toBe('incorrect: ')
+    unmount()
+    await show(own, 'revealed')
+    expect(document.body.textContent!.split('I am agree').length - 1).toBe(1)
+    expect(screen.getByRole('region', { name: 'I agree' }).querySelector('.is-wrong')).toBeNull()
+  })
+
+  it('a mistake with its own prompt shows as before', async () => {
+    await show(error, 'prompt')
+    expect(document.querySelector('.is-wrong')).toBeNull()
+    expect(document.querySelector('p.instruction')).toBeNull()
+  })
+
   it('shows no mistake line for a card without one', async () => {
     const { mistake: _mistake, ...without } = error
     await show(without as CardContent, 'revealed')

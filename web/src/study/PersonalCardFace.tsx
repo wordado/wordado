@@ -4,6 +4,7 @@ import type { CardItem, CardRegister } from '@wordado/core'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { languageInSentence, useT, type MessageKey } from '../i18n/i18n'
 import { CardRatings } from './CardRatings'
+import { promptFollowsMistake } from './mistakePrompt'
 
 const REGISTER_KEY: Readonly<Record<CardRegister, MessageKey>> = {
   formal: 'cards.register.formal',
@@ -29,6 +30,7 @@ export function PersonalCardFace(props: { readonly run: StudyRun; readonly snaps
     if (snapshot.phase === 'revealed') answer.current?.focus()
   }, [snapshot.phase, item])
   const revealed = snapshot.phase !== 'prompt'
+  const followsMistake = content.type === 'error' && promptFollowsMistake(content)
 
   return (
     <>
@@ -70,7 +72,15 @@ export function PersonalCardFace(props: { readonly run: StudyRun; readonly snaps
           </>
         ) : (
           <>
-            <p className="prompt-text">{content.prompt}</p>
+            {followsMistake && !revealed && <p className="instruction">{t('cards.face.fixIt')}</p>}
+            {followsMistake ? (
+              <p className="prompt-text card-mistake is-wrong" lang={target}>
+                <span className="visually-hidden">{t('cards.face.incorrect')} </span>
+                {content.prompt}
+              </p>
+            ) : (
+              <p className="prompt-text">{content.prompt}</p>
+            )}
             {revealed && (
               <div className="revealed" role="region" ref={answer} tabIndex={-1} aria-labelledby={answerId}>
                 <p className="prompt-text" id={answerId} lang={target}>
@@ -82,7 +92,7 @@ export function PersonalCardFace(props: { readonly run: StudyRun; readonly snaps
                     <span lang={target}>{content.alsoAccepted.join(', ')}</span>
                   </p>
                 )}
-                {content.mistake !== undefined && (
+                {content.mistake !== undefined && !followsMistake && (
                   <p className="note card-mistake is-wrong" lang={target}>
                     <span className="visually-hidden">{t('cards.face.incorrect')} </span>
                     {content.mistake}

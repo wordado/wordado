@@ -47,6 +47,14 @@ describe('PersonalCardRow', () => {
     expect(container.querySelector('.translation')!.textContent).toBe('I agree')
   })
 
+  it('heads a quick mistake card by its answer and strikes the wrong sentence', () => {
+    const quick: Card = { ...error, content: { type: 'error', prompt: 'He go to school.', mistake: 'He go to school.', answer: 'He goes to school.' } }
+    const { container } = renderRow(quick)
+    expect(container.querySelector('.word-head')!.textContent).toBe('He goes to school.')
+    expect(container.querySelector('.translation s.card-mistake.is-wrong')!.textContent).toBe('He go to school.')
+    expect(container.querySelector('.translation .visually-hidden')!.textContent).toContain('incorrect')
+  })
+
   it('shows markup in a card as text', () => {
     const { container } = renderRow({ ...phrase, content: { type: 'phrase', text: '<b>bold</b>', meaning: '<i>x</i>' } })
     expect(container.querySelector('.word-head')!.textContent).toBe('<b>bold</b>')

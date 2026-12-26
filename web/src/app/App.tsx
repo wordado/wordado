@@ -1,7 +1,7 @@
-import { ChartColumn, LayoutGrid, Route as RouteIcon, Search as SearchIcon, SlidersVertical, Sun, type LucideIcon } from 'lucide-react'
+import { ChartColumn, ChevronLeft, LayoutGrid, Route as RouteIcon, Search as SearchIcon, SlidersVertical, Sun, type LucideIcon } from 'lucide-react'
 import { useClientSnapshot } from '@wordado/client-data'
-import { parseCardSubsetScopeId } from '@wordado/core'
-import { useEffect, useRef, useState } from 'react'
+import { parseCardSubsetScopeId, type WordId } from '@wordado/core'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useT, type MessageKey } from '../i18n/i18n'
 import { Link, navigate, useRoute, type Route } from '../router'
 import { CardForm } from '../screens/CardForm'
@@ -42,21 +42,37 @@ const NAV: readonly { readonly route: Route; readonly label: MessageKey; readonl
 
 const toCards = () => navigate({ name: 'cards' })
 
-/** Adding a card: a phrase, or a mistake (`?type=error`); the two are one choice apart, each its own form. */
-function CardAdd(props: { readonly type: 'error' | undefined }) {
+/** The form screens' top: a way back to the list, and the title. */
+function CardFormScreen(props: { readonly title: MessageKey; readonly children: ReactNode }) {
   const { t } = useT()
-  const type = props.type ?? 'phrase'
   return (
-    <>
-      <nav className="actions" aria-label={t('cards.filter.type')}>
-        {(['phrase', 'error'] as const).map((value) => (
-          <Link key={value} className="button" to={value === 'error' ? { name: 'card-new', type: 'error' } : { name: 'card-new' }} aria-current={value === type ? 'page' : undefined}>
-            {t(`cards.type.${value}` as MessageKey)}
-          </Link>
-        ))}
-      </nav>
-      <CardForm key={type} type={type} onDone={toCards} onCancel={toCards} />
-    </>
+    <section className="setup card-form-screen" aria-labelledby="card-form-title">
+      <Link className="back-link" to={{ name: 'cards' }}>
+        <ChevronLeft aria-hidden="true" size={18} />
+        {t('cards.backToCards')}
+      </Link>
+      <div className="setup-head">
+        <h1 id="card-form-title">{t(props.title)}</h1>
+      </div>
+      {props.children}
+    </section>
+  )
+}
+
+/** Adding a card: the type is the form's own choice, started from the address (`?type=error`). */
+function CardAdd(props: { readonly type: 'error' | undefined }) {
+  return (
+    <CardFormScreen title="cards.form.titleNew">
+      <CardForm type={props.type ?? 'phrase'} onDone={toCards} onCancel={toCards} />
+    </CardFormScreen>
+  )
+}
+
+function CardEdit(props: { readonly wordId: WordId }) {
+  return (
+    <CardFormScreen title="cards.form.titleEdit">
+      <CardForm cardWordId={props.wordId} onDone={toCards} onCancel={toCards} />
+    </CardFormScreen>
   )
 }
 
@@ -93,7 +109,7 @@ function Screen(props: { readonly route: Route }) {
     case 'card-new':
       return <CardAdd type={route.type} />
     case 'card-edit':
-      return <CardForm cardWordId={route.wordId} onDone={toCards} onCancel={toCards} />
+      return <CardEdit wordId={route.wordId} />
     case 'card-import':
       return <CardImport onDone={toCards} onCancel={toCards} />
     case 'progress':

@@ -1442,6 +1442,30 @@ main:focus,
   gap: var(--space-3);
 }
 
+/* "More details" under the add form's two fields. The study card's menu wrapper has the same class name and is
+   positioned in the card's corner: here the button is in the form's flow. */
+.card-form > .card-more {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0;
+  font: inherit;
+  color: var(--rose);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.card-more-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .course-match {
   display: flex;
   flex-wrap: wrap;
@@ -4152,6 +4176,57 @@ label.check input {
 }
 
 /* Set-aside words */
+
+/* The import screen: one drop area, then the preview grouped by deck. */
+.card-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  border: 2px dashed var(--rule);
+}
+
+.card-drop[data-state='over'] {
+  border-style: solid;
+  border-color: var(--rose);
+  background: var(--rose-soft);
+}
+
+.card-drop[data-state='refused'] {
+  border-color: var(--amber);
+}
+
+.import-group {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.import-words li {
+  min-width: 0;
+}
+
+.import-words .word-head {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.import-status {
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--paper);
+  border-radius: 999px;
+}
+
+.import-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
 .unit-words ul,
 ul.unit-words {

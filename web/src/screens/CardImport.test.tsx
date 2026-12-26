@@ -23,22 +23,35 @@ const pick = async (content: string, name = 'cards.json') => {
   })
 }
 
-const group = (name: string) => screen.getByRole('heading', { name: new RegExp(`^${name}`) }).closest('section')!
+const drop = async (files: File[], types = ['Files']) => {
+  const area = document.querySelector<HTMLElement>('.card-drop')!
+  await act(async () => {
+    fireEvent.dragEnter(area, { dataTransfer: { files, types } })
+    fireEvent.dragOver(area, { dataTransfer: { files, types } })
+    fireEvent.drop(area, { dataTransfer: { files, types } })
+  })
+}
+
+/** The group section whose toggle names `name` (a deck id, a topic, or 'Own cards'). */
+const group = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) }).closest('section.import-group')! as HTMLElement
+const jsonFile = (content: string, name = 'cards.json') => new File([content], name, { type: 'application/json' })
 
 describe('CardImport', () => {
   it('offers the file input to a learner without the capability', async () => {
     const ctx = await learner()
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, ctx)
     expect(ctx.client.canUse('capture.import')).toBe(false)
-    expect(screen.getByLabelText('Choose a file')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Choose a file' })).toBeTruthy()
+    expect(screen.getByText('Drop a deck file here')).toBeTruthy()
     expect(screen.queryByText(/Plus/)).toBeNull()
   })
 
   it('offers a file input, and Cancel calls onCancel', async () => {
     const onCancel = vi.fn()
     renderWith(<CardImport onDone={() => {}} onCancel={onCancel} />, await learner())
-    expect(screen.getByLabelText('Choose a file')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel import' }))
+    expect(screen.getByRole('button', { name: 'Choose a file' })).toBeTruthy()
+    expect(screen.getByText('Drop a deck file here')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onCancel).toHaveBeenCalledOnce()
   })
 
@@ -46,12 +59,13 @@ describe('CardImport', () => {
     ['an unknown format', fileOf([phrase(1, 'x')], { format: 'other' }), 'This is not a Wordado cards file.'],
     ['a wrong target', fileOf([phrase(1, 'x')], { target: 'de' }), 'This file is for a different language than your course.'],
     ['no cards', fileOf([]), 'This file has no cards.'],
-    ['text that is not JSON', 'not json at all', 'This file could not be read.'],
+    ['text that is not JSON', 'not json at all', 'This file is not a JSON file.'],
   ])('refuses %s', async (_name, content, message) => {
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
     await pick(content)
-    expect(screen.getByText(message)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Apply these changes' })).toBeNull()
+    expect(screen.getByRole('alert').textContent).toBe(message)
+    expect(screen.getByText(/Expected a Wordado cards file.*500 cards, 1 MB/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^(Add|Update) / })).toBeNull()
   })
 
   it('refuses a file over the size limit', async () => {
@@ -61,15 +75,17 @@ describe('CardImport', () => {
     await act(async () => {
       fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [file] } })
     })
-    expect(screen.getByText('This file is too large.')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe('This file is too large.')
+    expect(screen.getByText(/500 cards, 1 MB/)).toBeTruthy()
   })
 
   it('names an invalid card with its reason and still previews the rest', async () => {
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
     await pick(fileOf([phrase(1, 'break the ice'), { id: id(2), type: 'phrase', text: '', meaning: 'm', revision: 1 }]))
-    const invalid = group('Skipped')
-    expect(within(invalid).getByText(/^Card 2: /)).toBeTruthy()
-    expect(within(group('New')).getByText('break the ice')).toBeTruthy()
+    const skipped = screen.getByRole('heading', { name: 'Skipped' }).nextElementSibling as HTMLElement
+    expect(within(skipped).getByText(/^Card 2: /)).toBeTruthy()
+    expect(screen.getByText('1 skipped')).toBeTruthy()
+    expect(within(group('1 card')).getByText('break the ice')).toBeTruthy()
   })
 
   it('renders new, course-match and likely-duplicate groups, and the unchanged and updated ones on re-import', async () => {
@@ -86,11 +102,17 @@ describe('CardImport', () => {
         { ...phrase(5, 'to be fair'), id: first.slice(2), revision: 2 },
       ]),
     )
-    expect(within(group('New')).getByText('break the ice')).toBeTruthy()
-    expect(within(group('Already in your course')).getByText('teacher')).toBeTruthy()
-    expect(within(group('Already in your cards')).getByText('On the other hand')).toBeTruthy()
-    expect(within(group('Unchanged')).getByText('as a matter of fact')).toBeTruthy()
-    expect(within(group('Updated')).getByText('to be fair')).toBeTruthy()
+    const rows = within(group('5 cards'))
+    const pill = (text: string) => rows.getByText(text).closest('li')!
+    expect(within(pill('break the ice')).queryByText('New')).toBeNull()
+    expect(within(pill('teacher')).getByText('Already in your course')).toBeTruthy()
+    expect(within(pill('On the other hand')).getByText('Already in your cards')).toBeTruthy()
+    expect(within(pill('as a matter of fact')).getByText('Unchanged')).toBeTruthy()
+    expect(within(pill('to be fair')).getByText('Updated')).toBeTruthy()
+    expect(screen.getByText('2 added')).toBeTruthy()
+    expect(screen.getByText('1 updated')).toBeTruthy()
+    expect(screen.getByText('1 unchanged')).toBeTruthy()
+    expect(screen.getByText('1 skipped')).toBeTruthy()
   })
 
   it('shows a card deleted before in its own group with a restore choice that passes through', async () => {
@@ -99,10 +121,10 @@ describe('CardImport', () => {
     const spy = vi.spyOn(ctx.client, 'importCards').mockResolvedValue()
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} deleted={new Map([[gone, 1]])} />, ctx)
     await pick(fileOf([phrase(7, 'once deleted')]))
-    const section = group('Deleted before')
+    const section = group('1 card')
     fireEvent.click(within(section).getByRole('checkbox', { name: 'Restore it' }))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Apply these changes' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Add 1 card' }))
     })
     expect(spy).toHaveBeenCalledOnce()
     expect(spy.mock.calls[0]![1].restore).toEqual(new Set([gone]))
@@ -115,8 +137,9 @@ describe('CardImport', () => {
     const spy = vi.spyOn(ctx.client, 'importCards').mockResolvedValue()
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, ctx)
     await pick(fileOf([{ ...phrase(7, 'once deleted'), id: gone.slice(2) }]))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Restore it' }))
     await act(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Apply these changes' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Add 1 card' }))
     })
     expect(spy.mock.calls[0]![0].rows.map((row) => row.status)).toEqual(['deleted'])
   })
@@ -125,7 +148,7 @@ describe('CardImport', () => {
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
     await pick(fileOf([phrase(1, 'break the ice')], { l1: 'de' }))
     expect(screen.getByText('This file is for German speakers, but your course is for Bulgarian speakers.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Apply these changes' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add 1 card' })).toBeTruthy()
   })
 
   it('refuses an import over the limit with the numbers and disables apply', async () => {
@@ -138,7 +161,7 @@ describe('CardImport', () => {
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, ctx)
     await pick(fileOf([phrase(1, 'break the ice')]))
     expect(screen.getByText(`This file has ${MAX_PERSONAL_CARDS + 1} cards, and the limit is ${MAX_PERSONAL_CARDS}.`)).toBeTruthy()
-    expect((screen.getByRole('button', { name: 'Apply these changes' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Add 1 card' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('applies once with the keep-both choice, shows that it is done, and Done calls onDone', async () => {
@@ -148,9 +171,10 @@ describe('CardImport', () => {
     const spy = vi.spyOn(ctx.client, 'importCards')
     renderWith(<CardImport onDone={onDone} onCancel={() => {}} />, ctx)
     await pick(fileOf([phrase(1, 'break the ice'), phrase(3, 'On the other hand')]))
-    fireEvent.click(within(group('Already in your cards')).getByRole('checkbox', { name: 'Keep both' }))
+    expect(screen.getByRole('button', { name: 'Add 1 card' })).toBeTruthy()
+    fireEvent.click(within(group('2 cards')).getByRole('checkbox', { name: 'Keep both' }))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Apply these changes' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Add 2 cards' }))
     })
     await waitFor(() => expect(screen.getByText('Your cards are imported.')).toBeTruthy())
     expect(spy).toHaveBeenCalledOnce()
@@ -159,5 +183,79 @@ describe('CardImport', () => {
     expect(ctx.client.snapshot.cards.size).toBe(3)
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(onDone).toHaveBeenCalledOnce()
+  })
+
+  it('a dropped json file is read the same way as a chosen one', async () => {
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
+    await drop([jsonFile(fileOf([phrase(1, 'break the ice'), phrase(2, 'teacher')]))])
+    expect(within(group('2 cards')).getByText('break the ice')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add 2 cards' })).toBeTruthy()
+  })
+
+  it('dragging a file over the area shows it, and leaving clears it', async () => {
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
+    const area = document.querySelector<HTMLElement>('.card-drop')!
+    expect(area.dataset.state).toBe('idle')
+    fireEvent.dragEnter(area, { dataTransfer: { types: ['text/plain'] } })
+    expect(area.dataset.state).toBe('idle')
+    fireEvent.dragEnter(area, { dataTransfer: { types: ['Files'] } })
+    expect(area.dataset.state).toBe('over')
+    fireEvent.dragLeave(area, { relatedTarget: document.body })
+    expect(area.dataset.state).toBe('idle')
+  })
+
+  it('refuses two dropped files, or one that is not json, and says what it expects', async () => {
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
+    await drop([jsonFile('{}', 'a.json'), jsonFile('{}', 'b.json')])
+    expect(screen.getByRole('alert').textContent).toBe('Drop one .json file.')
+    expect(screen.getByText(/500 cards, 1 MB/)).toBeTruthy()
+    await drop([new File(['x'], 'cards.txt', { type: 'text/plain' })])
+    expect(screen.getByRole('alert').textContent).toBe('Drop one .json file.')
+    expect(document.querySelector<HTMLElement>('.card-drop')!.dataset.state).toBe('refused')
+    await drop([new File([fileOf([phrase(1, 'x')])], 'CARDS.JSON')])
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('the Choose a file button opens the hidden input', async () => {
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Choose a file' }))
+    expect(click).toHaveBeenCalledOnce()
+    click.mockRestore()
+  })
+
+  it('groups toggle with aria-expanded and aria-controls, and a large file opens only its first group', async () => {
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
+    const small = [phrase(1, 'alpha one', { topic: 'Alpha' }), phrase(2, 'beta one', { topic: 'Beta' })]
+    await pick(fileOf(small))
+    const toggle = screen.getByRole('button', { name: /^Alpha/ })
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById(toggle.getAttribute('aria-controls')!)).toBeTruthy()
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(document.getElementById('import-rows-0')).toBeNull()
+    cleanup()
+
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
+    const large = Array.from({ length: 51 }, (_, i) => phrase(100 + i, `word${i}`, { topic: i < 26 ? 'Alpha' : 'Beta' }))
+    await pick(fileOf(large))
+    expect(screen.getByRole('button', { name: /^Alpha/ }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: /^Beta/ }).getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('a re-import with only updates offers Update N cards, and one with nothing new says so', async () => {
+    const ctx = await learner()
+    const first = await ctx.client.addCard({ type: 'phrase', text: 'on the other hand', meaning: 'm' }, 'manual', ctx.client.l1)
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, ctx)
+    await pick(fileOf([{ ...phrase(5, 'to be fair'), id: first.slice(2), revision: 2 }]))
+    expect(screen.getByRole('button', { name: 'Update 1 card' })).toBeTruthy()
+    cleanup()
+
+    const again = await learner()
+    const same = await again.client.addCard({ type: 'phrase', text: 'as a matter of fact', meaning: 'm' }, 'manual', again.client.l1)
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, again)
+    await pick(fileOf([{ ...phrase(4, 'as a matter of fact'), id: same.slice(2), revision: 1 }]))
+    expect(screen.getByText('Nothing in this file changes your cards.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^(Add|Update) / })).toBeNull()
   })
 })

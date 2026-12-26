@@ -1,4 +1,5 @@
 import { useClient, useClientSnapshot, type RunKind, type RunSnapshot, type StudyRun } from '@wordado/client-data'
+import { promptFollowsMistake } from './mistakePrompt'
 import { entryClips, Grade, headwordForm, isAboveLevel, type CardContent, type ChoiceItem, type CorpusEntry, type StudyItem } from '@wordado/core'
 import { BookPlus, Check, Clock, Ellipsis, Flag, Flame, LockOpen, Play, Volume2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
@@ -150,7 +151,7 @@ export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind;
 }
 
 /** What names a personal card to a screen reader where a corpus word has its headword. */
-const cardHeadword = (content: CardContent): string => (content.type === 'phrase' ? content.text : content.prompt)
+const cardHeadword = (content: CardContent): string => (content.type === 'phrase' ? content.text : promptFollowsMistake(content) ? content.answer : content.prompt)
 
 /**
  * "Learn this word" (spec §7.4): a button on the card, beside the word's other controls. Pressed, it reads "Will

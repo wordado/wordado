@@ -11,6 +11,7 @@ import { cardsScope } from './practiceScope'
 import { useCardStats } from './cardStats'
 import { activeFilterCount, ActiveFilters, CardSearchRow, NO_FILTERS, StageRing, type LibraryFilters } from './CardFilters'
 import { AddCardMenu } from './AddCardMenu'
+import { promptFollowsMistake } from '../study/mistakePrompt'
 import { cardOptions, DEFAULT_CARD_GROUPING, filterCards, groupCards, initiallyOpen, keepsSearchRank, NO_GROUP_KEY, pageGroups, pageRows, sortCards, type CardGroup, type CardGrouping, type CardSort } from './cardList'
 
 /** Cards shown at first, and added by each "Show more". */
@@ -352,7 +353,7 @@ function CardTile(props: { readonly card: Card; readonly tier: MasteryTier; stag
             )}
             <span className="visually-hidden">{t('cards.row.right')} </span>
             <span className="card-tile-head">{head}</span>
-            <span className="card-tile-sub">{content.rule ?? content.prompt}</span>
+            <span className="card-tile-sub">{content.rule ?? (promptFollowsMistake(content) ? undefined : content.prompt)}</span>
             <span className="card-tile-meta">
               <StageRing tier={tier} />
               <span>{props.stageWord(tier)}</span>

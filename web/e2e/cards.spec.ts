@@ -28,8 +28,8 @@ async function context(browser: Browser, ip?: string, viewport?: { width: number
 /** Adds the phrase card from the empty My cards screen, as the form asks for it, and waits for it in the list. */
 async function addPhrase(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Add a phrase/ }).click()
-  await page.getByLabel('Phrase', { exact: true }).fill(PHRASE)
-  await page.getByLabel('Meaning', { exact: true }).fill(MEANING)
+  await page.getByRole('textbox', { name: 'Phrase', exact: true }).fill(PHRASE)
+  await page.getByRole('textbox', { name: 'Meaning', exact: true }).fill(MEANING)
   await page.getByRole('button', { name: 'Save card' }).click()
   await expect(heading(page)).toHaveText('My cards')
   await expect(cardRow(page)).toBeVisible()
@@ -38,8 +38,8 @@ async function addPhrase(page: Page): Promise<void> {
 /** Adds a mistake card through the form's mistake route, and waits for it in the list. */
 async function addMistake(page: Page): Promise<void> {
   await page.goto('/cards/new?type=error')
-  await page.getByLabel('What do you want to be asked?').fill('He go to school.')
-  await page.getByLabel('Correct answer', { exact: true }).fill('He goes to school.')
+  await page.getByLabel('What I said', { exact: true }).fill('He go to school.')
+  await page.getByLabel('The right version', { exact: true }).fill('He goes to school.')
   await page.getByRole('button', { name: 'Save card' }).click()
   await expect(heading(page)).toHaveText('My cards')
   await expect(page.getByRole('listitem').filter({ hasText: 'He goes to school.' })).toBeVisible()
@@ -221,6 +221,83 @@ function cardFile(count: number): Buffer {
   return Buffer.from(JSON.stringify({ format: 'wordado-cards-1', exportedAt: '2027-02-01T18:30:00Z', target: 'en', l1: 'bg', cards }))
 }
 
+function smallCardFile(): Buffer {
+  const cards = [['one', 'Travel'], ['two', 'Travel'], ['three', 'Work emails']].map(([text, topic]) => ({
+    id: randomUUID(),
+    revision: 1,
+    type: 'phrase',
+    text: `dropped ${text}`,
+    meaning: `meaning ${text}`,
+    topic,
+  }))
+  return Buffer.from(JSON.stringify({ format: 'wordado-cards-1', exportedAt: '2027-02-01T18:30:00Z', target: 'en', l1: 'bg', cards }))
+}
+
+test('the add form works by keyboard and More details says whether it is open', async ({ browser }) => {
+  const ctx = await context(browser, undefined, { width: 360, height: 720 })
+  const page = await ctx.newPage()
+  await page.goto('/')
+  await finishSetup(page)
+  await page.goto('/cards/new')
+  await page.getByRole('radio').first().focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('radio', { name: 'Mistake' })).toBeChecked()
+  await expect(page.getByLabel('What I said', { exact: true })).toBeVisible()
+  const more = page.getByRole('button', { name: 'More details' })
+  await more.focus()
+  await page.keyboard.press('Enter')
+  await expect(more).toHaveAttribute('aria-expanded', 'true')
+  await expect(more).toBeFocused()
+  await expect(page.getByLabel('What do you want to be asked?')).toBeVisible()
+  await expectAccessible(page, { dark: true })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  await page.keyboard.press('Enter')
+  await expect(more).toHaveAttribute('aria-expanded', 'false')
+  await expect(more).toBeFocused()
+  await page.getByLabel('What I said', { exact: true }).fill('He go to school.')
+  await page.getByLabel('The right version', { exact: true }).fill('He goes to school.')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/cards$/)
+})
+
+test('imports a dropped deck file, shows it grouped, and refuses a second file', async ({ browser }) => {
+  const ctx = await context(browser, undefined, { width: 390, height: 664 })
+  const page = await ctx.newPage()
+  await page.goto('/')
+  await finishSetup(page)
+  await page.goto('/cards/import')
+  await expect(page.getByText('Drop a deck file here')).toBeVisible()
+  const area = page.locator('.card-drop')
+  const drop = async (count: number) => {
+    const files = Array.from({ length: count }, () => smallCardFile().toString('base64'))
+    const transfer = await page.evaluateHandle((contents: string[]) => {
+      const dt = new DataTransfer()
+      contents.forEach((b64, i) => dt.items.add(new File([atob(b64)], `cards${i}.json`, { type: 'application/json' })))
+      return dt
+    }, files)
+    await area.dispatchEvent('dragenter', { dataTransfer: transfer })
+    await area.dispatchEvent('dragover', { dataTransfer: transfer })
+    await expect(area).toHaveAttribute('data-state', 'over')
+    await area.dispatchEvent('drop', { dataTransfer: transfer })
+  }
+  await drop(1)
+  await expect(page.getByRole('button', { name: 'Add 3 cards' })).toBeVisible()
+  await expect(page.locator('.card-import-preview button[aria-expanded]')).toHaveCount(2)
+  await expectAccessible(page, { dark: true })
+
+  await page.reload()
+  await drop(2)
+  await expect(page.getByRole('alert')).toHaveText('Drop one .json file.')
+  await expect(page.locator('.card-drop .note')).toContainText('Expected a Wordado cards file')
+  const choose = page.getByRole('button', { name: 'Choose a file' })
+  for (let i = 0; i < 40 && !(await choose.evaluate((el) => el === document.activeElement)); i += 1) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement?.tagName === 'INPUT')).toBe(false)
+  }
+  await expect(choose).toBeFocused()
+  await expectAccessible(page, { dark: true })
+})
+
 test('pages, filters and practises 500 imported cards on a phone, accessible in light and dark', async ({ browser }) => {
   const ctx = await context(browser, undefined, { width: 390, height: 664 })
   const page = await ctx.newPage()
@@ -228,7 +305,7 @@ test('pages, filters and practises 500 imported cards on a phone, accessible in 
   await finishSetup(page)
   await page.goto('/cards/import')
   await page.locator('input[type="file"]').setInputFiles({ name: 'cards.json', mimeType: 'application/json', buffer: cardFile(500) })
-  await page.getByRole('button', { name: 'Apply these changes' }).click()
+  await page.getByRole('button', { name: 'Add 500 cards' }).click()
   await expect(page.getByText('Your cards are imported.')).toBeVisible({ timeout: 30_000 })
   await page.goto('/cards')
   await expect(heading(page)).toHaveText('My cards')
