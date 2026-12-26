@@ -1,6 +1,6 @@
 import { userWordId, type Card, type ReviewState, type WordId } from '@wordado/core'
 import { describe, expect, it } from 'vitest'
-import { cardOptions, filterCards, groupCards, NO_GROUP_KEY, pageRows, sortCards, type CardListFilters } from './cardList'
+import { cardOptions, filterCards, groupCards, initiallyOpen, NO_GROUP_KEY, pageGroups, pageRows, sortCards, type CardListFilters } from './cardList'
 
 const card = (id: string, over: { text?: string; topic?: string; deck?: string; createdAt?: number; type?: 'phrase' | 'error' } = {}): Card => ({
   wordId: userWordId(id),
@@ -96,6 +96,36 @@ describe('pageRows', () => {
     const paged = pageRows([group('', 5)], new Set(), 2)
     expect(paged.groups[0]!.cards).toHaveLength(2)
     expect(paged.more).toBe(true)
+  })
+})
+
+describe('pageGroups', () => {
+  const group = (key: string, n: number) => ({ key, label: key, cards: Array.from({ length: n }, (_, i) => card(`${key}${i}`)) })
+  it('shows every heading and pages each open group on its own', () => {
+    const groups = [group('a', 5), group('b', 2), group('c', 9)]
+    const paged = pageGroups(groups, new Set(['a', 'b', 'c']), new Map([['c', 8]]), 3)
+    expect(paged.map((g) => [g.key, g.count, g.cards.length, g.more])).toEqual([['a', 5, 3, true], ['b', 2, 2, false], ['c', 9, 8, true]])
+  })
+
+  it('gives a folded group no cards and no more', () => {
+    const paged = pageGroups([group('a', 5)], new Set(), new Map([['a', 4]]), 3)
+    expect(paged).toHaveLength(1)
+    expect(paged[0]).toMatchObject({ open: false, more: false, count: 5 })
+    expect(paged[0]!.cards).toHaveLength(0)
+  })
+})
+
+describe('initiallyOpen', () => {
+  const group = (key: string, n: number) => ({ key, label: key, cards: Array.from({ length: n }, (_, i) => card(`${key}${i}`)) })
+  it('opens groups in order until the budget is drawn', () => {
+    const groups = [group('a', 4), group('b', 3), group('c', 5), group('d', 5)]
+    expect([...initiallyOpen(groups, 10)]).toEqual(['a', 'b', 'c'])
+    expect([...initiallyOpen(groups, 4)]).toEqual(['a'])
+  })
+
+  it('always opens the first group, even a long one', () => {
+    expect([...initiallyOpen([group('a', 100), group('b', 1)], 10)]).toEqual(['a'])
+    expect([...initiallyOpen([], 10)]).toEqual([])
   })
 })
 

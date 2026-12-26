@@ -38,6 +38,11 @@ const rows = () => Array.from(document.querySelectorAll('ul.cards-list li.card-t
 const rowOf = (head: string) => rows().find((row) => row.querySelector('.card-tile-head')!.textContent === head)!
 const heads = () => rows().map((row) => row.querySelector('.card-tile-head')!.textContent)
 const searchbox = () => screen.getByRole('searchbox', { name: 'Search my cards' })
+const openFilters = () => {
+  const button = screen.getByRole('button', { name: /^Filters/ })
+  if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button)
+}
+const pick = (name: string | RegExp) => fireEvent.click(screen.getByRole('radio', { name }))
 const learn = (ctx: Ctx, wordId: WordId) => act(() => ctx.client.answer({ wordId, mode: 'flashcard', direction: 'en_to_l1', grade: Grade.Good, latencyMs: 2_000, practice: false }))
 
 describe('Cards', () => {
@@ -92,45 +97,42 @@ describe('Cards', () => {
     expect(screen.getByRole('status').textContent).toContain('“ice”')
   })
 
-  it('filters by type with counted chips', async () => {
+  it('filters by type in the popover with counted choices', async () => {
     const { ctx } = await withCards()
     renderWith(<Cards {...noop} />, ctx)
-    const chips = within(screen.getByRole('group', { name: 'Filter by type' }))
-    const mistakes = chips.getByRole('button', { name: 'Mistakes 1' })
-    fireEvent.click(mistakes)
-    expect(mistakes.getAttribute('aria-pressed')).toBe('true')
+    openFilters()
+    pick('Mistakes 1')
     expect(heads()).toEqual(['He goes to school.'])
-    fireEvent.click(chips.getByRole('button', { name: 'All 2' }))
+    expect(screen.getByRole('button', { name: 'Remove filter: Mistakes' })).toBeTruthy()
+    pick('All 2')
     expect(heads()).toHaveLength(2)
   })
 
-  it('filters by stage with counted tiles, and a second press turns the tile off', async () => {
+  it('filters by stage in the popover', async () => {
     const { ctx, phrase } = await withCards()
     await learn(ctx, phrase)
     renderWith(<Cards {...noop} />, ctx)
-    const stages = within(screen.getByRole('group', { name: 'Filter by stage' }))
-    const learning = stages.getByRole('button', { name: /Learning/ })
-    expect(learning.textContent).toContain('1')
-    fireEvent.click(learning)
-    expect(learning.getAttribute('aria-pressed')).toBe('true')
+    openFilters()
+    pick(/Learning/)
     expect(heads()).toEqual(['break the ice'])
-    fireEvent.click(learning)
-    expect(learning.getAttribute('aria-pressed')).toBe('false')
+    pick('All stages')
     expect(heads()).toHaveLength(2)
   })
 
-  it('says how many of how many with the filters on, and clears them', async () => {
+  it('says how many of how many; Clear resets and focuses the search', async () => {
     const { ctx, phrase } = await withCards()
     await add(ctx, { type: 'error', prompt: 'She do.', answer: 'She does.' })
     await learn(ctx, phrase)
     renderWith(<Cards {...noop} />, ctx)
-    fireEvent.click(within(screen.getByRole('group', { name: 'Filter by type' })).getByRole('button', { name: /Mistakes/ }))
-    fireEvent.click(within(screen.getByRole('group', { name: 'Filter by stage' })).getByRole('button', { name: /New/ }))
+    openFilters()
+    pick(/^Mistakes/)
+    pick(/^New \d/)
     expect(screen.getByRole('status').textContent).toContain('2 of 3 cards · Mistakes · New')
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(heads()).toHaveLength(3)
     expect(document.activeElement).toBe(searchbox())
     expect(screen.getByRole('status').textContent).toBe('')
+    expect(document.querySelector('.cards-active')).toBeNull()
   })
 
   it('says when nothing matches', async () => {
@@ -182,35 +184,28 @@ describe('Cards', () => {
     expect(heads()).toHaveLength(2)
   })
 
-  it('starts practice over every card, whatever the filters', async () => {
-    const { ctx, phrase, error } = await withCards()
-    const onPractise = vi.fn()
-    renderWith(<Cards {...noop} onPractise={onPractise} />, ctx)
+  it('there is no Practise button on the page', async () => {
+    const { ctx } = await withCards()
+    renderWith(<Cards {...noop} />, ctx)
+    expect(screen.queryByRole('button', { name: /^Practise( \d+ cards?)?$/, hidden: true })).toBeNull()
+    expect(document.querySelector('.cards-practise-sticky')).toBeNull()
     fireEvent.change(searchbox(), { target: { value: 'ice' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Practise', hidden: true }))
-    fireEvent.click(screen.getByRole('button', { name: 'Practise 2 cards', hidden: true }))
-    expect(onPractise).toHaveBeenCalledTimes(2)
-    for (const call of onPractise.mock.calls as [unknown, readonly WordId[]][]) {
-      expect(call[0]).toEqual(cardsScope())
-      expect(new Set(call[1])).toEqual(new Set([phrase, error]))
-    }
+    expect(screen.queryByRole('button', { name: /^Practise( \d+ cards?)?$/, hidden: true })).toBeNull()
   })
 
-  it('practises this topic over its cards only; header Practise still takes every card', async () => {
+  it('practises one topic from its group', async () => {
     const ctx = await setup()
     const a = await add(ctx, { type: 'phrase', text: 'one', meaning: 'm', topic: 'Work Emails' })
     const b = await add(ctx, { type: 'phrase', text: 'two', meaning: 'm', topic: 'work  emails' })
-    const c = await add(ctx, { type: 'phrase', text: 'three', meaning: 'm', topic: 'Travel' })
+    await add(ctx, { type: 'phrase', text: 'three', meaning: 'm', topic: 'Travel' })
     const onPractise = vi.fn()
     renderWith(<Cards {...noop} onPractise={onPractise} />, ctx)
     expect(screen.queryByRole('button', { name: /Practise this topic/ })).toBeNull()
-    fireEvent.change(select('Topic'), { target: { value: Array.from(select('Topic').options).find((o) => /^work/i.test(o.textContent ?? ''))!.value } })
+    openFilters()
+    pick('By topic')
     fireEvent.click(screen.getByRole('button', { name: 'Practise this topic (2 cards)' }))
     expect(onPractise).toHaveBeenLastCalledWith(cardsScope({ topic: 'work emails' }), expect.anything())
     expect(new Set(onPractise.mock.calls[0]![1] as WordId[])).toEqual(new Set([a, b]))
-    fireEvent.click(screen.getByRole('button', { name: 'Practise', hidden: true }))
-    expect(onPractise.mock.calls[1]![0]).toEqual(cardsScope())
-    expect(new Set(onPractise.mock.calls[1]![1] as WordId[])).toEqual(new Set([a, b, c]))
   })
 
   it('shows card text as text, never markup (X4)', async () => {
@@ -222,8 +217,6 @@ describe('Cards', () => {
   })
 })
 
-const select = (name: string) => screen.getByLabelText(name) as HTMLSelectElement
-const choose = (name: string, label: string) => fireEvent.change(select(name), { target: { value: Array.from(select(name).options).find((o) => o.textContent === label)!.value } })
 const openButtons = () => Array.from(document.querySelectorAll('[data-card]')) as HTMLElement[]
 /** Imports cards from the named deck through the client, as the import screen does. */
 const importDeck = async (ctx: Ctx, deck: string, texts: readonly string[]) => {
@@ -263,95 +256,100 @@ describe('Cards groups and back link', () => {
 })
 
 describe('Cards at scale', () => {
-  it('shows 50 of 120 cards and 50 more on request, focus on the first new one', async () => {
+  it('show more in a group adds 50 and focuses the first new card', async () => {
     const ctx = await setup()
     for (let i = 0; i < 120; i += 1) await add(ctx, { type: 'phrase', text: `card ${String(i).padStart(3, '0')}`, meaning: 'm' })
     renderWith(<Cards {...noop} />, ctx)
     expect(CARDS_STEP).toBe(50)
     expect(rows()).toHaveLength(50)
-    fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+    const more = () => within(document.getElementById('cards-group-0')!).getByRole('button', { name: 'Show more' })
+    fireEvent.click(more())
     await waitFor(() => expect(rows()).toHaveLength(100))
     expect(document.activeElement).toBe(openButtons()[50])
-    fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+    fireEvent.click(more())
     await waitFor(() => expect(rows()).toHaveLength(120))
     expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
   }, 30_000)
 
-  it('filtering and searching count every card, not the shown ones', async () => {
+  it('filtering counts every card', async () => {
     const ctx = await setup()
     for (let i = 0; i < 70; i += 1) await add(ctx, { type: 'phrase', text: `card ${String(i).padStart(3, '0')}`, meaning: 'm', ...(i % 2 === 0 ? { topic: 'Even' } : {}) })
     renderWith(<Cards {...noop} />, ctx)
-    choose('Topic', 'No topic')
-    expect(rows()).toHaveLength(35)
+    openFilters()
+    pick(/^No topic/)
     expect(screen.getByRole('status').textContent).toContain('35 of 70 cards')
-    choose('Topic', 'All topics')
+    expect(rows()).toHaveLength(35)
+    pick('All topics')
     fireEvent.change(searchbox(), { target: { value: 'card' } })
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('70 of 70 cards'))
     expect(rows()).toHaveLength(50)
   }, 30_000)
 
-  it('shows the topic and deck selects only when a card has one', async () => {
+  it('deck and topic sections only when present; no native select', async () => {
     const ctx = await setup()
     await add(ctx, { type: 'phrase', text: 'plain one', meaning: 'm' })
     const view = renderWith(<Cards {...noop} />, ctx)
-    expect(screen.queryByLabelText('Topic')).toBeNull()
-    expect(screen.queryByLabelText('Deck')).toBeNull()
-    expect(Array.from(select('Sort').options).map((o) => o.textContent)).toEqual(['Due first', 'Newest', 'A–Z', 'By stage'])
+    openFilters()
+    expect(screen.queryByRole('group', { name: 'Topic' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Deck' })).toBeNull()
+    expect(screen.queryByRole('radio', { name: 'By topic' })).toBeNull()
+    expect(document.querySelector('select')).toBeNull()
     view.unmount()
     await add(ctx, { type: 'phrase', text: 'topical', meaning: 'm', topic: 'Travel' })
     await importDeck(ctx, 'basics', ['from a deck'])
     renderWith(<Cards {...noop} />, ctx)
-    expect(Array.from(select('Topic').options).map((o) => o.textContent)).toEqual(['All topics', 'Travel (1)', 'No topic'])
-    expect(Array.from(select('Deck').options).map((o) => o.textContent)).toEqual(['All decks', 'basics (1)', 'My own cards'])
-    expect(Array.from(select('Sort').options).map((o) => o.textContent)).toContain('By topic')
-    expect(Array.from(select('Sort').options).map((o) => o.textContent)).toContain('By deck')
+    openFilters()
+    expect(screen.getByRole('group', { name: 'Topic' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Deck' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'By topic' })).toBeTruthy()
+    expect(document.querySelector('select')).toBeNull()
   })
 
-  it('filters by topic and by deck, and Clear filters resets them', async () => {
+  it('filters by topic and deck, chips remove them, Clear resets', async () => {
     const ctx = await setup()
     await add(ctx, { type: 'phrase', text: 'topical', meaning: 'm', topic: 'Travel' })
     await add(ctx, { type: 'phrase', text: 'plain one', meaning: 'm' })
     await importDeck(ctx, 'basics', ['from a deck'])
     renderWith(<Cards {...noop} />, ctx)
-    choose('Topic', 'Travel (1)')
+    openFilters()
+    pick('Travel (1)')
     expect(heads()).toEqual(['topical'])
     expect(screen.getByRole('status').textContent).toContain('1 of 3 card · Travel')
-    choose('Topic', 'All topics')
-    choose('Deck', 'basics (1)')
+    pick('All topics')
+    pick('basics (1)')
     expect(heads()).toEqual(['from a deck'])
     expect(screen.getByRole('status').textContent).toContain('1 of 3 card · basics')
-    choose('Deck', 'My own cards')
+    pick(/^Own cards/)
     expect(heads().sort()).toEqual(['plain one', 'topical'])
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter: Own cards' }))
+    expect(heads()).toHaveLength(3)
+    openFilters()
+    pick('Travel (1)')
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(heads()).toHaveLength(3)
-    expect(select('Topic').value).toBe(select('Topic').options[0]!.value)
-    expect(select('Deck').value).toBe(select('Deck').options[0]!.value)
+    expect(document.querySelector('.cards-active')).toBeNull()
   })
 
-  it('sorts by newest and A–Z; sorting by topic shows collapsible groups with counts', async () => {
+  it('groups by deck by default and by topic on choice', async () => {
     const ctx = await setup()
     await add(ctx, { type: 'phrase', text: 'banana', meaning: 'm', topic: 'Work' })
     await add(ctx, { type: 'phrase', text: 'apple', meaning: 'm', topic: 'Travel' })
     await add(ctx, { type: 'phrase', text: 'cherry', meaning: 'm', topic: 'travel' })
-    await add(ctx, { type: 'phrase', text: 'date', meaning: 'm' })
+    await importDeck(ctx, 'basics', ['from a deck'])
     renderWith(<Cards {...noop} />, ctx)
-    choose('Sort', 'A–Z')
-    expect(heads()).toEqual(['apple', 'banana', 'cherry', 'date'])
-    choose('Sort', 'By topic')
-    const toggles = Array.from(document.querySelectorAll('.cards-group-toggle')) as HTMLElement[]
-    expect(toggles.map((b) => b.textContent)).toEqual(['Travel2 cards', 'Work1 card', 'No topic1 card'])
-    expect(document.querySelectorAll('section.cards-group')).toHaveLength(3)
-    const travel = toggles[0]!
-    expect(travel.getAttribute('aria-expanded')).toBe('true')
-    expect(document.getElementById(travel.getAttribute('aria-controls')!)).not.toBeNull()
-    fireEvent.click(travel)
-    expect(travel.getAttribute('aria-expanded')).toBe('false')
-    expect(heads()).toEqual(['banana', 'date'])
-    fireEvent.click(travel)
-    expect(heads()).toHaveLength(4)
-    choose('Sort', 'Newest')
-    expect(document.querySelectorAll('section.cards-group')).toHaveLength(0)
-    expect(heads()).toHaveLength(4)
+    const toggles = () => Array.from(document.querySelectorAll('.level-toggle')) as HTMLElement[]
+    expect(toggles().map((b) => b.textContent)).toEqual(['basics1 card', 'Own cards3 cards'])
+    const basics = toggles()[0]!
+    expect(basics.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById(basics.getAttribute('aria-controls')!)).not.toBeNull()
+    expect(basics.querySelector('.level-chevron')).not.toBeNull()
+    fireEvent.click(basics)
+    expect(basics.getAttribute('aria-expanded')).toBe('false')
+    openFilters()
+    pick('By topic')
+    expect(toggles().map((b) => b.textContent)).toEqual(['Travel2 cards', 'Work1 card', 'No topic1 card'])
+    fireEvent.click(toggles()[0]!)
+    expect(toggles()[0]!.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('shows a card’s topic as text, never markup (X4)', async () => {
@@ -363,21 +361,87 @@ describe('Cards at scale', () => {
     expect(meta.querySelector('i')).toBeNull()
   })
 
-  it('after a delete in a grouped list, focus goes to the next tile', async () => {
+  it('focus after delete in a grouped list', async () => {
     const ctx = await setup()
-    const first = await add(ctx, { type: 'phrase', text: 'apple', meaning: 'm', topic: 'Travel' })
-    await add(ctx, { type: 'phrase', text: 'avocado', meaning: 'm', topic: 'Travel' })
-    await add(ctx, { type: 'phrase', text: 'beet', meaning: 'm', topic: 'Work' })
+    const first = await add(ctx, { type: 'phrase', text: 'apple', meaning: 'm' })
+    await add(ctx, { type: 'phrase', text: 'avocado', meaning: 'm' })
+    await importDeck(ctx, 'basics', ['from a deck'])
     renderWith(<Cards {...noop} />, ctx)
-    choose('Sort', 'By topic')
     fireEvent.click(screen.getByRole('button', { name: 'More for “apple”' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete…' }))
     await act(async () => {
       fireEvent.click(within(screen.getByRole('dialog', { hidden: true })).getByRole('button', { name: 'Delete', hidden: true }))
     })
     expect(ctx.client.snapshot.cards.has(first)).toBe(false)
-    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-card]')))
-    expect(document.activeElement!.textContent).toContain('avocado')
+    await waitFor(() => expect(document.activeElement!.textContent).toContain('avocado'))
+  })
+})
+
+describe('Cards library page', () => {
+  it('the page shows back link, title, summary and one search row with Add', async () => {
+    const { ctx } = await withCards()
+    renderWith(<Cards {...noop} />, ctx)
+    const head = document.querySelector('.cards-head')!
+    expect(Array.from(head.children).map((el) => el.className || el.tagName)).toEqual(['back-link', 'H1', 'cards-summary'])
+    expect(document.querySelectorAll('input[type=search]')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy()
+    expect(document.querySelector('.cards-head .actions')).toBeNull()
+  })
+
+  it('a search shows one flat best-match list', async () => {
+    const { ctx } = await withCards()
+    renderWith(<Cards {...noop} />, ctx)
+    fireEvent.change(searchbox(), { target: { value: 'go' } })
+    await waitFor(() => expect(document.querySelector('.level-toggle')).toBeNull())
+    expect(heads()).toEqual(['He goes to school.'])
+    openFilters()
+    pick('A–Z')
+    expect(document.querySelectorAll('.level-toggle').length).toBeGreaterThan(0)
+  })
+
+  it('later groups start folded once 50 cards are drawn', async () => {
+    const ctx = await setup()
+    await importDeck(ctx, 'adeck', Array.from({ length: 60 }, (_, i) => `card ${String(i).padStart(3, '0')}`))
+    await add(ctx, { type: 'phrase', text: 'plain one', meaning: 'm' })
+    renderWith(<Cards {...noop} />, ctx)
+    const toggles = Array.from(document.querySelectorAll('.level-toggle')) as HTMLElement[]
+    expect(toggles.map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'false'])
+    expect(rows()).toHaveLength(50)
+  }, 30_000)
+
+  it('own cards and no-topic groups have no Practise button', async () => {
+    const ctx = await setup()
+    await add(ctx, { type: 'phrase', text: 'plain', meaning: 'm' })
+    await add(ctx, { type: 'phrase', text: 'topical', meaning: 'm', topic: 'Travel' })
+    renderWith(<Cards {...noop} />, ctx)
+    expect(screen.queryByRole('button', { name: /Practise/ })).toBeNull()
+    openFilters()
+    pick('By topic')
+    expect(screen.getAllByRole('button', { name: /Practise this topic/ })).toHaveLength(1)
+  })
+
+  it('opened at a deck shows a Deck chip that removes the filter', async () => {
+    const ctx = await setup()
+    await add(ctx, { type: 'phrase', text: 'plain one', meaning: 'm' })
+    await importDeck(ctx, 'basics', ['from a deck'])
+    renderWith(<Cards {...noop} group={{ deck: 'basics' }} />, ctx)
+    expect(heads()).toEqual(['from a deck'])
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter: Deck: basics' }))
+    expect(heads()).toHaveLength(2)
+  })
+
+  it('a filter whose option is gone falls back to all', async () => {
+    const ctx = await setup()
+    await add(ctx, { type: 'phrase', text: 'plain one', meaning: 'm' })
+    const [gone] = await (async () => {
+      await importDeck(ctx, 'basics', ['from a deck'])
+      return [...ctx.client.snapshot.cards.values()].filter((c) => c.deck === 'basics').map((c) => c.wordId)
+    })()
+    renderWith(<Cards {...noop} group={{ deck: 'basics' }} />, ctx)
+    expect(heads()).toEqual(['from a deck'])
+    await act(() => ctx.client.deleteCard(gone!))
+    expect(heads()).toEqual(['plain one'])
+    expect(document.querySelector('.cards-active')).toBeNull()
   })
 })
 

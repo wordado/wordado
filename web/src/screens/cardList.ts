@@ -1,7 +1,10 @@
 import { cardTopic, cardTopicKey, dueDay, masteryTier, searchCards, type Card, type CardType, type MasteryTier, type ReviewState, type WordId } from '@wordado/core'
 
-export type CardSort = 'due' | 'newest' | 'az' | 'stage' | 'topic' | 'deck'
+export type CardSort = 'due' | 'newest' | 'az' | 'stage'
 export const DEFAULT_CARD_SORT: CardSort = 'due'
+
+export type CardGrouping = 'deck' | 'topic'
+export const DEFAULT_CARD_GROUPING: CardGrouping = 'deck'
 
 export type TopicFilter = 'all' | 'none' | { readonly key: string }
 export type DeckFilter = 'all' | 'none' | { readonly deck: string }
@@ -43,6 +46,8 @@ export interface PagedGroup {
   readonly count: number
   readonly open: boolean
   readonly cards: readonly Card[]
+  /** True when the group is open and has cards left out. */
+  readonly more: boolean
 }
 
 /** The key of the group of cards without a topic, or without a deck. (`''` is the one group of an ungrouped list.) */
@@ -149,7 +154,7 @@ export function sortCards(list: readonly Card[], sort: CardSort, ctx: SortContex
 }
 
 /** Splits a (sorted) list into groups; each group keeps the list's order. Groups run A–Z; the group without a topic or deck is last. */
-export function groupCards(list: readonly Card[], by: 'topic' | 'deck', options: CardOptions): CardGroup[] {
+export function groupCards(list: readonly Card[], by: CardGrouping, options: CardOptions): CardGroup[] {
   const labels = new Map(options.topics.map((t) => [t.key, t.label]))
   const groups = new Map<string, Card[]>()
   for (const card of list) {
@@ -186,7 +191,28 @@ export function pageRows(groups: readonly CardGroup[], open: ReadonlySet<string>
       left -= take
       if (take < group.cards.length) more = true
     }
-    shown.push({ key: group.key, label: group.label, count: group.cards.length, open: isOpen, cards: group.cards.slice(0, take) })
+    shown.push({ key: group.key, label: group.label, count: group.cards.length, open: isOpen, cards: group.cards.slice(0, take), more: isOpen && take < group.cards.length })
   }
   return { groups: shown, more }
+}
+
+/** Every group, each with its own page: an open group shows `shown` cards (`step` when unset), a folded one none. */
+export function pageGroups(groups: readonly CardGroup[], open: ReadonlySet<string>, shown: ReadonlyMap<string, number>, step: number): PagedGroup[] {
+  return groups.map((group): PagedGroup => {
+    const isOpen = open.has(group.key)
+    const take = isOpen ? Math.min(shown.get(group.key) ?? step, group.cards.length) : 0
+    return { key: group.key, label: group.label, count: group.cards.length, open: isOpen, cards: group.cards.slice(0, take), more: isOpen && take < group.cards.length }
+  })
+}
+
+/** The groups open at first: the first one, then each next while the cards the open ones draw are under the budget. */
+export function initiallyOpen(groups: readonly CardGroup[], budget: number): Set<string> {
+  const open = new Set<string>()
+  let drawn = 0
+  for (const group of groups) {
+    if (open.size > 0 && drawn >= budget) break
+    open.add(group.key)
+    drawn += Math.min(group.cards.length, budget)
+  }
+  return open
 }

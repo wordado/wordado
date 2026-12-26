@@ -1,21 +1,17 @@
 import { useClient, useClientSnapshot } from '@wordado/client-data'
-import { cardTopic, inCardSubset, masteryTier, RETENTION_TARGETS, type Card, type MasteryTier, type PracticeScope, type WordId } from '@wordado/core'
-import { ChevronDown, ChevronLeft, Ellipsis, FileUp, Pencil, Plus, Quote, Trash2, TriangleAlert } from 'lucide-react'
+import { cardTopic, inCardSubset, masteryTier, RETENTION_TARGETS, type Card, type CardSubset, type MasteryTier, type PracticeScope, type WordId } from '@wordado/core'
+import { ChevronDown, ChevronLeft, Ellipsis, FileUp, Pencil, Quote, Trash2, TriangleAlert } from 'lucide-react'
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { ConfirmDialog } from '../app/Confirm'
-import { useShowMore } from '../app/useShowMore'
+import { useShowMore, useShowMoreBy } from '../app/useShowMore'
 import { usePopover } from '../app/usePopover'
 import { useT, type MessageKey } from '../i18n/i18n'
 import { Link, OWN_CARDS_GROUP, type CardsGroup } from '../router'
 import { cardsScope } from './practiceScope'
 import { useCardStats } from './cardStats'
-import { cardOptions, filterCards, groupCards, keepsSearchRank, pageRows, sortCards, type CardGroup, type CardSort, type DeckFilter, type TopicFilter } from './cardList'
-
-const STAGES: readonly MasteryTier[] = ['new', 'learning', 'young', 'mature']
-const TYPES = ['all', 'phrase', 'error'] as const
-
-type TypeFilter = (typeof TYPES)[number]
-type StageFilter = 'all' | MasteryTier
+import { activeFilterCount, ActiveFilters, CardSearchRow, NO_FILTERS, StageRing, type LibraryFilters } from './CardFilters'
+import { AddCardMenu } from './AddCardMenu'
+import { cardOptions, DEFAULT_CARD_GROUPING, filterCards, groupCards, initiallyOpen, keepsSearchRank, NO_GROUP_KEY, pageGroups, pageRows, sortCards, type CardGroup, type CardGrouping, type CardSort } from './cardList'
 
 /** Cards shown at first, and added by each "Show more". */
 export const CARDS_STEP = 50
@@ -34,18 +30,6 @@ export interface CardsProps {
 }
 
 const headOf = ({ content }: Card): string => (content.type === 'phrase' ? content.text : content.answer)
-
-/** A stage as a ring filled one quarter (new) to four quarters (mature), in the stage's own colour. */
-function StageRing({ tier }: { readonly tier: MasteryTier }) {
-  const index = STAGES.indexOf(tier) + 1
-  // 2πr of r = 7 is about 44.
-  return (
-    <svg aria-hidden="true" className="stage-ring" width="20" height="20" viewBox="0 0 20 20" fill="none" strokeWidth="3" style={{ color: `var(--tier-${index})` }}>
-      <circle className="mark-track" cx="10" cy="10" r="7" />
-      <circle cx="10" cy="10" r="7" stroke="currentColor" strokeLinecap="round" strokeDasharray={`${(index / 4) * 43.98} 43.98`} transform="rotate(-90 10 10)" />
-    </svg>
-  )
-}
 
 /** A tile's ⋯ menu: edit, or delete (which asks first). Built like the word list's menu. */
 function RowMenu(props: { readonly label: string; onEdit(): void; onDelete(): void }) {
@@ -85,10 +69,11 @@ function RowMenu(props: { readonly label: string; onEdit(): void; onDelete(): vo
 }
 
 /**
- * The learner's own cards (personal cards, M1): a summary, the stage tiles and type chips that filter the list, a search,
- * and a tile per card with what the learner can do with it: open to edit, delete (after a confirmation). Practise, add
- * and import sit in the header. It starts nothing itself: its parent owns the routes. A card's text is shown as text,
- * never as markup.
+ * The learner's own cards (personal cards, M1): a summary, one search row (search, the filters popover, the Add
+ * menu), the set filters as chips, and the cards grouped by deck or topic in collapsible groups like the Path page's
+ * levels, 50 cards a group. A typed search with the default sort shows one flat best-match list. Practising a deck or
+ * topic sits inside its open group. It starts nothing itself: its parent owns the routes. A card's text is shown as
+ * text, never as markup.
  */
 export function Cards(props: CardsProps) {
   const { t } = useT()
@@ -96,14 +81,13 @@ export function Cards(props: CardsProps) {
   const { cards, states, course, plan, settings } = useClientSnapshot()
   const stats = useCardStats()
   const [query, setQuery] = useState('')
-  const [type, setType] = useState<TypeFilter>('all')
-  const [stage, setStage] = useState<StageFilter>('all')
-  const [topic, setTopic] = useState<TopicFilter>('all')
-  const [deck, setDeck] = useState<DeckFilter>(props.group === undefined ? 'all' : props.group === OWN_CARDS_GROUP ? 'none' : { deck: props.group.deck })
+  const [filters, setFilters] = useState<LibraryFilters>({ ...NO_FILTERS, deck: props.group === undefined ? 'all' : props.group === OWN_CARDS_GROUP ? 'none' : { deck: props.group.deck } })
   const [sort, setSort] = useState<CardSort>('due')
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
+  const [grouping, setGrouping] = useState<CardGrouping>(DEFAULT_CARD_GROUPING)
+  const [openChoice, setOpenChoice] = useState<ReadonlyMap<string, boolean>>(new Map())
   const [deleting, setDeleting] = useState<Card | null>(null)
-  const { shown: budget, reset, more } = useShowMore(CARDS_STEP)
+  const { shown: flatBudget, reset: resetFlat, more: moreFlat } = useShowMore(CARDS_STEP)
+  const { shown: shownBy, reset: resetBy, more: moreBy } = useShowMoreBy(CARDS_STEP)
   const deferred = useDeferredValue(query)
   const typed = deferred.trim()
   const search = useRef<HTMLInputElement>(null)
@@ -112,63 +96,88 @@ export function Cards(props: CardsProps) {
   const removed = useRef<{ readonly wordId: WordId; readonly next: WordId | null; readonly previous: WordId | null } | null>(null)
 
   const options = useMemo(() => cardOptions(cards), [cards])
-  // A sort by topic or deck needs one to exist: the last one deleted leaves the default.
-  const activeSort: CardSort = (sort === 'topic' && options.topics.length === 0) || (sort === 'deck' && options.decks.length === 0) ? 'due' : sort
+  // A deck or topic filter, or a grouping by topic, needs its options to exist: the last one deleted falls back.
+  const activeFilters = useMemo<LibraryFilters>(() => ({
+    ...filters,
+    type: stats.phrases === 0 || stats.mistakes === 0 ? 'all' : filters.type,
+    deck: typeof filters.deck === 'object' && !options.decks.some((o) => o.deck === (filters.deck as { deck: string }).deck) ? 'all' : filters.deck === 'none' && options.ownCards === 0 ? 'all' : filters.deck,
+    topic:
+      typeof filters.topic === 'object' && !options.topics.some((o) => o.key === (filters.topic as { key: string }).key) ? 'all' : filters.topic === 'none' && options.untopiced === 0 ? 'all' : filters.topic,
+  }), [filters, options, stats.phrases, stats.mistakes])
+  const activeGrouping: CardGrouping = grouping === 'topic' && options.topics.length === 0 ? 'deck' : grouping
   const retention = RETENTION_TARGETS[settings.retention]
+  const flatList = keepsSearchRank({ query: typed }, sort)
+
   // Every card passes the filters and the sort; only the rows drawn are paged.
-  const { matching, groups } = useMemo(() => {
-    const found = filterCards(cards, states, { query: typed, type, stage, topic, deck })
+  const { found, groups } = useMemo(() => {
+    const matched = filterCards(cards, states, { query: typed, ...activeFilters })
+    if (flatList) return { found: matched, groups: [{ key: '', label: null, cards: matched }] as CardGroup[] }
     const served = new Set<WordId>(plan ? [...plan.reviews, ...plan.newWords] : [])
-    const ordered = keepsSearchRank({ query: typed }, activeSort) ? found : sortCards(found, activeSort, { states, served, retention })
-    const grouped: CardGroup[] =
-      activeSort === 'topic' || activeSort === 'deck' ? groupCards(ordered, activeSort, options) : [{ key: '', label: null, cards: ordered }]
-    return { matching: ordered, groups: grouped }
-  }, [cards, states, plan, retention, typed, type, stage, topic, deck, activeSort, options])
-  const grouped = activeSort === 'topic' || activeSort === 'deck'
+    const ordered = sortCards(matched, sort, { states, served, retention })
+    return { found: ordered, groups: groupCards(ordered, activeGrouping, options) }
+  }, [cards, states, plan, retention, typed, activeFilters, sort, activeGrouping, flatList, options])
   const paged = useMemo(() => {
-    const open = new Set(groups.filter((group) => !collapsed.has(group.key)).map((group) => group.key))
-    return pageRows(groups, open, budget)
-  }, [groups, collapsed, budget])
+    if (flatList) return pageRows(groups, new Set(['']), flatBudget)
+    const initial = initiallyOpen(groups, CARDS_STEP)
+    const openKeys = new Set(groups.filter((group) => openChoice.get(group.key) ?? initial.has(group.key)).map((group) => group.key))
+    const pagedGroups = pageGroups(groups, openKeys, shownBy, CARDS_STEP)
+    return { groups: pagedGroups, more: false }
+  }, [groups, flatList, flatBudget, openChoice, shownBy])
   /** The cards drawn, in the order they are drawn. */
   const flat = useMemo(() => paged.groups.flatMap((group) => group.cards), [paged])
 
-  const practise = () => props.onPractise(cardsScope(), [...cards.keys()])
-  // The subset the topic and deck filters name, counted by them alone (not type, stage or search).
-  const subset = useMemo(() => {
-    const keep = { ...(typeof topic === 'object' ? { topic: topic.key } : {}), ...(typeof deck === 'object' ? { deck: deck.deck } : {}) }
-    if (Object.keys(keep).length === 0) return null
-    const ids = [...cards].filter(([, card]) => inCardSubset(card, keep)).map(([wordId]) => wordId)
-    return { keep, ids }
-  }, [cards, topic, deck])
-  const practiseSubset = () => subset && props.onPractise(cardsScope(subset.keep), subset.ids)
-  const filtering = type !== 'all' || stage !== 'all' || topic !== 'all' || deck !== 'all' || typed !== ''
-  const clear = () => {
-    setQuery('')
-    setType('all')
-    setStage('all')
-    setTopic('all')
-    setDeck('all')
-    reset()
-    search.current?.focus()
+  const filtering = activeFilterCount(activeFilters) > 0 || typed !== ''
+  const resetPages = () => {
+    resetFlat()
+    resetBy()
+    setOpenChoice(new Map())
+  }
+  const changeFilters = (next: LibraryFilters) => {
+    setFilters(next)
+    resetPages()
   }
   const stageWord = (value: MasteryTier) => t(`tier.${value}` as MessageKey)
-  const topicLabel = topic === 'all' ? '' : topic === 'none' ? t('cards.filter.noTopic') : (options.topics.find((o) => o.key === topic.key)?.label ?? '')
-  const deckLabel = deck === 'all' ? '' : deck === 'none' ? t('cards.filter.ownCards') : deck.deck
-  // "Show more" puts focus on the first row it added: the nth tile drawn, whatever groups it sits in.
-  const firstNew = (from: number) => root.current?.querySelectorAll<HTMLElement>('[data-card]')[from]
+  const topicLabel = (filter: LibraryFilters['topic']): string =>
+    filter === 'all' ? '' : filter === 'none' ? t('cards.filter.noTopic') : (options.topics.find((o) => o.key === filter.key)?.label ?? '')
+  const deckLabel = (filter: LibraryFilters['deck']): string => (filter === 'all' ? '' : filter === 'none' ? t('cards.ownCards') : filter.deck)
+  const chipLabel = (key: keyof LibraryFilters): string => {
+    const f = activeFilters
+    switch (key) {
+      case 'type':
+        return f.type === 'all' ? '' : t(`cards.types.${f.type}` as MessageKey)
+      case 'stage':
+        return f.stage === 'all' ? '' : stageWord(f.stage)
+      case 'deck':
+        return typeof f.deck === 'object' ? t('cards.chip.deck', { name: f.deck.deck }) : deckLabel(f.deck)
+      default:
+        return typeof f.topic === 'object' ? t('cards.chip.topic', { name: topicLabel(f.topic) }) : topicLabel(f.topic)
+    }
+  }
+  const total = cards.size
 
   if (cards.size === 0) return <EmptyCards {...props} target={course.target} />
 
   const status = filtering
     ? [
-        t('cards.shown', { count: matching.length, total: cards.size }),
-        ...(type !== 'all' ? [t(`cards.types.${type}` as MessageKey)] : []),
-        ...(stage !== 'all' ? [stageWord(stage)] : []),
-        ...(topic !== 'all' ? [topicLabel] : []),
-        ...(deck !== 'all' ? [deckLabel] : []),
+        t('cards.shown', { count: found.length, total }),
+        ...(activeFilters.type !== 'all' ? [t(`cards.types.${activeFilters.type}` as MessageKey)] : []),
+        ...(activeFilters.stage !== 'all' ? [stageWord(activeFilters.stage)] : []),
+        ...(activeFilters.topic !== 'all' ? [topicLabel(activeFilters.topic)] : []),
+        ...(activeFilters.deck !== 'all' ? [deckLabel(activeFilters.deck)] : []),
         ...(typed !== '' ? [`“${typed}”`] : []),
       ].join(' · ')
     : ''
+
+  /** What "Practise" over a group covers: the group's key, narrowed by the deck or topic filter that is on. */
+  const subsetOf = (key: string): CardSubset => ({
+    ...(typeof activeFilters.topic === 'object' ? { topic: activeFilters.topic.key } : {}),
+    ...(typeof activeFilters.deck === 'object' ? { deck: activeFilters.deck.deck } : {}),
+    ...(activeGrouping === 'deck' ? { deck: key } : { topic: key }),
+  })
+  const both = activeGrouping === 'deck' ? typeof activeFilters.topic === 'object' : typeof activeFilters.deck === 'object'
+  const practiseKey: MessageKey = both ? 'cards.practiseSubset' : activeGrouping === 'deck' ? 'cards.practiseDeck' : 'cards.practiseTopic'
+
+  const tile = (card: Card) => <CardTile key={card.wordId} card={card} tier={masteryTier(states.get(card.wordId))} stageWord={stageWord} onEdit={props.onEdit} onDelete={setDeleting} />
 
   return (
     <section className="cards-page" aria-labelledby="cards-title" ref={root}>
@@ -177,193 +186,107 @@ export function Cards(props: CardsProps) {
           <ChevronLeft aria-hidden="true" size={18} />
           {t('cards.backToThemes')}
         </Link>
-        <h1 id="cards-title">{t('cards.title')}</h1>
+        <h1 id="cards-title" tabIndex={-1}>{t('cards.title')}</h1>
         <p className="cards-summary">{[t('cards.count', { count: stats.total }), ...(stats.due > 0 ? [t('cards.dueToday', { count: stats.due })] : [])].join(' · ')}</p>
-        <div className="actions">
-          <button type="button" className="button primary" onClick={practise}>
-            {t('cards.practise')}
-          </button>
-          <button type="button" className="button" onClick={() => props.onAdd('phrase')}>
-            <Plus aria-hidden="true" size={18} />
-            {t('cards.add')}
-          </button>
-          <button type="button" className="link-button" onClick={props.onImport}>
-            <FileUp aria-hidden="true" size={18} />
-            {t('cards.import')}
-          </button>
-        </div>
       </header>
-      <div role="group" aria-label={t('cards.stages.label')} className="cards-stages">
-        {STAGES.map((value) => (
-          <button key={value} type="button" aria-pressed={stage === value} onClick={() => {
-              setStage(stage === value ? 'all' : value)
-              reset()
-            }}>
-            <span className="cards-stage-count">{stats.stages[value]}</span>
-            <StageRing tier={value} />
-            <span>{stageWord(value)}</span>
-          </button>
-        ))}
-      </div>
-      <div className="cards-tools">
-        <form role="search" className="search-field" onSubmit={(e) => e.preventDefault()}>
-          <label className="visually-hidden" htmlFor="cards-search">
-            {t('cards.search.label')}
-          </label>
-          <input ref={search} id="cards-search" type="search" value={query} placeholder={t('cards.search.placeholder')} autoComplete="off" onChange={(e) => {
-              setQuery(e.target.value)
-              reset()
-            }} />
-        </form>
-        <div role="group" aria-label={t('cards.types.label')} className="cards-chips">
-          {TYPES.map((value) => (
-            <button key={value} type="button" aria-pressed={type === value} onClick={() => {
-                setType(value)
-                reset()
-              }}>
-              {value === 'phrase' && <Quote aria-hidden="true" size={16} />}
-              {value === 'error' && <TriangleAlert aria-hidden="true" size={16} />}
-              {t(`cards.types.${value}` as MessageKey)} {value === 'all' ? stats.total : value === 'phrase' ? stats.phrases : stats.mistakes}
-            </button>
-          ))}
-        </div>
-        <div className="cards-controls field">
-          {options.topics.length > 0 && (
-            <div>
-              <label htmlFor="cards-topic">{t('cards.filter.topic')}</label>
-              <select
-                id="cards-topic"
-                value={topic === 'all' ? 'all' : topic === 'none' ? 'none' : `t:${topic.key}`}
-                onChange={(e) => {
-                  const value = e.target.value
-                  setTopic(value === 'all' ? 'all' : value === 'none' ? 'none' : { key: value.slice(2) })
-                  reset()
-                }}
-              >
-                <option value="all">{t('cards.filter.allTopics')}</option>
-                {options.topics.map((option) => (
-                  <option key={option.key} value={`t:${option.key}`}>
-                    {t('cards.filter.option', { label: option.label, count: option.count })}
-                  </option>
-                ))}
-                {options.untopiced > 0 && <option value="none">{t('cards.filter.noTopic')}</option>}
-              </select>
-            </div>
-          )}
-          {options.decks.length > 0 && (
-            <div>
-              <label htmlFor="cards-deck">{t('cards.filter.deck')}</label>
-              <select
-                id="cards-deck"
-                value={deck === 'all' ? 'all' : deck === 'none' ? 'none' : `d:${deck.deck}`}
-                onChange={(e) => {
-                  const value = e.target.value
-                  setDeck(value === 'all' ? 'all' : value === 'none' ? 'none' : { deck: value.slice(2) })
-                  reset()
-                }}
-              >
-                <option value="all">{t('cards.filter.allDecks')}</option>
-                {options.decks.map((option) => (
-                  <option key={option.deck} value={`d:${option.deck}`}>
-                    {t('cards.filter.option', { label: option.deck, count: option.count })}
-                  </option>
-                ))}
-                {options.ownCards > 0 && <option value="none">{t('cards.filter.ownCards')}</option>}
-              </select>
-            </div>
-          )}
-          <div>
-            <label htmlFor="cards-sort">{t('cards.sort.label')}</label>
-            <select
-              id="cards-sort"
-              value={activeSort}
-              onChange={(e) => {
-                setSort(e.target.value as CardSort)
-                setCollapsed(new Set())
-                reset()
-              }}
-            >
-              {(['due', 'newest', 'az', 'stage'] as const).map((value) => (
-                <option key={value} value={value}>
-                  {t(`cards.sort.${value}` as MessageKey)}
-                </option>
-              ))}
-              {options.topics.length > 0 && <option value="topic">{t('cards.sort.topic')}</option>}
-              {options.decks.length > 0 && <option value="deck">{t('cards.sort.deck')}</option>}
-            </select>
-          </div>
-        </div>
-      </div>
+      <CardSearchRow
+        query={query}
+        onQuery={(value) => {
+          setQuery(value)
+          resetFlat()
+        }}
+        filters={activeFilters}
+        onFilters={changeFilters}
+        sort={sort}
+        onSort={(value) => {
+          setSort(value)
+          resetPages()
+        }}
+        grouping={activeGrouping}
+        onGrouping={(value) => {
+          setGrouping(value)
+          resetPages()
+        }}
+        options={options}
+        counts={{ total: stats.total, phrases: stats.phrases, mistakes: stats.mistakes, stages: stats.stages }}
+        searchRef={search}
+      >
+        <AddCardMenu onAdd={props.onAdd} onImport={props.onImport} />
+      </CardSearchRow>
+      <ActiveFilters
+        filters={activeFilters}
+        labels={chipLabel}
+        onRemove={(key) => changeFilters({ ...activeFilters, [key]: 'all' })}
+        onClear={() => {
+          setQuery('')
+          setFilters(NO_FILTERS)
+          resetPages()
+        }}
+      />
       <p className="search-status" role="status">
         {status}
-        {subset && (
-          <>
-            {status !== '' && ' '}
-            <button type="button" className="button" onClick={practiseSubset}>
-              {t(topic !== 'all' && topic !== 'none' && deck !== 'all' && deck !== 'none' ? 'cards.practiseSubset' : topic !== 'all' && topic !== 'none' ? 'cards.practiseTopic' : 'cards.practiseDeck', { count: subset.ids.length })}
-            </button>
-          </>
-        )}
-        {status !== '' && matching.length === 0 && ` ${t('cards.noMatch')}`}
-        {filtering && (
-          <>
-            {' '}
-            <button type="button" className="link-button" onClick={clear}>
-              {t('cards.clearFilters')}
-            </button>
-          </>
-        )}
+        {status !== '' && found.length === 0 && ` ${t('cards.noMatch')}`}
       </p>
-      {matching.length > 0 &&
-        (grouped ? (
+      {found.length > 0 &&
+        (flatList ? (
+          <ul className="cards-list">{flat.map(tile)}</ul>
+        ) : (
           paged.groups.map((group, index) => {
             const id = `cards-group-${index}`
-            const label = group.label ?? (activeSort === 'topic' ? t('cards.filter.noTopic') : t('cards.filter.ownCards'))
+            const headingId = `cards-group-h-${index}`
+            const label = group.label ?? (activeGrouping === 'topic' ? t('cards.filter.noTopic') : t('cards.ownCards'))
+            const keep = group.key === NO_GROUP_KEY ? null : subsetOf(group.key)
+            const ids = keep ? [...cards].filter(([, card]) => inCardSubset(card, keep)).map(([wordId]) => wordId) : []
             return (
-              <section key={group.key} className="cards-group">
-                <h2>
+              <section key={group.key} className={`panel level-card cards-group${group.open ? ' is-open' : ''}`} aria-labelledby={headingId}>
+                <h2 id={headingId} className="level-heading">
                   <button
                     type="button"
-                    className="cards-group-toggle"
+                    className="level-toggle"
                     aria-expanded={group.open}
                     aria-controls={id}
-                    onClick={() => {
-                      const next = new Set(collapsed)
-                      if (group.open) next.add(group.key)
-                      else next.delete(group.key)
-                      setCollapsed(next)
-                    }}
+                    onClick={() => setOpenChoice((prev) => new Map(prev).set(group.key, !group.open))}
                   >
-                    <span>{label}</span>
-                    <span className="note">{t('cards.group.count', { count: group.count })}</span>
-                    <ChevronDown aria-hidden="true" size={18} className="level-chevron" />
+                    <span className="cards-group-name">{label}</span>
+                    <span className="level-summary">
+                      <span className="note">{t('cards.group.count', { count: group.count })}</span>
+                    </span>
+                    <ChevronDown aria-hidden="true" size={20} className="level-chevron" />
                   </button>
                 </h2>
                 {group.open && (
-                  <ul className="cards-list" id={id}>
-                    {group.cards.map((card) => (
-                      <CardTile key={card.wordId} card={card} tier={masteryTier(states.get(card.wordId))} stageWord={stageWord} onEdit={props.onEdit} onDelete={setDeleting} />
-                    ))}
-                  </ul>
+                  <div className="level-units" id={id}>
+                    {keep && (
+                      <div className="cards-group-actions">
+                        <button type="button" className="button" onClick={() => props.onPractise(cardsScope(keep), ids)}>
+                          {t(practiseKey, { count: ids.length })}
+                        </button>
+                      </div>
+                    )}
+                    <ul className="cards-list">{group.cards.map(tile)}</ul>
+                    {group.more && (
+                      <button
+                        type="button"
+                        className="button search-more"
+                        onClick={(event) => {
+                          const list = event.currentTarget.parentElement!.querySelector('ul.cards-list')!
+                          moreBy(group.key, (from) => list.querySelectorAll<HTMLElement>('[data-card]')[from])
+                        }}
+                      >
+                        {t('search.more')}
+                      </button>
+                    )}
+                  </div>
                 )}
               </section>
             )
           })
-        ) : (
-          <ul className="cards-list">
-            {flat.map((card) => (
-              <CardTile key={card.wordId} card={card} tier={masteryTier(states.get(card.wordId))} stageWord={stageWord} onEdit={props.onEdit} onDelete={setDeleting} />
-            ))}
-          </ul>
         ))}
-      {paged.more && (
-        <button type="button" className="button search-more" onClick={() => more(firstNew)}>
+      {flatList && paged.more && (
+        <button type="button" className="button search-more" onClick={() => moreFlat((from) => root.current?.querySelectorAll<HTMLElement>('[data-card]')[from])}>
           {t('search.more')}
         </button>
       )}
-      <button type="button" className="button primary cards-practise-sticky" onClick={practise}>
-        {t('cards.practiseCount', { count: cards.size })}
-      </button>
       {deleting && (
         <ConfirmDialog
           title={headOf(deleting)}
@@ -381,15 +304,14 @@ export function Cards(props: CardsProps) {
             removed.current = null
             if (!gone) return
             // The dialog has closed, so the page is no longer inert and focus can move.
-            const open = (id: WordId | null) => (id === null ? null : root.current?.querySelector<HTMLElement>(`[data-card="${id}"]`))
-            ;(open(gone.next) ?? open(gone.previous) ?? search.current ?? document.getElementById('cards-title'))?.focus()
+            const find = (id: WordId | null) => (id === null ? null : root.current?.querySelector<HTMLElement>(`[data-card="${id}"]`))
+            ;(find(gone.next) ?? find(gone.previous) ?? search.current ?? document.getElementById('cards-title'))?.focus()
           }}
         />
       )}
     </section>
   )
 }
-
 /** A card's tile: opens the card to edit, with the ⋯ menu beside it. Text only, never markup. */
 function CardTile(props: { readonly card: Card; readonly tier: MasteryTier; stageWord(tier: MasteryTier): string; onEdit(wordId: WordId): void; onDelete(card: Card): void }) {
   const { t } = useT()

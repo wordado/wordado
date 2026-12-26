@@ -23,3 +23,29 @@ export function useShowMore(step: number): { shown: number; reset(): void; more(
   }, [shown])
   return { shown, reset, more }
 }
+
+// The same, for a page of several lists: each group key has its own count (absent means `step`).
+export function useShowMoreBy(step: number): {
+  shown: ReadonlyMap<string, number>
+  reset(): void
+  more(key: string, focusFirstNew: Locator): void
+} {
+  const [shown, setShown] = useState<ReadonlyMap<string, number>>(() => new Map())
+  const pending = useRef<{ from: number; locate: Locator } | null>(null)
+  const reset = useCallback(() => setShown(new Map()), [])
+  const more = useCallback(
+    (key: string, focusFirstNew: Locator) => {
+      const from = shown.get(key) ?? step
+      pending.current = { from, locate: focusFirstNew }
+      setShown(new Map(shown).set(key, from + step))
+    },
+    [shown, step],
+  )
+  useEffect(() => {
+    if (pending.current === null) return
+    const { from, locate } = pending.current
+    pending.current = null
+    locate(from)?.focus()
+  }, [shown])
+  return { shown, reset, more }
+}
