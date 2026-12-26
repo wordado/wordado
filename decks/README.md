@@ -85,7 +85,7 @@ Five cards from each file, chosen to span topics. A teacher or a native speaker 
 - find out — разбирам — I found out the answer yesterday.
 - run out of — свършва ми — We have run out of milk.
 - look forward to — очаквам с нетърпение — I look forward to the holiday.
-- calm down — успокоявам се — Calm down and tell me what happened.
+- calm down — успокоявам (се) — Calm down and tell me what happened.
 - move in — нанасям се — We moved in last Saturday.
 
 ### phrasal-verbs-b2.json
@@ -93,5 +93,5 @@ Five cards from each file, chosen to span topics. A teacher or a native speaker 
 - come up with — измислям — She came up with a clever plan.
 - rule out — изключвам — Doctors ruled out a serious illness.
 - drop out — отпадам — He dropped out of university.
-- pay off — оказвам се успешен — All her hard work paid off.
+- pay off — отплаща се — All her hard work paid off.
 - live up to — оправдавам — The film did not live up to my hopes.

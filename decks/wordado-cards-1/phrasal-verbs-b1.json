@@ -100,7 +100,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "get over",
-      "meaning": "преодолявам",
+      "meaning": "преодолявам, възстановявам се от",
       "example": "It took a week to get over the flu.",
       "collocations": [
         "get over an illness",
@@ -115,7 +115,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "set up",
-      "meaning": "основавам",
+      "meaning": "основавам, организирам",
       "example": "They set up a small company.",
       "collocations": [
         "set up a business",
@@ -190,7 +190,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "turn up",
-      "meaning": "появявам се неочаквано",
+      "meaning": "появявам се (неочаквано)",
       "example": "He turned up at our door without warning.",
       "collocations": [
         "turn up unexpectedly",
@@ -325,7 +325,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "figure out",
-      "meaning": "проумявам",
+      "meaning": "разбирам, измислям",
       "example": "I cannot figure out how to open this.",
       "collocations": [
         "figure out the answer",
@@ -370,7 +370,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "get away",
-      "meaning": "избягвам",
+      "meaning": "измъквам се (за почивка)",
       "example": "We need to get away for the weekend.",
       "collocations": [
         "get away from the city",
@@ -430,7 +430,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "show up",
-      "meaning": "появявам се",
+      "meaning": "появявам се, идвам (разг.)",
       "example": "Only five people showed up.",
       "collocations": [
         "show up on time",
@@ -535,14 +535,14 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "cheer up",
-      "meaning": "ободрявам се",
+      "meaning": "ободрявам (се)",
       "example": "Cheer up, things will get better.",
       "collocations": [
         "cheer up quickly",
         "cheer up a little"
       ],
       "topic": "feelings",
-      "note": "to become happier"
+      "note": "to become happier or make someone happier"
     },
     {
       "id": "611111e0-be00-48e4-9855-034f717d1ed7",
@@ -550,14 +550,14 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "calm down",
-      "meaning": "успокоявам се",
+      "meaning": "успокоявам (се)",
       "example": "Calm down and tell me what happened.",
       "collocations": [
         "calm down quickly",
         "try to calm down"
       ],
       "topic": "feelings",
-      "note": "to become less angry or upset"
+      "note": "to become, or make someone, less angry or upset"
     },
     {
       "id": "5b7fb218-2d71-416f-b33b-00e6521506e7",
@@ -580,7 +580,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "fall out",
-      "meaning": "карам се",
+      "meaning": "скарвам се",
       "example": "The two sisters fell out about money.",
       "collocations": [
         "fall out with a friend",
@@ -595,7 +595,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "make up with",
-      "meaning": "сдобрявам се",
+      "meaning": "сдобрявам се с",
       "example": "He made up with his brother after the fight.",
       "collocations": [
         "make up with a friend",
@@ -655,7 +655,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "settle in",
-      "meaning": "настанявам се",
+      "meaning": "свиквам (на ново място), адаптирам се",
       "example": "It took a month to settle in.",
       "collocations": [
         "settle in quickly",
@@ -731,7 +731,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "check up on",
-      "meaning": "проверявам",
+      "meaning": "наглеждам, проверявам как е",
       "example": "She checks up on her grandmother every day.",
       "collocations": [
         "check up on a friend",
@@ -746,7 +746,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "back up",
-      "meaning": "подкрепям",
+      "meaning": "подкрепям, потвърждавам",
       "example": "My friends backed me up at the meeting.",
       "collocations": [
         "back up a friend",
@@ -776,7 +776,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "come up",
-      "meaning": "изниква",
+      "meaning": "изниква, повдига се (тема)",
       "example": "Something urgent has come up at work.",
       "collocations": [
         "come up in conversation",
@@ -821,7 +821,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b1",
       "text": "hang out",
-      "meaning": "излизам с приятели",
+      "meaning": "прекарвам време (с приятели), мотая се",
       "example": "We hang out at the park after school.",
       "collocations": [
         "hang out with friends",

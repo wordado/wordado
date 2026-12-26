@@ -325,7 +325,7 @@
       "type": "phrase",
       "source": "deck:collocations-b1",
       "text": "tell a lie",
-      "meaning": "лъжа",
+      "meaning": "казвам лъжа",
       "example": "I don't like to tell a lie.",
       "collocations": [
         "tell a lie to a friend",
@@ -460,7 +460,7 @@
       "type": "phrase",
       "source": "deck:collocations-b1",
       "text": "lose your temper",
-      "meaning": "изпускам нервите си",
+      "meaning": "изпускам си нервите",
       "example": "He lost his temper in the traffic.",
       "collocations": [
         "lose your temper easily",
@@ -565,7 +565,7 @@
       "type": "phrase",
       "source": "deck:collocations-b1",
       "text": "have a point",
-      "meaning": "прав съм",
+      "meaning": "имам право",
       "example": "You have a point about the price.",
       "collocations": [
         "have a good point",
@@ -685,7 +685,7 @@
       "type": "phrase",
       "source": "deck:collocations-b1",
       "text": "make a profit",
-      "meaning": "правя печалба",
+      "meaning": "реализирам печалба",
       "example": "The shop made a profit this year.",
       "collocations": [
         "make a small profit",
@@ -700,7 +700,7 @@
       "type": "phrase",
       "source": "deck:collocations-b1",
       "text": "feel under pressure",
-      "meaning": "чувствам напрежение",
+      "meaning": "чувствам се под напрежение",
       "example": "I feel under pressure at work.",
       "collocations": [
         "feel under pressure to win",

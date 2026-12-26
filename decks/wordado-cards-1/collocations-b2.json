@@ -239,7 +239,7 @@
       "type": "phrase",
       "source": "deck:collocations-b2",
       "text": "come to terms with",
-      "meaning": "приемам",
+      "meaning": "примирявам се с",
       "example": "She is coming to terms with the loss.",
       "collocations": [
         "come to terms with a change",
@@ -270,7 +270,7 @@
       "type": "phrase",
       "source": "deck:collocations-b2",
       "text": "hold a grudge",
-      "meaning": "таям злоба",
+      "meaning": "тая злоба",
       "example": "He still holds a grudge against his old boss.",
       "collocations": [
         "hold a grudge for years",
@@ -406,7 +406,7 @@
       "type": "phrase",
       "source": "deck:collocations-b2",
       "text": "widely believed",
-      "meaning": "широко разпространено мнение",
+      "meaning": "широко смятан (за)",
       "example": "It is widely believed that sleep helps memory.",
       "collocations": [
         "widely believed to be true",
@@ -496,7 +496,7 @@
       "type": "phrase",
       "source": "deck:collocations-b2",
       "text": "a wide range of",
-      "meaning": "широк избор от",
+      "meaning": "широк спектър от",
       "example": "The shop sells a wide range of goods.",
       "collocations": [
         "a wide range of choices",
@@ -648,7 +648,7 @@
       "type": "phrase",
       "source": "deck:collocations-b2",
       "text": "come to a halt",
-      "meaning": "спирам",
+      "meaning": "спирам напълно",
       "example": "The traffic came to a halt on the bridge.",
       "collocations": [
         "come to a sudden halt",
@@ -708,7 +708,7 @@
       "type": "phrase",
       "source": "deck:collocations-b2",
       "text": "hold a belief",
-      "meaning": "имам убеждение",
+      "meaning": "имам убеждението (че)",
       "example": "Many people hold the belief that money brings joy.",
       "collocations": [
         "hold a strong belief",
@@ -739,7 +739,7 @@
       "type": "phrase",
       "source": "deck:collocations-b2",
       "text": "run a risk",
-      "meaning": "рискувам",
+      "meaning": "излагам се на риск",
       "example": "You run a risk if you drive tired.",
       "collocations": [
         "run a serious risk",
@@ -754,7 +754,7 @@
       "type": "phrase",
       "source": "deck:collocations-b2",
       "text": "reach a verdict",
-      "meaning": "постановявам присъда",
+      "meaning": "стигам до присъда / решение (вердикт)",
       "example": "The jury reached a verdict after two days.",
       "collocations": [
         "reach a unanimous verdict",
@@ -877,7 +877,7 @@
       "type": "phrase",
       "source": "deck:collocations-b2",
       "text": "severe weather",
-      "meaning": "сурово време",
+      "meaning": "екстремно време / тежки метеорологични условия",
       "example": "Severe weather closed the airport.",
       "collocations": [
         "severe weather warnings",
@@ -892,7 +892,7 @@
       "type": "phrase",
       "source": "deck:collocations-b2",
       "text": "a mixed reaction",
-      "meaning": "смесена реакция",
+      "meaning": "смесени реакции",
       "example": "The plan met with a mixed reaction.",
       "collocations": [
         "receive a mixed reaction",

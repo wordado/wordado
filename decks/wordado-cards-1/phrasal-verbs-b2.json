@@ -118,7 +118,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
       "text": "bring forward",
-      "meaning": "премествам по-рано",
+      "meaning": "премествам за по-рано",
       "example": "We brought the meeting forward to Monday.",
       "collocations": [
         "bring forward a meeting",
@@ -149,7 +149,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
       "text": "carry over",
-      "meaning": "пренасям",
+      "meaning": "пренася се",
       "example": "Unused days carry over to next year.",
       "collocations": [
         "carry over unused leave",
@@ -164,7 +164,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
       "text": "catch on",
-      "meaning": "добивам популярност",
+      "meaning": "добива популярност",
       "example": "The new game caught on quickly.",
       "collocations": [
         "catch on quickly",
@@ -179,7 +179,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
       "text": "clamp down on",
-      "meaning": "ограничавам строго",
+      "meaning": "предприемам строги мерки срещу",
       "example": "The government will clamp down on tax fraud.",
       "collocations": [
         "clamp down on crime",
@@ -391,7 +391,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
       "text": "look down on",
-      "meaning": "гледам отвисоко",
+      "meaning": "гледам отвисоко на",
       "example": "He looks down on people who have less money.",
       "collocations": [
         "look down on others",
@@ -497,7 +497,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
       "text": "open up",
-      "meaning": "откровено споделям",
+      "meaning": "разкривам се",
       "example": "He found it hard to open up to anyone.",
       "collocations": [
         "open up to a friend",
@@ -512,7 +512,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
       "text": "pay off",
-      "meaning": "оказвам се успешен",
+      "meaning": "отплаща се",
       "example": "All her hard work paid off.",
       "collocations": [
         "pay off in the end",
@@ -604,7 +604,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
       "text": "show off",
-      "meaning": "перча се",
+      "meaning": "перча се с",
       "example": "He always shows off in front of his friends.",
       "collocations": [
         "show off in front of friends",
@@ -695,7 +695,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
       "text": "wear off",
-      "meaning": "отшумява",
+      "meaning": "отслабва, преминава",
       "example": "The effect of the medicine wore off.",
       "collocations": [
         "wear off slowly",
@@ -906,7 +906,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-b2",
       "text": "account for",
-      "meaning": "обяснявам",
+      "meaning": "обяснява, е причина за",
       "example": "Bad weather accounts for the delay.",
       "collocations": [
         "account for a delay",

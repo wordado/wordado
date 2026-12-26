@@ -115,7 +115,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "come back",
-      "meaning": "връщам се (тук)",
+      "meaning": "връщам се (насам)",
       "example": "She comes back from work at six.",
       "collocations": [
         "come back home",
@@ -280,7 +280,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "give back",
-      "meaning": "връщам (давам обратно)",
+      "meaning": "връщам (обратно)",
       "example": "Please give back my pen.",
       "collocations": [
         "give back the book",
@@ -370,7 +370,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "get out of",
-      "meaning": "слизам",
+      "meaning": "излизам / слизам от",
       "example": "She got out of the car.",
       "collocations": [
         "get out of the car",
@@ -475,7 +475,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "slow down",
-      "meaning": "забавям",
+      "meaning": "намалявам скоростта / забавям ход",
       "example": "Please slow down, the road is wet.",
       "collocations": [
         "slow down the car",
@@ -565,7 +565,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "stay up",
-      "meaning": "не си лягам до късно",
+      "meaning": "стоя буден / не си лягам",
       "example": "We stayed up late to watch the match.",
       "collocations": [
         "stay up late",
@@ -626,7 +626,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "go back",
-      "meaning": "връщам се (там)",
+      "meaning": "връщам се (обратно)",
       "example": "We go back to school in September.",
       "collocations": [
         "go back home",
@@ -671,7 +671,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "come from",
-      "meaning": "произхождам",
+      "meaning": "съм от / идвам от",
       "example": "I come from a small town.",
       "collocations": [
         "come from a big family",
@@ -686,7 +686,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "grow up",
-      "meaning": "пораствам",
+      "meaning": "израствам / пораствам",
       "example": "She grew up in the countryside.",
       "collocations": [
         "grow up in a village",
@@ -701,7 +701,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "look up",
-      "meaning": "търся в речник",
+      "meaning": "търся (в речник / онлайн)",
       "example": "I look up new words in a dictionary.",
       "collocations": [
         "look up a word",
@@ -716,7 +716,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "ask for",
-      "meaning": "искам",
+      "meaning": "поисквам / моля за",
       "example": "He asked for a glass of water.",
       "collocations": [
         "ask for help",
@@ -731,14 +731,14 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "call back",
-      "meaning": "обаждам се пак",
+      "meaning": "обаждам се обратно / връщам обаждане",
       "example": "I will call you back in ten minutes.",
       "collocations": [
         "call back later",
         "call me back"
       ],
       "topic": "communication",
-      "note": "to telephone someone again"
+      "note": "to telephone someone again or return their call"
     },
     {
       "id": "26f2d058-5e8c-41a4-8ea3-92964350cd74",
@@ -821,7 +821,7 @@
       "type": "phrase",
       "source": "deck:phrasal-verbs-a2",
       "text": "bring back",
-      "meaning": "връщам (донасям обратно)",
+      "meaning": "донасям обратно / връщам",
       "example": "Please bring back my umbrella.",
       "collocations": [
         "bring back the book",

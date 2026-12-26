@@ -145,7 +145,7 @@
       "type": "phrase",
       "source": "deck:collocations-a2",
       "text": "go for a walk",
-      "meaning": "разхождам се",
+      "meaning": "излизам на разходка",
       "example": "Let's go for a walk after dinner.",
       "collocations": [
         "go for a long walk",
@@ -355,7 +355,7 @@
       "type": "phrase",
       "source": "deck:collocations-a2",
       "text": "have a party",
-      "meaning": "устройвам парти",
+      "meaning": "правя парти",
       "example": "We are having a party on Friday.",
       "collocations": [
         "have a birthday party",
@@ -445,7 +445,7 @@
       "type": "phrase",
       "source": "deck:collocations-a2",
       "text": "take a break",
-      "meaning": "почивам си малко",
+      "meaning": "правя почивка",
       "example": "Let's take a break for ten minutes.",
       "collocations": [
         "take a short break",
@@ -670,7 +670,7 @@
       "type": "phrase",
       "source": "deck:collocations-a2",
       "text": "do exercise",
-      "meaning": "спортувам",
+      "meaning": "правя упражнения",
       "example": "I do exercise three times a week.",
       "collocations": [
         "do some exercise",
