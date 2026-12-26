@@ -5,6 +5,10 @@ import { useMemo, useSyncExternalStore, type MouseEvent, type ReactNode } from '
 export const SETTINGS_SECTIONS = ['study', 'words', 'audio', 'reminders', 'languages', 'account', 'app', 'about'] as const
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
 
+/** The group the library opens at: the cards with no deck (`?group=own`), or one deck (`?deck=<deck>`). */
+export const OWN_CARDS_GROUP = 'own'
+export type CardsGroup = typeof OWN_CARDS_GROUP | { readonly deck: string }
+
 export type Route =
   | { readonly name: 'home' }
   | { readonly name: 'study'; readonly mode: Mode | null }
@@ -30,7 +34,7 @@ export type Route =
   /** Feedback about the app (spec §8.12). `from` is the path of the screen it was opened from, without its query. */
   | { readonly name: 'feedback'; readonly from?: string | undefined }
   /** My cards: the learner's own cards (`/cards`), adding one (`/cards/new`, a mistake with `?type=error`), importing a file, and editing one. */
-  | { readonly name: 'cards' }
+  | { readonly name: 'cards'; readonly group?: CardsGroup | undefined }
   | { readonly name: 'card-new'; readonly type?: 'error' | undefined }
   | { readonly name: 'card-import' }
   | { readonly name: 'card-edit'; readonly wordId: WordId }
@@ -121,8 +125,12 @@ export function parseRoute(pathname: string, search: string): Route {
       return { name: 'course' }
     case '/feedback':
       return { name: 'feedback', ...fromParam(search) }
-    case '/cards':
-      return { name: 'cards' }
+    case '/cards': {
+      const sp = new URLSearchParams(search)
+      const deck = sp.get('deck')
+      if (sp.get('group') === OWN_CARDS_GROUP) return { name: 'cards', group: OWN_CARDS_GROUP }
+      return isCardDeck(deck) ? { name: 'cards', group: { deck } } : { name: 'cards' }
+    }
     case '/cards/new': {
       return new URLSearchParams(search).get('type') === 'error' ? { name: 'card-new', type: 'error' } : { name: 'card-new' }
     }
@@ -189,6 +197,9 @@ export function routeHref(route: Route): string {
       return route.section ? `/settings/${route.section}` : '/settings'
     case 'feedback':
       return route.from ? `/feedback?${new URLSearchParams({ from: route.from }).toString()}` : '/feedback'
+    case 'cards':
+      if (route.group === undefined) return '/cards'
+      return route.group === OWN_CARDS_GROUP ? `/cards?group=${OWN_CARDS_GROUP}` : `/cards?${new URLSearchParams({ deck: route.group.deck }).toString()}`
     case 'card-new':
       return route.type ? `/cards/new?type=${route.type}` : '/cards/new'
     case 'card-import':

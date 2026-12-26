@@ -47,6 +47,46 @@ describe('cardStats', () => {
     expect(cardStats(snap(cards, null), TODAY).due).toBe(0)
   })
 
+  it('counts started, total and due per deck, sorted by deck name', () => {
+    const [a, ca] = phrase(1)
+    const [b, cb] = phrase(2)
+    const [c, cc] = phrase(3)
+    const [d, cd] = phrase(4)
+    const inDeck = (card: Card, deck: string): Card => ({ ...card, deck }) as unknown as Card
+    const cards: [WordId, Card][] = [[a, inDeck(ca, 'b-deck')], [b, inDeck(cb, 'b-deck')], [c, inDeck(cc, 'A-deck')], [d, cd]]
+    const stats = cardStats(snap(cards, plan({ reviews: [a], newWords: [c] }), [[a, state(a)], [b, state(b)]]), TODAY)
+    expect(stats.decks).toEqual([
+      { deck: 'A-deck', total: 1, started: 0, due: 1 },
+      { deck: 'b-deck', total: 2, started: 2, due: 1 },
+    ])
+  })
+
+  it('counts own cards (no deck) apart from decks', () => {
+    const [a, ca] = phrase(1)
+    const [b, cb] = phrase(2)
+    const [c, cc] = phrase(3)
+    const cards: [WordId, Card][] = [[a, ca], [b, cb], [c, { ...cc, deck: 'x' } as unknown as Card]]
+    const stats = cardStats(snap(cards, plan({ reviews: [b] }), [[a, state(a)], [c, state(c)]]), TODAY)
+    expect(stats.own).toEqual({ total: 2, started: 1, due: 1 })
+    expect(stats.started).toBe(2)
+  })
+
+  it('counts started mistakes', () => {
+    const [a, ca] = phrase(1)
+    const [e1, c1] = mistake(1)
+    const [e2, c2] = mistake(2)
+    const stats = cardStats(snap([[a, ca], [e1, c1], [e2, c2]], plan(), [[a, state(a)], [e1, state(e1)]]), TODAY)
+    expect(stats.mistakesStarted).toBe(1)
+    expect(stats.started).toBe(2)
+  })
+
+  it('a learner with no cards has no decks and zero own cards', () => {
+    const stats = cardStats(snap([], plan()), TODAY)
+    expect(stats.decks).toEqual([])
+    expect(stats.own).toEqual({ total: 0, started: 0, due: 0 })
+    expect(stats.started).toBe(0)
+  })
+
   it('says none came up when new cards wait and the plan serves none', () => {
     const [a, ca] = phrase(1)
     expect(cardStats(snap([[a, ca]], plan()), TODAY).notServed).toBe('shared')

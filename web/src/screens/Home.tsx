@@ -7,7 +7,7 @@ import { languageInSentence, useT } from '../i18n/i18n'
 import { MODE_LABEL } from '../labels'
 import { Link } from '../router'
 import { useOnline } from '../useOnline'
-import { CardEntries } from './CardEntries'
+import { CardTile, useCardEntries } from './CardEntries'
 import { useCardStats } from './cardStats'
 import { todayCounts } from './today'
 
@@ -20,6 +20,7 @@ export function Home() {
   const { audio } = useApp()
   const { plan, progress, xp, settings, path, course } = useClientSnapshot()
   const cardStats = useCardStats()
+  const cardEntries = useCardEntries()
   useOnline() // re-renders on every `online`/`offline` event, so `canListen` below is re-evaluated
   if (!plan || !progress) return null
   const { reviews, fresh, nothing } = todayCounts(plan)
@@ -64,11 +65,11 @@ export function Home() {
           )}
         </div>
 
-        {!nothing && (
+        {(!nothing || cardEntries.length > 0) && (
           <nav className="one-way" aria-labelledby="one-way">
             <h2 id="one-way">{t('home.oneWay')}</h2>
             <ul>
-              {modes.map((mode) => {
+              {(nothing ? [] : modes).map((mode) => {
                 const Icon = MODE_ICON[mode]
                 return (
                   <li key={mode}>
@@ -79,6 +80,11 @@ export function Home() {
                   </li>
                 )
               })}
+              {cardEntries.map((entry) => (
+                <li key={entry.key}>
+                  <CardTile entry={entry} />
+                </li>
+              ))}
             </ul>
           </nav>
         )}
@@ -89,7 +95,6 @@ export function Home() {
             <Link to={{ name: 'practice-words', mode: null, cards: true }}>{t('cards.notServed.link')}</Link>
           </p>
         )}
-        <CardEntries variant="tiles" />
       </div>
 
       <section className="panel motivation" aria-labelledby="motivation">

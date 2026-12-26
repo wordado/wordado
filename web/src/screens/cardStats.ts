@@ -2,12 +2,33 @@ import { useClientSnapshot, type ClientSnapshot } from '@wordado/client-data'
 import { localDay, masteryTier, type MasteryTier, type WordId } from '@wordado/core'
 import { useMemo } from 'react'
 import { useApp } from '../app/context'
+import { cardCollator } from './cardList'
+
+/** Counts for one group of cards: the learner's own cards, or one deck. */
+export interface CardGroupProgress {
+  readonly total: number
+  /** Cards with a review state. */
+  readonly started: number
+  /** Cards that today's session serves now. */
+  readonly due: number
+}
+
+export interface DeckProgress extends CardGroupProgress {
+  readonly deck: string
+}
 
 /** Every number the screens show about the learner's own cards. */
 export interface CardStats {
   readonly total: number
   readonly phrases: number
   readonly mistakes: number
+  /** All cards with a review state. */
+  readonly started: number
+  readonly mistakesStarted: number
+  /** Cards with no deck. */
+  readonly own: CardGroupProgress
+  /** One entry per deck, sorted by deck name. */
+  readonly decks: readonly DeckProgress[]
   /** Cards that today's session serves now. */
   readonly due: number
   /** The same, for mistake cards only. */
@@ -25,6 +46,10 @@ export function cardStats(snapshot: Pick<ClientSnapshot, 'cards' | 'states' | 'f
   let mistakes = 0
   let due = 0
   let mistakesDue = 0
+  let started = 0
+  let mistakesStarted = 0
+  const own = { total: 0, started: 0, due: 0 }
+  const byDeck = new Map<string, { total: number; started: number; due: number }>()
   let waiting = false
   let introducedToday = false
   for (const [wordId, card] of cards) {
@@ -32,17 +57,45 @@ export function cardStats(snapshot: Pick<ClientSnapshot, 'cards' | 'states' | 'f
     if (isMistake) mistakes += 1
     else phrases += 1
     const state = states.get(wordId)
+    const isStarted = states.has(wordId)
+    const isDue = served.has(wordId)
     stages[masteryTier(state)] += 1
-    if (served.has(wordId)) {
+    if (isStarted) {
+      started += 1
+      if (isMistake) mistakesStarted += 1
+    }
+    if (isDue) {
       due += 1
       if (isMistake) mistakesDue += 1
     }
+    let group = own
+    if (card.deck !== undefined) {
+      let entry = byDeck.get(card.deck)
+      if (!entry) byDeck.set(card.deck, (entry = { total: 0, started: 0, due: 0 }))
+      group = entry
+    }
+    group.total += 1
+    if (isStarted) group.started += 1
+    if (isDue) group.due += 1
     if (!state && !flags.has(wordId)) waiting = true
     if (state?.introducedDay === today) introducedToday = true
   }
   const total = cards.size
   const silent = plan === null || total === 0 || !waiting || due > 0 || introducedToday
-  return { total, phrases, mistakes, due, mistakesDue, stages, notServed: silent ? null : plan.newWordsPaused ? 'paused' : 'shared' }
+  const decks = [...byDeck].map(([deck, g]) => ({ deck, ...g })).sort((a, b) => cardCollator.compare(a.deck, b.deck))
+  return {
+    total,
+    phrases,
+    mistakes,
+    due,
+    mistakesDue,
+    started,
+    mistakesStarted,
+    own,
+    decks,
+    stages,
+    notServed: silent ? null : plan.newWordsPaused ? 'paused' : 'shared',
+  }
 }
 
 export function useCardStats(): CardStats {

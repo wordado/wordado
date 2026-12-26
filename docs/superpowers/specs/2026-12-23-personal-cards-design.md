@@ -135,7 +135,7 @@ The owner described this as a "plugin". To the learner it is optional: it appear
 
 ## 8. Left to the builder
 
-- Where **My cards** sits in the menu, and the look of the screens, in Wordado's existing style.
+- Where **My cards** is opened from: from Themes, with entries in Study and Practice and the mistakes run named "Mistake hunt". The look of the screens, in Wordado's existing style.
 - How the document type is named and stored, following the specification's `user_word`.
 - How a version tells the server that it supports personal cards (X2).
 - How personal cards share the study code now written for course entries.

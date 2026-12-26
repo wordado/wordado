@@ -1,11 +1,12 @@
 import { useClient, useClientSnapshot } from '@wordado/client-data'
 import { cardTopic, inCardSubset, masteryTier, RETENTION_TARGETS, type Card, type MasteryTier, type PracticeScope, type WordId } from '@wordado/core'
-import { ChevronDown, Ellipsis, FileUp, Pencil, Plus, Quote, Trash2, TriangleAlert } from 'lucide-react'
+import { ChevronDown, ChevronLeft, Ellipsis, FileUp, Pencil, Plus, Quote, Trash2, TriangleAlert } from 'lucide-react'
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { ConfirmDialog } from '../app/Confirm'
 import { useShowMore } from '../app/useShowMore'
 import { usePopover } from '../app/usePopover'
 import { useT, type MessageKey } from '../i18n/i18n'
+import { Link, OWN_CARDS_GROUP, type CardsGroup } from '../router'
 import { cardsScope } from './practiceScope'
 import { useCardStats } from './cardStats'
 import { cardOptions, filterCards, groupCards, keepsSearchRank, pageRows, sortCards, type CardGroup, type CardSort, type DeckFilter, type TopicFilter } from './cardList'
@@ -23,6 +24,8 @@ export const CARDS_STEP = 50
 const EXAMPLE_PHRASE: Readonly<Partial<Record<string, string>>> = { en: 'keep me posted' }
 
 export interface CardsProps {
+  /** The group the library opens at; it starts the deck filter there. */
+  group?: CardsGroup | undefined
   onAdd(type: 'phrase' | 'error'): void
   onImport(): void
   onEdit(wordId: WordId): void
@@ -96,7 +99,7 @@ export function Cards(props: CardsProps) {
   const [type, setType] = useState<TypeFilter>('all')
   const [stage, setStage] = useState<StageFilter>('all')
   const [topic, setTopic] = useState<TopicFilter>('all')
-  const [deck, setDeck] = useState<DeckFilter>('all')
+  const [deck, setDeck] = useState<DeckFilter>(props.group === undefined ? 'all' : props.group === OWN_CARDS_GROUP ? 'none' : { deck: props.group.deck })
   const [sort, setSort] = useState<CardSort>('due')
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
   const [deleting, setDeleting] = useState<Card | null>(null)
@@ -170,6 +173,10 @@ export function Cards(props: CardsProps) {
   return (
     <section className="cards-page" aria-labelledby="cards-title" ref={root}>
       <header className="cards-head">
+        <Link className="back-link" to={{ name: 'themes' }}>
+          <ChevronLeft aria-hidden="true" size={18} />
+          {t('cards.backToThemes')}
+        </Link>
         <h1 id="cards-title">{t('cards.title')}</h1>
         <p className="cards-summary">{[t('cards.count', { count: stats.total }), ...(stats.due > 0 ? [t('cards.dueToday', { count: stats.due })] : [])].join(' · ')}</p>
         <div className="actions">
@@ -450,6 +457,10 @@ function EmptyCards(props: CardsProps & { readonly target: string }) {
   return (
     <section className="cards-page" aria-labelledby="cards-title">
       <header className="cards-head">
+        <Link className="back-link" to={{ name: 'themes' }}>
+          <ChevronLeft aria-hidden="true" size={18} />
+          {t('cards.backToThemes')}
+        </Link>
         <h1 id="cards-title" tabIndex={-1}>{t('cards.title')}</h1>
         <p className="cards-summary">{t('cards.empty.summary')}</p>
       </header>

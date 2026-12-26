@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { WORKER_LOG } from './accounts.setup'
-import { SETTLE_MS, answer, expectAccessible, finishSetup, forwardConsole, heading } from './helpers'
+import { SETTLE_MS, answer, expectAccessible, finishSetup, forwardConsole, heading, studyNew } from './helpers'
 
 // Personal cards end to end (design §6 point 2): a card added on one device is studied offline, and a second device
 // agrees after sync. The first test needs the app alone; the second needs plan 5's Worker, which only
@@ -108,10 +108,74 @@ test('adds a card, studies it, and still studies it after reloading offline (des
   await addMistake(page)
   await expectAccessible(page, { dark: true })
   await page.goto('/')
-  await expect(page.getByRole('region', { name: 'Your cards' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Study one way' }).getByRole('link', { name: 'My cards' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your cards' })).toHaveCount(0)
   await expectAccessible(page, { dark: true })
   await page.goto('/cards')
   await studyOffline(ctx, page)
+  await ctx.close()
+})
+
+test('card tiles keep the tile size', async ({ browser }) => {
+  const ctx = await context(browser)
+  const page = await ctx.newPage()
+  await page.goto('/')
+  await finishSetup(page)
+  // Started words make Practice list its mode rows beside the card rows.
+  await studyNew(page, 3)
+  await page.goto('/cards')
+  await addPhrase(page)
+  await addMistake(page)
+  for (const viewport of [{ width: 360, height: 720 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/')
+    await expect(page.getByRole('navigation', { name: 'Study one way' }).getByRole('link', { name: 'Mistake hunt' })).toBeVisible()
+    const sizes = await page.locator('.one-way .tile').evaluateAll((tiles) => tiles.map((tile) => { const r = tile.getBoundingClientRect(); return [r.width, r.height] }))
+    expect(sizes.length).toBeGreaterThanOrEqual(5)
+    for (const [width, height] of sizes) {
+      expect(Math.abs(width! - sizes[0]![0]!)).toBeLessThanOrEqual(1)
+      expect(Math.abs(height! - sizes[0]![1]!)).toBeLessThanOrEqual(1)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    await page.goto('/practice')
+    await expect(page.locator('.practice-row').nth(4)).toBeVisible()
+    const icons = await page.locator('.practice-row .practice-icon').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [r.width, r.height] }))
+    expect(icons.length).toBeGreaterThanOrEqual(5)
+    for (const [width, height] of icons) {
+      expect(Math.abs(width! - icons[0]![0]!)).toBeLessThanOrEqual(1)
+      expect(Math.abs(height! - icons[0]![1]!)).toBeLessThanOrEqual(1)
+    }
+  }
+  for (const path of ['/', '/practice', '/themes']) {
+    await page.goto(path)
+    await expectAccessible(page, { dark: true })
+  }
+  await ctx.close()
+})
+
+test('themes shows my cards and the quiet row', async ({ browser }) => {
+  const ctx = await context(browser, undefined, { width: 1280, height: 800 })
+  const page = await ctx.newPage()
+  await page.goto('/')
+  await finishSetup(page)
+  await page.goto('/themes')
+  await page.getByRole('link', { name: 'Add your own phrases and mistakes' }).click()
+  await expect(page).toHaveURL(/\/cards\/new/)
+  await page.goto('/themes')
+  await page.getByRole('link', { name: 'Import a deck' }).click()
+  await expect(page).toHaveURL(/\/cards\/import/)
+  await page.goto('/cards')
+  await addPhrase(page)
+  await addMistake(page)
+  await page.goto('/themes')
+  const group = page.locator('.theme-group-mine')
+  await expect(group.getByRole('link', { name: 'My cards' }).first()).toBeVisible()
+  await expect(group.getByRole('heading', { name: 'Mistake hunt' })).toBeVisible()
+  const widths = await group.locator('.theme-card').evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().width))
+  expect(widths.length).toBeGreaterThanOrEqual(2)
+  for (const width of widths) expect(Math.abs(width - widths[0]!)).toBeLessThanOrEqual(1)
+  await group.getByRole('link', { name: /^Practise/ }).click()
+  await expect(page).toHaveURL(/scope=mistakes/)
   await ctx.close()
 })
 
@@ -189,6 +253,8 @@ test('pages, filters and practises 500 imported cards on a phone, accessible in 
   await page.goto('/cards')
   await page.getByLabel('Sort', { exact: true }).selectOption('topic')
   await expect(page.getByRole('button', { name: /^Travel/ })).toBeVisible()
+  // The filters sit lower on a phone now the page has a back link: scroll them clear of the fixed bottom nav, as a learner does.
+  await page.locator('.cards-tools').evaluate((el) => el.scrollIntoView({ block: 'start' }))
   await expectAccessible(page, { dark: true })
   await ctx.close()
 })
@@ -264,9 +330,18 @@ test('a card added on one device is studied offline and on another, and both agr
   })
   await signIn(a, email, 0)
   await finishSetup(a)
-  await a.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My cards' }).click()
+  // A new account has no cards: Themes offers the quiet row, which leads to the form.
+  await a.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Themes' }).click()
+  await a.getByRole('link', { name: 'Add your own phrases and mistakes' }).click()
+  await a.getByLabel('Phrase', { exact: true }).fill(PHRASE)
+  await a.getByLabel('Meaning', { exact: true }).fill(MEANING)
+  await a.getByRole('button', { name: 'Save card' }).click()
   await expect(heading(a)).toHaveText('My cards')
-  await addPhrase(a)
+  await expect(cardRow(a)).toBeVisible()
+  // With a card, Themes has the My cards card to follow.
+  await a.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Themes' }).click()
+  await a.locator('.theme-group-mine').getByRole('link', { name: 'My cards' }).first().click()
+  await expect(heading(a)).toHaveText('My cards')
   await studyOffline(first, a)
   await a.goto('/cards')
   await synced(a)

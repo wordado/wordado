@@ -320,25 +320,37 @@ describe('Practice in a trial', () => {
     expect(screen.getByRole('link', { name: 'Practise this unit' }).getAttribute('href')).toBe(`/practice/words?unit=${a1.unitId}`)
   })
 
-  it('offers My cards and Fix the mistakes beside the ways to practise', async () => {
+  it('card rows are the last rows of the practice list', async () => {
     const ctx = await setup()
     await answerNew(ctx.client, ctx.env, 5)
     const l1 = ctx.client.snapshot.corpus!.l1
     await act(() => ctx.client.addCard({ type: 'phrase', text: 'one', meaning: 'm' }, 'manual', l1))
     await act(() => ctx.client.addCard({ type: 'error', prompt: 'p', answer: 'a' }, 'manual', l1))
     renderWith(<Practice />, ctx)
+    const list = screen.getByRole('link', { name: 'Matching' }).closest('ul')!
+    expect(Array.from(list.querySelectorAll('a')).slice(-3).map((a) => a.textContent)).toEqual(['Matching', 'My cards', 'Mistake hunt'])
     expect(screen.getByRole('link', { name: 'My cards' }).getAttribute('href')).toBe('/practice/words?scope=cards')
-    expect(screen.getByRole('link', { name: 'Fix the mistakes' }).getAttribute('href')).toBe('/practice/words?scope=mistakes')
+    expect(screen.getByRole('link', { name: 'Mistake hunt' }).getAttribute('href')).toBe('/practice/words?scope=mistakes')
+    expect(screen.queryByRole('heading', { name: 'Your cards' })).toBeNull()
   })
 
-  it('offers the cards even when no course word can be practised yet', async () => {
+  it('no card rows without cards', async () => {
     const ctx = await setup()
+    await answerNew(ctx.client, ctx.env, 5)
+    renderWith(<Practice />, ctx)
+    expect(screen.queryByRole('link', { name: 'My cards' })).toBeNull()
+    expect(screen.queryByText('Add your first card')).toBeNull()
+  })
+
+  it('card rows show when nothing else can be practised', async () => {
+    const ctx = await setup()
+    await act(() => ctx.client.addCard({ type: 'phrase', text: 'one', meaning: 'm' }, 'manual', ctx.client.snapshot.corpus!.l1))
     renderWith(<Practice />, ctx)
     expect(screen.getByText('Nothing to practise yet. Study a few new words first.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'My cards' }).getAttribute('href')).toBe('/cards/new')
+    expect(screen.getByRole('link', { name: 'My cards' }).getAttribute('href')).toBe('/practice/words?scope=cards')
   })
 
-  it('keeps to the unit and offers no card rows in a unit’s practice', async () => {
+  it('no card rows in a unit’s practice', async () => {
     const ctx = await setup()
     await answerNew(ctx.client, ctx.env, 5)
     await act(() => ctx.client.addCard({ type: 'phrase', text: 'one', meaning: 'm' }, 'manual', ctx.client.snapshot.corpus!.l1))

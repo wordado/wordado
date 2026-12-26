@@ -1,11 +1,14 @@
 import { useClient, useClientSnapshot } from '@wordado/client-data'
 import { corpusWordId, levelIndex, offeredThemes, searchIndex, searchThemes, themeEntries, trialThemes, type Corpus, type CorpusEntry, type Theme, type ThemeSearch } from '@wordado/core'
-import { Lock, Search } from 'lucide-react'
+import { Layers, Lock, NotebookPen, Pencil, Search, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { localized, useT, type MessageKey } from '../i18n/i18n'
-import { Link } from '../router'
+import { TierBar } from '../app/TierBar'
+import { TIER_LABEL } from '../labels'
+import { Link, OWN_CARDS_GROUP } from '../router'
 import { Translation } from '../study/Headword'
 import { ThemeIcon } from '../themes/icons'
+import { useCardStats } from './cardStats'
 import { scopeWords } from './practiceScope'
 
 /** Where a theme stands for the learner: the one chosen, one with a started word, or one not started. */
@@ -122,6 +125,7 @@ export function Themes() {
             />
           </form>
         )}
+        {!trial && <CardsInvite />}
       </div>
       <p className="visually-hidden" role="status">
         {announcement}
@@ -187,11 +191,131 @@ export function Themes() {
         </section>
       ) : (
         <>
+          <MyCardsGroup />
           {section('now')}
           {section('studied')}
           {section('new')}
         </>
       )}
+    </section>
+  )
+}
+
+/** A learner with no cards gets one quiet row to start with, not a group of empty cards. */
+function CardsInvite() {
+  const { t } = useT()
+  const stats = useCardStats()
+  if (stats.total > 0) return null
+  return (
+    <p className="note themes-cards-empty">
+      <NotebookPen aria-hidden="true" size={18} />
+      <span>
+        <Link to={{ name: 'card-new' }}>{t('cards.addOwn')}</Link>
+        {' · '}
+        <Link to={{ name: 'card-import' }}>{t('cards.importDeck')}</Link>
+      </span>
+    </p>
+  )
+}
+
+/** The learner's cards as a group of theme cards: all of them, the mistakes, the cards of their own, one per deck. */
+function MyCardsGroup() {
+  const { t } = useT()
+  const stats = useCardStats()
+  if (stats.total === 0) return null
+  const title = t('cards.title')
+  const meta = (count: number, due: number) => [t('cards.count', { count }), ...(due > 0 ? [t('cards.dueToday', { count: due })] : [])].join(' · ')
+  const bar = (name: string, caption: string, started: number, total: number) => (
+    <div className="theme-progress">
+      <div className="bar" role="progressbar" aria-label={`${name}: ${caption}`} aria-valuemin={0} aria-valuemax={total} aria-valuenow={started}>
+        <span style={{ width: `${total > 0 ? (100 * started) / total : 0}%` }} />
+      </div>
+      <p className="note">{caption}</p>
+    </div>
+  )
+  const stageText = (['new', 'learning', 'young', 'mature'] as const).map((tier) => t('cards.stageCount', { count: stats.stages[tier], stage: t(TIER_LABEL[tier]) })).join(' · ')
+  const own = stats.own
+  const mistakeCaption = t('cards.mistakesStarted', { started: stats.mistakesStarted, count: stats.mistakes })
+  return (
+    <section className="theme-group theme-group-mine" aria-labelledby="themes-mine">
+      <h2 id="themes-mine">{title}</h2>
+      <ul className="theme-grid">
+        <li className="panel theme-card is-studied">
+          <span className="theme-icon" aria-hidden="true">
+            <NotebookPen size={24} />
+          </span>
+          <div className="theme-text">
+            <h3>
+              <Link to={{ name: 'cards' }}>{title}</Link>
+            </h3>
+            <p className="note">{meta(stats.total, stats.due)}</p>
+          </div>
+          <div className="theme-progress">
+            <TierBar tiers={stats.stages} hidden />
+            <p className="note">{stageText}</p>
+          </div>
+          <div className="theme-actions">
+            <Link className="button theme-practise" to={{ name: 'cards' }}>
+              {t('cards.open')}
+            </Link>
+          </div>
+        </li>
+        {stats.mistakes > 0 && (
+          <li className="panel theme-card is-studied">
+            <span className="theme-icon is-amber" aria-hidden="true">
+              <TriangleAlert size={24} />
+            </span>
+            <div className="theme-text">
+              <h3>{t('cards.mistakeHunt')}</h3>
+              <p className="note">{[t('cards.mistakesCount', { count: stats.mistakes }), ...(stats.mistakesDue > 0 ? [t('cards.dueToday', { count: stats.mistakesDue })] : [])].join(' · ')}</p>
+            </div>
+            {bar(t('cards.mistakeHunt'), mistakeCaption, stats.mistakesStarted, stats.mistakes)}
+            <div className="theme-actions">
+              <Link className="button theme-practise" to={{ name: 'practice-words', mode: null, mistakes: true }} aria-label={t('cards.practiseNamed', { name: t('cards.mistakeHunt') })}>
+                {t('cards.practiseMistakes')}
+              </Link>
+            </div>
+          </li>
+        )}
+        {own.total > 0 && (
+          <li className="panel theme-card is-studied">
+            <span className="theme-icon" aria-hidden="true">
+              <Pencil size={24} />
+            </span>
+            <div className="theme-text">
+              <h3>
+                <Link to={{ name: 'cards', group: OWN_CARDS_GROUP }}>{t('cards.ownCards')}</Link>
+              </h3>
+              <p className="note">{`${t('cards.count', { count: own.total })} · ${t('cards.addedByYou')}`}</p>
+            </div>
+            {bar(t('cards.ownCards'), t('cards.started', { started: own.started, count: own.total }), own.started, own.total)}
+            <div className="theme-actions">
+              <Link className="button theme-practise" to={{ name: 'cards', group: OWN_CARDS_GROUP }} aria-label={t('cards.openNamed', { name: t('cards.ownCards') })}>
+                {t('cards.openGroup')}
+              </Link>
+            </div>
+          </li>
+        )}
+        {stats.decks.map((deck) => (
+          <li key={deck.deck} className="panel theme-card is-studied">
+            <span className="theme-icon" aria-hidden="true">
+              <Layers size={24} />
+            </span>
+            <div className="theme-text">
+              <h3>
+                <Link to={{ name: 'cards', group: { deck: deck.deck } }}>{deck.deck}</Link>
+              </h3>
+              <p className="note">{`${t('cards.count', { count: deck.total })} · ${t('cards.imported')}`}</p>
+            </div>
+            {bar(deck.deck, t('cards.started', { started: deck.started, count: deck.total }), deck.started, deck.total)}
+            <div className="theme-actions">
+              <Link className="button theme-practise" to={{ name: 'practice-words', mode: null, cards: true, deck: deck.deck }} aria-label={t('cards.practiseDeckNamed', { name: deck.deck })}>
+                {t('cards.practiseDeckShort')}
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

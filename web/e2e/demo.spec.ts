@@ -134,7 +134,6 @@ test('a screen opens at its top, with the way to sign in in view: after the setu
   }
   await atTop()
   for (const [tab, title] of [
-    ['My cards', 'My cards'],
     ['Path', 'Your path'],
     ['Themes', 'Themes'],
     ['Progress', 'Progress'],
@@ -148,6 +147,16 @@ test('a screen opens at its top, with the way to sign in in view: after the setu
     await expect(page.locator('main')).toBeFocused()
     await atTop()
   }
+  // My cards is no tab; a learner with no cards sees only a quiet row on Themes, so it opens here by its address.
+  // 'Back to themes' returns to Themes.
+  await page.evaluate(() => {
+    history.pushState(null, '', '/cards')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(heading(page)).toHaveText('My cards')
+  await expect(page.locator('main')).toBeFocused()
+  await page.getByRole('link', { name: 'Back to themes' }).click()
+  await expect(heading(page)).toHaveText('Themes')
 })
 
 test('a flashcard’s answer: the gloss on its own row under the translation, without brackets', async ({ browser }) => {
@@ -821,9 +830,9 @@ for (const [locale, l1] of [
         const labels = await page.locator('.nav a span').evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })))
         // A long note on a Settings row is cut short; it does not widen the page.
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
-        expect(labels).toHaveLength(6)
+        expect(labels).toHaveLength(5)
         expect(labels[0]!.left).toBeGreaterThanOrEqual(0)
-        expect(labels[5]!.right).toBeLessThanOrEqual(width)
+        expect(labels[4]!.right).toBeLessThanOrEqual(width)
         for (let i = 1; i < labels.length; i++) expect(labels[i]!.left - labels[i - 1]!.right).toBeGreaterThanOrEqual(4)
       }
     } finally {

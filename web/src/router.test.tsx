@@ -63,6 +63,20 @@ describe('routes', () => {
     expect(parseRoute('/study', '?unit=a1-02')).toEqual({ name: 'study', mode: null })
   })
 
+  it('cards route round-trips own and deck groups', () => {
+    expect(routeHref({ name: 'cards', group: 'own' })).toBe('/cards?group=own')
+    expect(routeHref({ name: 'cards', group: { deck: 'collocations-b1' } })).toBe('/cards?deck=collocations-b1')
+    expect(parseRoute('/cards', '?group=own')).toEqual({ name: 'cards', group: 'own' })
+    expect(parseRoute('/cards', '?deck=collocations-b1')).toEqual({ name: 'cards', group: { deck: 'collocations-b1' } })
+    expect(parseRoute('/cards', '?group=own&deck=collocations-b1')).toEqual({ name: 'cards', group: 'own' })
+    expect(parseRoute('/cards', '?group=other')).toEqual({ name: 'cards' })
+  })
+
+  it('an invalid deck in /cards?deck= falls back to /cards', () => {
+    expect(parseRoute('/cards', '?deck=')).toEqual({ name: 'cards' })
+    expect(parseRoute('/cards', '?deck=Not%20a%20deck!')).toEqual({ name: 'cards' })
+  })
+
   it('routes My cards: the list, adding (a phrase unless a mistake is asked for), importing and editing one card', () => {
     expect(routeHref({ name: 'cards' })).toBe('/cards')
     expect(routeHref({ name: 'card-new' })).toBe('/cards/new')

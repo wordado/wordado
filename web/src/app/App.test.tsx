@@ -125,16 +125,16 @@ describe('focus on the search screen', () => {
 })
 
 describe('the main navigation', () => {
-  it('puts My cards in the main navigation directly after Study', async () => {
+  it('keeps My cards out of the main navigation and marks Themes current on its screens', async () => {
     window.history.replaceState(null, '', '/cards')
     renderWith(app(), await setup())
     const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link')
-    expect(links.map((l) => l.textContent)).toEqual(['Study', 'My cards', 'Path', 'Themes', 'Progress', 'Settings'])
-    expect(links[1]!.getAttribute('href')).toBe('/cards')
-    for (const path of ['/cards', '/cards/new', '/cards/import']) {
+    expect(links.map((l) => l.textContent)).toEqual(['Study', 'Path', 'Themes', 'Progress', 'Settings'])
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('link', { name: 'My cards' })).toBeNull()
+    for (const path of ['/cards', '/cards/new', '/cards/import', '/cards/u%3Aabc-1/edit']) {
       await act(async () => window.history.pushState(null, '', path) as void)
       await act(async () => window.dispatchEvent(new PopStateEvent('popstate')))
-      expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'My cards' }).getAttribute('aria-current')).toBe('page')
+      expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Themes' }).getAttribute('aria-current')).toBe('page')
     }
   })
 })
@@ -165,11 +165,11 @@ describe('My cards', () => {
     expect(here()).toBe('/cards/new?type=error')
   })
 
-  it('starts a run over only the mistakes from Fix the mistakes', async () => {
+  it('starts a run over only the mistakes from Mistake hunt', async () => {
     const ctx = await setup()
     await act(() => ctx.client.addCard({ type: 'error', prompt: 'p', answer: 'a' }, 'manual', ctx.client.snapshot.corpus!.l1))
     renderWith(app(), ctx)
-    await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Fix the mistakes' })))
+    await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Mistake hunt' })))
     expect(here()).toBe('/practice/words?scope=mistakes')
   })
 

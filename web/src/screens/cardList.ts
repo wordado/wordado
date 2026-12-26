@@ -48,10 +48,10 @@ export interface PagedGroup {
 /** The key of the group of cards without a topic, or without a deck. (`''` is the one group of an ungrouped list.) */
 export const NO_GROUP_KEY = '\u0000none'
 
-const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
+export const cardCollator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
 
 const headOf = ({ content }: Card): string => (content.type === 'phrase' ? content.text : content.answer)
-const byHead = (a: Card, b: Card): number => collator.compare(headOf(a), headOf(b)) || (a.wordId < b.wordId ? -1 : a.wordId > b.wordId ? 1 : 0)
+const byHead = (a: Card, b: Card): number => cardCollator.compare(headOf(a), headOf(b)) || (a.wordId < b.wordId ? -1 : a.wordId > b.wordId ? 1 : 0)
 
 /** The topics and decks the learner's cards use, for the filter selects. One pass. */
 export function cardOptions(cards: ReadonlyMap<WordId, Card>): CardOptions {
@@ -74,11 +74,11 @@ export function cardOptions(cards: ReadonlyMap<WordId, Card>): CardOptions {
   return {
     topics: [...topics]
       .map(([key, spellings]) => {
-        const ranked = [...spellings].sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0]))
+        const ranked = [...spellings].sort((a, b) => b[1] - a[1] || cardCollator.compare(a[0], b[0]))
         return { key, label: ranked[0]![0], count: [...spellings.values()].reduce((sum, n) => sum + n, 0) }
       })
-      .sort((a, b) => collator.compare(a.label, b.label)),
-    decks: [...decks].map(([deck, count]) => ({ deck, count })).sort((a, b) => collator.compare(a.deck, b.deck)),
+      .sort((a, b) => cardCollator.compare(a.label, b.label)),
+    decks: [...decks].map(([deck, count]) => ({ deck, count })).sort((a, b) => cardCollator.compare(a.deck, b.deck)),
     untopiced,
     ownCards,
   }
@@ -162,7 +162,7 @@ export function groupCards(list: readonly Card[], by: 'topic' | 'deck', options:
   const labelOf = (key: string): string => (by === 'topic' ? (labels.get(key) ?? key) : key)
   return [...groups]
     .map(([key, cards]): CardGroup => ({ key, label: key === NO_GROUP_KEY ? null : labelOf(key), cards }))
-    .sort((a, b) => (a.label === null ? 1 : b.label === null ? -1 : collator.compare(a.label, b.label)))
+    .sort((a, b) => (a.label === null ? 1 : b.label === null ? -1 : cardCollator.compare(a.label, b.label)))
 }
 
 /**

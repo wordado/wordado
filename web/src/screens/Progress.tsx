@@ -1,5 +1,6 @@
 import { useClientSnapshot } from '@wordado/client-data'
 import type { MasteryTier } from '@wordado/core'
+import { TierBar } from '../app/TierBar'
 import { useT } from '../i18n/i18n'
 import { TIER_LABEL } from '../labels'
 
@@ -22,16 +23,7 @@ export function Progress() {
             <p className="note">{t('progress.total', { count: total })}</p>
           </div>
           {/* The tiles below carry the numbers; the bar is their picture, one green from new to mature. */}
-          <div className="tier-bar" aria-hidden="true">
-            {TIERS.filter((tier) => progress.tiers[tier] > 0).map((tier) => (
-              <span
-                key={tier}
-                className={`tier-${tier}`}
-                style={{ flexGrow: progress.tiers[tier] }}
-                data-tip={`${t(TIER_LABEL[tier])}: ${progress.tiers[tier]}`}
-              />
-            ))}
-          </div>
+          <TierBar tiers={progress.tiers} hidden />
           <dl className="tiers">
             {TIERS.map((tier) => (
               <div key={tier} className={`tier tier-${tier}`}>

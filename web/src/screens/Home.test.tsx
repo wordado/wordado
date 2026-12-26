@@ -219,31 +219,35 @@ describe('Home: listening follows the connection and the audio setting (spec §9
     const phrase = (ctx: Awaited<ReturnType<typeof setup>>, text: string) => act(() => ctx.client.addCard({ type: 'phrase', text, meaning: 'm' }, 'manual', l1(ctx)))
     const mistake = (ctx: Awaited<ReturnType<typeof setup>>) => act(() => ctx.client.addCard({ type: 'error', prompt: 'p', answer: 'a' }, 'manual', l1(ctx)))
 
-    it('offers My cards with what is due and how many', async () => {
+    it('card tiles are the last tiles of Study one way', async () => {
       const ctx = await setup()
       await phrase(ctx, 'one')
       await phrase(ctx, 'two')
+      await mistake(ctx)
       renderWith(<Home />, ctx)
-      const link = screen.getByRole('link', { name: 'My cards' })
-      expect(link.getAttribute('href')).toBe('/practice/words?scope=cards')
-      expect(document.getElementById(link.getAttribute('aria-describedby')!)?.textContent).toBe('2 due today · 2 cards')
+      const links = within(screen.getByRole('navigation', { name: 'Study one way' })).getAllByRole('link')
+      expect(links.slice(-2).map((l) => l.getAttribute('aria-label'))).toEqual(['My cards', 'Mistake hunt'])
+      const mine = screen.getByRole('link', { name: 'My cards' })
+      expect(mine.getAttribute('href')).toBe('/practice/words?scope=cards')
+      expect(document.getElementById(mine.getAttribute('aria-describedby')!)?.textContent).toBe('3 due · 3 cards')
+      expect(screen.queryByRole('region', { name: 'Your cards' })).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'Your cards' })).toBeNull()
     })
 
-    it('offers to add a first card when there are none', async () => {
+    it('no card tiles without cards', async () => {
       const ctx = await setup()
       renderWith(<Home />, ctx)
-      expect(screen.getByRole('link', { name: 'My cards' }).getAttribute('href')).toBe('/cards/new')
-      expect(screen.getByText('Add your first card')).toBeTruthy()
-      expect(screen.queryByText('Fix the mistakes')).toBeNull()
+      expect(screen.queryByRole('link', { name: 'My cards' })).toBeNull()
+      expect(screen.queryByText('Add your first card')).toBeNull()
     })
 
-    it('offers Fix the mistakes only when a mistake card exists', async () => {
+    it('Mistake hunt only with a mistake card', async () => {
       const ctx = await setup()
       await phrase(ctx, 'one')
       renderWith(<Home />, ctx)
-      expect(screen.queryByText('Fix the mistakes')).toBeNull()
+      expect(screen.queryByText('Mistake hunt')).toBeNull()
       await mistake(ctx)
-      const link = screen.getByRole('link', { name: 'Fix the mistakes' })
+      const link = screen.getByRole('link', { name: 'Mistake hunt' })
       expect(link.getAttribute('href')).toBe('/practice/words?scope=mistakes')
       expect(document.getElementById(link.getAttribute('aria-describedby')!)?.textContent).toContain('1 mistake')
     })
@@ -257,7 +261,7 @@ describe('Home: listening follows the connection and the audio setting (spec §9
       expect(screen.getByRole('link', { name: 'Practise them now' }).getAttribute('href')).toBe('/practice/words?scope=cards')
     })
 
-    it('keeps the card entries on a finished day', async () => {
+    it('My cards stays on a finished day', async () => {
       const ctx = await setup()
       await phrase(ctx, 'one')
       await ctx.client.updateSettings({ newWordLimit: 0 })

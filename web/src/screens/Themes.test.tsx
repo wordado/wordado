@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
-import { corpusWordId, Grade, themeEntries } from '@wordado/core'
+import { corpusWordId, Grade, parseCardFile, previewImport, themeEntries } from '@wordado/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { answerNew, renderWith, setup, setupTrial, withMoreThemes } from '../test/fixtures'
 import { Themes } from './Themes'
@@ -495,5 +495,99 @@ describe('Themes in a trial with a leftover chosen theme (#290)', () => {
     // Nothing offered is chosen: the first group says so.
     expect(document.querySelector('.theme-none-chosen')).toBeTruthy()
     expect(document.querySelector('.theme-group-new')!.contains(cards[0]!)).toBe(true)
+  })
+})
+
+type Ctx = Awaited<ReturnType<typeof setup>>
+const addCard = (ctx: Ctx, content: Parameters<Ctx['client']['addCard']>[0]) => act(() => ctx.client.addCard(content, 'manual', ctx.client.snapshot.corpus!.l1))
+const importDeck = async (ctx: Ctx, deck: string, texts: readonly string[]) => {
+  const { client } = ctx
+  const file = { format: 'wordado-cards-1', target: 'en', l1: client.l1, cards: texts.map((text, i) => ({ id: `00000000-0000-4000-9000-${String(i).padStart(12, '0')}`, revision: 1, source: deck, type: 'phrase', text, meaning: 'm' })) }
+  const parse = parseCardFile(file, { byteLength: 100, learnerL1: client.l1 })
+  if (!parse.ok) throw new Error(parse.reason)
+  const preview = previewImport(parse, { existing: new Map(), courseText: () => null, foldText: (x: string) => x.toLowerCase(), keepBoth: new Set(), restore: new Set() })
+  await act(() => client.importCards(preview, { cards: parse.valid, keepBoth: new Set(), restore: new Set() }))
+}
+const withCards = async () => {
+  const ctx = await setup()
+  await addCard(ctx, { type: 'phrase', text: 'break the ice', meaning: 'start a conversation' })
+  await addCard(ctx, { type: 'error', prompt: 'He go to school.', answer: 'He goes to school.', mistake: 'He go' })
+  await importDeck(ctx, 'basics', ['from a deck'])
+  return ctx
+}
+
+describe('Themes: the My cards group', () => {
+  it('shows the My cards group above Studying now for a learner with cards', async () => {
+    renderWith(<Themes />, await withCards())
+    const titles = groups()
+    expect(titles.indexOf('My cards')).toBeGreaterThanOrEqual(0)
+    expect(titles.indexOf('My cards')).toBeLessThan(titles.indexOf('Studying now'))
+  })
+
+  it('the My cards card says the count and the due cards and opens the library', async () => {
+    renderWith(<Themes />, await withCards())
+    const mine = within(card('My cards'))
+    expect(mine.getByText('3 cards · 3 due today')).toBeTruthy()
+    expect(mine.getByRole('link', { name: 'My cards' }).getAttribute('href')).toBe('/cards')
+    expect(mine.getByRole('link', { name: 'Open my cards' }).getAttribute('href')).toBe('/cards')
+    expect(mine.getByText('3 New · 0 Learning · 0 Young · 0 Mature')).toBeTruthy()
+  })
+
+  it('Mistake hunt shows only with a mistake card and practises mistakes', async () => {
+    const ctx = await setup()
+    await addCard(ctx, { type: 'phrase', text: 'break the ice', meaning: 'start a conversation' })
+    renderWith(<Themes />, ctx)
+    expect(screen.queryByRole('heading', { level: 3, name: 'Mistake hunt' })).toBeNull()
+    cleanup()
+    renderWith(<Themes />, await withCards())
+    const link = within(card('Mistake hunt')).getByRole('link', { name: 'Practise: Mistake hunt' })
+    expect(link.getAttribute('href')).toBe('/practice/words?scope=mistakes')
+    expect(link.textContent).toBe('Practise')
+    expect(within(card('Mistake hunt')).getByText('0 of 1 mistake started')).toBeTruthy()
+  })
+
+  it('Own cards opens the library at the own group', async () => {
+    renderWith(<Themes />, await withCards())
+    const own = within(card('Own cards'))
+    expect(own.getByRole('link', { name: 'Own cards' }).getAttribute('href')).toBe('/cards?group=own')
+    expect(own.getByRole('link', { name: 'Open: Own cards' }).getAttribute('href')).toBe('/cards?group=own')
+    expect(own.getByText('Added by you', { exact: false })).toBeTruthy()
+  })
+
+  it('each imported deck is a card with Practise this deck', async () => {
+    renderWith(<Themes />, await withCards())
+    const deck = within(card('basics'))
+    expect(deck.getByRole('link', { name: 'basics' }).getAttribute('href')).toBe('/cards?deck=basics')
+    expect(deck.getByRole('link', { name: 'Practise this deck: basics' }).getAttribute('href')).toBe('/practice/words?scope=cards&deck=basics')
+    expect(deck.getByText('0 of 1 card started')).toBeTruthy()
+  })
+
+  it('a learner with no cards sees the one quiet row and no My cards group', async () => {
+    const ctx = await setup()
+    renderWith(<Themes />, ctx)
+    expect(groups()).not.toContain('My cards')
+    const row = document.querySelector('.themes-head .themes-cards-empty')!
+    expect(row.querySelector('a[href="/cards/new"]')!.textContent).toBe('Add your own phrases and mistakes')
+    expect(row.querySelector('a[href="/cards/import"]')!.textContent).toBe('Import a deck')
+  })
+
+  it('a trial shows neither the group nor the row', async () => {
+    const ctx = await setupTrial()
+    renderWith(<Themes />, ctx)
+    expect(document.querySelector('.themes-cards-empty')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'My cards' })).toBeNull()
+  })
+
+  it('a search hides the My cards group', async () => {
+    renderWith(<Themes />, await withCards())
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'daily' } })
+    expect(screen.queryByRole('region', { name: 'My cards' })).toBeNull()
+  })
+
+  it('every card of the group is a plain theme-card', async () => {
+    renderWith(<Themes />, await withCards())
+    const items = [...group('My cards').querySelectorAll('li')]
+    expect(items).toHaveLength(4)
+    for (const li of items) expect(li.className).toBe('panel theme-card is-studied')
   })
 })

@@ -4,7 +4,7 @@ import { useId } from 'react'
 import { localized, useT, type MessageKey } from '../i18n/i18n'
 import { MODE_LABEL } from '../labels'
 import { Link, type Route } from '../router'
-import { CardEntries } from './CardEntries'
+import { useCardEntries } from './CardEntries'
 import { practisableCount, usePracticeScope, type ScopeParams } from './practiceScope'
 
 /** The ways to practise one kind at a time, each with a line on what it is. */
@@ -26,6 +26,9 @@ export function Practice(props: ScopeParams) {
   const client = useClient()
   const { states, flags, corpus } = useClientSnapshot()
   const scope = usePracticeScope(props)
+  const cardEntries = useCardEntries()
+  const cardRows = scope === null ? cardEntries : []
+  const cardRowItems = cardRows.map((e) => <PracticeRow key={e.key} route={e.route} label={e.title} hint={e.hint} icon={e.icon} tone={e.tone} />)
   // Read as the screen is shown: the visit's memory changes only in a run, which is another screen.
   const visit = scope && visitProgress(client, scope.scope)
   const params = scope?.params ?? {}
@@ -49,7 +52,7 @@ export function Practice(props: ScopeParams) {
       {none ? (
         <>
           <p className="panel">{t('practice.noneYet')}</p>
-          {scope === null && <CardEntries variant="rows" />}
+          {cardRows.length > 0 && <ul className="practice-list">{cardRowItems}</ul>}
         </>
       ) : (
         <>
@@ -79,8 +82,8 @@ export function Practice(props: ScopeParams) {
             {ONE_WAY.map((way) => (
               <PracticeRow key={way.label} route={way.route(params)} label={t(way.label)} hint={t(way.hint)} icon={way.icon} />
             ))}
+            {cardRowItems}
           </ul>
-          {scope === null && <CardEntries variant="rows" />}
         </>
       )}
     </section>

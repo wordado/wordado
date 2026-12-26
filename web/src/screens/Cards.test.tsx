@@ -235,6 +235,33 @@ const importDeck = async (ctx: Ctx, deck: string, texts: readonly string[]) => {
   await act(() => client.importCards(preview, { cards: parse.valid, keepBoth: new Set(), restore: new Set() }))
 }
 
+describe('Cards groups and back link', () => {
+  it('the library links back to themes', async () => {
+    const { ctx } = await withCards()
+    const view = renderWith(<Cards {...noop} />, ctx)
+    expect(screen.getByRole('link', { name: 'Back to themes' }).getAttribute('href')).toBe('/themes')
+    view.unmount()
+    renderWith(<Cards {...noop} />, await setup())
+    expect(screen.getByRole('link', { name: 'Back to themes' }).getAttribute('href')).toBe('/themes')
+  })
+
+  it('opened at the own group, only cards without a deck are listed', async () => {
+    const ctx = await setup()
+    await add(ctx, { type: 'phrase', text: 'plain one', meaning: 'm' })
+    await importDeck(ctx, 'basics', ['from a deck'])
+    renderWith(<Cards {...noop} group="own" />, ctx)
+    expect(heads()).toEqual(['plain one'])
+  })
+
+  it('opened at a deck, only that deck’s cards are listed', async () => {
+    const ctx = await setup()
+    await add(ctx, { type: 'phrase', text: 'plain one', meaning: 'm' })
+    await importDeck(ctx, 'basics', ['from a deck'])
+    renderWith(<Cards {...noop} group={{ deck: 'basics' }} />, ctx)
+    expect(heads()).toEqual(['from a deck'])
+  })
+})
+
 describe('Cards at scale', () => {
   it('shows 50 of 120 cards and 50 more on request, focus on the first new one', async () => {
     const ctx = await setup()
