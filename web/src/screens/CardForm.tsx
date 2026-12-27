@@ -2,8 +2,8 @@ import { useClient, useClientSnapshot } from '@wordado/client-data'
 import {
   CARD_LIMITS,
   CARD_REGISTERS,
-  cardTopicKey,
   corpusWordId,
+  masteryTier,
   searchWordIndex,
   type Card,
   type CardContent,
@@ -11,13 +11,14 @@ import {
   type CardType,
   type WordId,
 } from '@wordado/core'
-import { ChevronDown } from 'lucide-react'
+import { BookOpen, ChevronDown, Quote, TriangleAlert } from 'lucide-react'
 import { Fragment, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { errorMessageKey } from '../errors'
 import { useT, type MessageKey } from '../i18n/i18n'
-import { promptFollowsMistake } from '../study/mistakePrompt'
 import { courseIndex } from '../study/wordIndex'
+import { cardValuesOf, draftContent, EMPTY_VALUES, listItems, type CardFieldName, type CardValues } from './cardDraft'
 import { cardOptions } from './cardList'
+import { CardTile } from './CardTile'
 
 const REGISTER_LABEL: Readonly<Record<CardRegister, MessageKey>> = {
   formal: 'cards.register.formal',
@@ -27,40 +28,23 @@ const REGISTER_LABEL: Readonly<Record<CardRegister, MessageKey>> = {
 
 /** One field's problem: it is empty, it is too long (with the limit), or a list holds too many items. */
 type Problem = { readonly key: MessageKey; readonly max?: number }
-type FieldName = 'text' | 'meaning' | 'prompt' | 'answer' | 'example' | 'collocations' | 'alsoAccepted' | 'mistake' | 'rule' | 'note' | 'topic'
-type Values = Readonly<Record<FieldName, string>>
-
-const EMPTY: Values = {
-  text: '',
-  meaning: '',
-  prompt: '',
-  answer: '',
-  example: '',
-  collocations: '',
-  alsoAccepted: '',
-  mistake: '',
-  rule: '',
-  note: '',
-  topic: '',
-}
-
-const PHRASE_FIELDS: readonly FieldName[] = ['text', 'meaning', 'example', 'collocations', 'note', 'topic']
-const ERROR_FIELDS: readonly FieldName[] = ['prompt', 'answer', 'alsoAccepted', 'mistake', 'rule', 'example', 'note', 'topic']
-const REQUIRED: Readonly<Record<CardType, readonly FieldName[]>> = {
+const PHRASE_FIELDS: readonly CardFieldName[] = ['text', 'meaning', 'example', 'collocations', 'note', 'topic']
+const ERROR_FIELDS: readonly CardFieldName[] = ['prompt', 'answer', 'alsoAccepted', 'mistake', 'rule', 'example', 'note', 'topic']
+const REQUIRED: Readonly<Record<CardType, readonly CardFieldName[]>> = {
   phrase: ['text', 'meaning'],
   error: ['prompt', 'answer'],
 }
 /** The fields a new card shows at first, and the rest, which sit under 'More details' (the tone choice is not a field). */
-const VISIBLE: Readonly<Record<CardType, readonly FieldName[]>> = {
+const VISIBLE: Readonly<Record<CardType, readonly CardFieldName[]>> = {
   phrase: ['text', 'meaning'],
   error: ['mistake', 'answer'],
 }
-const DETAILS: Readonly<Record<CardType, readonly FieldName[]>> = {
+const DETAILS: Readonly<Record<CardType, readonly CardFieldName[]>> = {
   phrase: ['example', 'collocations', 'note', 'topic'],
   error: ['prompt', 'alsoAccepted', 'rule', 'example', 'note', 'topic'],
 }
 const TYPES: readonly CardType[] = ['phrase', 'error']
-const MAX: Readonly<Record<FieldName, number>> = {
+const MAX: Readonly<Record<CardFieldName, number>> = {
   text: CARD_LIMITS.text,
   meaning: CARD_LIMITS.meaning,
   example: CARD_LIMITS.example,
@@ -73,11 +57,11 @@ const MAX: Readonly<Record<FieldName, number>> = {
   note: CARD_LIMITS.note,
   topic: CARD_LIMITS.topic,
 }
-const LIST_MAX: Partial<Record<FieldName, number>> = {
+const LIST_MAX: Partial<Record<CardFieldName, number>> = {
   collocations: CARD_LIMITS.collocationsMax,
   alsoAccepted: CARD_LIMITS.alsoAcceptedMax,
 }
-const LABEL: Readonly<Record<FieldName, MessageKey>> = {
+const LABEL: Readonly<Record<CardFieldName, MessageKey>> = {
   text: 'cards.form.text',
   meaning: 'cards.form.meaning',
   prompt: 'cards.form.prompt',
@@ -90,31 +74,13 @@ const LABEL: Readonly<Record<FieldName, MessageKey>> = {
   note: 'cards.form.note',
   topic: 'cards.form.topic',
 }
-const MULTILINE: ReadonlySet<FieldName> = new Set(['meaning', 'example', 'mistake', 'rule', 'note'])
-
-/** The items of a comma-separated field: trimmed, the empty ones left out. */
-const items = (value: string): string[] =>
-  value
-    .split(',')
-    .map((item) => item.trim())
-    .filter((item) => item !== '')
+const MULTILINE: ReadonlySet<CardFieldName> = new Set(['meaning', 'example', 'mistake', 'rule', 'note'])
 
 const fold = (text: string): string => text.trim().replace(/\s+/g, ' ').toLowerCase()
 
-const valuesOf = (card: Card): Values => {
-  const stored = card.content as unknown as Record<string, unknown>
-  const text = (name: FieldName): string => {
-    const value = stored[name]
-    return Array.isArray(value) ? value.join(', ') : typeof value === 'string' ? value : ''
-  }
-  const values = Object.fromEntries((Object.keys(EMPTY) as FieldName[]).map((name) => [name, text(name)])) as unknown as Values
-  // A prompt that is only the default (what the learner said) reads empty: the field means "use what I said".
-  return card.content.type === 'error' && promptFollowsMistake(card.content) ? { ...values, prompt: '' } : values
-}
-
-function problemOf(type: CardType, name: FieldName, value: string, values: Values): Problem | null {
+function problemOf(type: CardType, name: CardFieldName, value: string, values: CardValues): Problem | null {
   const list = LIST_MAX[name]
-  const parts = list === undefined ? [value.trim()] : items(value)
+  const parts = list === undefined ? [value.trim()] : listItems(value)
   if (parts.join('') === '') {
     // A mistake needs what was said or the prompt, not both.
     if (type === 'error' && (name === 'prompt' || name === 'mistake')) {
@@ -143,7 +109,9 @@ export function CardForm(props: {
   const card = props.cardWordId === undefined ? null : (cards.get(props.cardWordId) ?? null)
   if (props.cardWordId !== undefined && card === null) return null
   return (
-    <Form key={props.cardWordId ?? 'new'} card={card} type={card?.content.type ?? props.type ?? 'phrase'} onDone={props.onDone} onCancel={props.onCancel} />
+    <div className="panel form-section card-form-panel">
+      <Form key={props.cardWordId ?? 'new'} card={card} type={card?.content.type ?? props.type ?? 'phrase'} onDone={props.onDone} onCancel={props.onCancel} />
+    </div>
   )
 }
 
@@ -155,16 +123,16 @@ function Form(props: { readonly card: Card | null; readonly type: CardType; read
   const { corpus, l1, states, cards } = useClientSnapshot()
   const topics = useMemo(() => cardOptions(cards).topics, [cards])
   const idBase = useId()
-  const [values, setValues] = useState<Values>(() => (card ? valuesOf(card) : EMPTY))
+  const [values, setValues] = useState<CardValues>(() => (card ? cardValuesOf(card) : EMPTY_VALUES))
   const [register, setRegister] = useState<CardRegister | null>(() => (card?.content.type === 'phrase' ? (card.content.register ?? null) : null))
-  const [problems, setProblems] = useState<Partial<Record<FieldName, Problem>>>({})
+  const [problems, setProblems] = useState<Partial<Record<CardFieldName, Problem>>>({})
   const [formError, setFormError] = useState<MessageKey | null>(null)
   const [saving, setSaving] = useState(false)
   const submitting = useRef(false)
   const fields = type === 'phrase' ? PHRASE_FIELDS : ERROR_FIELDS
   const [open, setOpen] = useState(() => {
     if (card === null) return false
-    const stored = valuesOf(card)
+    const stored = cardValuesOf(card)
     return DETAILS[card.content.type].some((name) => stored[name] !== '') || (card.content.type === 'phrase' && card.content.register !== undefined)
   })
 
@@ -180,11 +148,11 @@ function Form(props: { readonly card: Card | null; readonly type: CardType; read
     return null
   }, [card, type, corpus, index, states, values.text])
 
-  const change = (name: FieldName, value: string) => setValues((current) => ({ ...current, [name]: value }))
+  const change = (name: CardFieldName, value: string) => setValues((current) => ({ ...current, [name]: value }))
 
   /** The content typed, or null (the problems shown) when it is not a card. */
   const content = (): CardContent | null => {
-    const found: Partial<Record<FieldName, Problem>> = {}
+    const found: Partial<Record<CardFieldName, Problem>> = {}
     for (const name of fields) {
       const problem = problemOf(type, name, values[name], values)
       if (problem) found[name] = problem
@@ -194,41 +162,7 @@ function Form(props: { readonly card: Card | null; readonly type: CardType; read
       if (DETAILS[type].some((name) => found[name] !== undefined)) setOpen(true)
       return null
     }
-    const typed = (name: FieldName): string => values[name].trim()
-    const stored = (card?.content ?? {}) as unknown as Record<string, unknown>
-    // A topic is one line; one that matches an existing topic apart from case and spacing takes that spelling.
-    const typedTopic = ((): string => {
-      const own = values.topic.trim().replace(/\s+/g, ' ')
-      // A topic the learner did not change is saved as stored: it was not typed, so it is not converged.
-      if (card && values.topic === valuesOf(card).topic) return (stored.topic as string | undefined) ?? own
-      return topics.find((topic) => topic.key === cardTopicKey(own))?.label ?? own
-    })()
-    // An optional field is left out unless it has a value, or had one that is being cleared.
-    const optional = (name: FieldName, value: string | string[]): Record<string, string | string[]> =>
-      value.length > 0 || stored[name] !== undefined ? { [name]: value } : {}
-    if (type === 'phrase') {
-      return {
-        type,
-        text: typed('text'),
-        meaning: typed('meaning'),
-        ...optional('example', typed('example')),
-        ...optional('collocations', items(values.collocations)),
-        ...(register === null ? {} : { register }),
-        ...optional('note', typed('note')),
-        ...optional('topic', typedTopic),
-      }
-    }
-    return {
-      type,
-      prompt: typed('prompt') !== '' ? typed('prompt') : typed('mistake'),
-      answer: typed('answer'),
-      ...optional('alsoAccepted', items(values.alsoAccepted)),
-      ...optional('mistake', typed('mistake')),
-      ...optional('rule', typed('rule')),
-      ...optional('example', typed('example')),
-      ...optional('note', typed('note')),
-      ...optional('topic', typedTopic),
-    }
+    return draftContent(type, values, register, card, topics)
   }
 
   const run = async (work: () => Promise<void>) => {
@@ -261,7 +195,7 @@ function Form(props: { readonly card: Card | null; readonly type: CardType; read
     if (courseWord) await run(() => client.setToLearn(corpusWordId(courseWord.entryId), true))
   }
 
-  const renderField = (name: FieldName) => {
+  const renderField = (name: CardFieldName) => {
     const id = `${idBase}-${name}`
     const hint = LIST_MAX[name] === undefined && name !== 'topic' ? undefined : `${id}-hint`
     const problem = problems[name]
@@ -297,89 +231,133 @@ function Form(props: { readonly card: Card | null; readonly type: CardType; read
             {t(problem.key, { max: problem.max ?? 0 })}
           </p>
         )}
-        {name === 'text' && courseWord !== null && (
-          <div className="course-match">
-            <p className="note">
-              <strong>{courseWord.headword}</strong> {courseWord.translations[0] ?? ''}
-            </p>
-            <button type="button" className="button primary" disabled={saving} onClick={() => void learn()}>
-              {t('cards.form.courseMatch')}
-            </button>
-          </div>
-        )}
       </div>
     )
   }
+  const courseCallout = courseWord !== null && (
+    <div className="panel callout card-course" key="course">
+      <span className="theme-icon is-leaf">
+        <BookOpen aria-hidden="true" size={20} />
+      </span>
+      <div className="callout-body">
+        <p>
+          <strong>{t('cards.form.inCourse', { word: courseWord.headword })}</strong>
+        </p>
+        {courseWord.translations[0] !== undefined && <p className="note">{courseWord.translations[0]}</p>}
+        <button type="button" className="button" disabled={saving} onClick={() => void learn()}>
+          {t('study.learn')}
+        </button>
+      </div>
+    </div>
+  )
   const toneFieldset = (
-    <fieldset className="choices">
+    <fieldset className="choices segmented-field">
       <legend>{t('cards.tone')}</legend>
-      {CARD_REGISTERS.map((value) => (
-        <label key={value}>
-          <input type="radio" name={`${idBase}-register`} value={value} checked={register === value} onChange={() => setRegister(value)} />
-          {t(REGISTER_LABEL[value])}
-        </label>
-      ))}
+      <div className="segmented">
+        {CARD_REGISTERS.map((value) => (
+          <label key={value}>
+            <input type="radio" name={`${idBase}-register`} value={value} checked={register === value} onChange={() => setRegister(value)} />
+            {t(REGISTER_LABEL[value])}
+          </label>
+        ))}
+      </div>
     </fieldset>
   )
 
+  const showPreview = VISIBLE[type].some((name) => values[name].trim() !== '')
+  const draft = {
+    wordId: card?.wordId ?? ('u:preview' as WordId),
+    content: draftContent(type, values, register, card, topics),
+    source: 'manual',
+    l1,
+    revision: 0,
+    editedFields: [],
+  } as Card
+  const tier = card === null ? 'new' : masteryTier(states.get(card.wordId))
+
   return (
-    <form className="card-form" onSubmit={(event) => void submit(event)} noValidate>
-      {card === null && (
-        <fieldset className="choices segmented-field">
-          <legend>{t('cards.form.type')}</legend>
-          <div className="segmented">
-            {TYPES.map((value) => (
-              <label key={value}>
-                <input
-                  type="radio"
-                  name={`${idBase}-type`}
-                  value={value}
-                  checked={type === value}
-                  onChange={() => {
-                    setType(value)
-                    setProblems({})
-                  }}
-                />
-                <span>{t(`cards.type.${value}`)}</span>
-              </label>
+    <>
+      <form className="card-form" onSubmit={(event) => void submit(event)} noValidate>
+        {card === null && (
+          <fieldset className="choices card-types-field">
+            <legend>{t('cards.form.type')}</legend>
+            <div className="card-types">
+              {TYPES.map((value) => {
+                const nameId = `${idBase}-type-${value}`
+                return (
+                  <label key={value} className="card-type">
+                    <input
+                      type="radio"
+                      name={`${idBase}-type`}
+                      value={value}
+                      checked={type === value}
+                      aria-labelledby={nameId}
+                      aria-describedby={`${nameId}-hint`}
+                      onChange={() => {
+                        setType(value)
+                        setProblems({})
+                      }}
+                    />
+                    <span className={value === 'error' ? 'theme-icon is-amber' : 'theme-icon'}>
+                      {value === 'error' ? <TriangleAlert aria-hidden="true" size={20} /> : <Quote aria-hidden="true" size={20} />}
+                    </span>
+                    <span className="card-type-text">
+                      <strong id={nameId}>{t(`cards.type.${value}`)}</strong>
+                      <span className="note" id={`${nameId}-hint`}>
+                        {t(value === 'error' ? 'cards.empty.mistakeHint' : 'cards.empty.phraseHint')}
+                      </span>
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+        )}
+        {VISIBLE[type].flatMap((name) => (name === 'meaning' && courseCallout ? [courseCallout, renderField(name)] : [renderField(name)]))}
+        <h2 className="level-heading card-more-heading">
+          <button type="button" className="level-toggle" aria-expanded={open} aria-controls={`${idBase}-more`} onClick={() => setOpen(!open)}>
+            <span>{t('cards.form.more')}</span>
+            <ChevronDown aria-hidden="true" size={20} className="level-chevron" />
+          </button>
+        </h2>
+        {open && (
+          <div className="card-more-fields" id={`${idBase}-more`}>
+            {DETAILS[type].map((name) => (
+              <Fragment key={name}>
+                {renderField(name)}
+                {type === 'phrase' && name === 'collocations' && toneFieldset}
+              </Fragment>
             ))}
           </div>
-        </fieldset>
-      )}
-      {VISIBLE[type].map(renderField)}
-      <button type="button" className="card-more" aria-expanded={open} aria-controls={`${idBase}-more`} onClick={() => setOpen(!open)}>
-        {t('cards.form.more')}
-        <ChevronDown aria-hidden="true" size={20} className="level-chevron" />
-      </button>
-      {open && (
-        <div className="card-more-fields" id={`${idBase}-more`}>
-          {DETAILS[type].map((name) => (
-            <Fragment key={name}>
-              {renderField(name)}
-              {type === 'phrase' && name === 'collocations' && toneFieldset}
-            </Fragment>
-          ))}
+        )}
+        {formError !== null && (
+          <p className="form-error" role="alert">
+            {t(formError)}
+          </p>
+        )}
+        <div className="actions">
+          {courseWord === null ? (
+            <button type="submit" className="button primary" disabled={saving}>
+              {t('cards.form.save')}
+            </button>
+          ) : (
+            <button type="submit" className="button" disabled={saving}>
+              {t('cards.form.ownCard')}
+            </button>
+          )}
+          <button type="button" className="button" onClick={props.onCancel}>
+            {t('cards.form.cancel')}
+          </button>
+        </div>
+      </form>
+      {showPreview && (
+        <div className="card-preview" aria-hidden="true">
+          <p className="note card-preview-label">{t('cards.form.preview')}</p>
+          <ul className="cards-list">
+            <CardTile card={draft} tier={tier} />
+          </ul>
         </div>
       )}
-      {formError !== null && (
-        <p className="form-error" role="alert">
-          {t(formError)}
-        </p>
-      )}
-      <div className="actions">
-        {courseWord === null ? (
-          <button type="submit" className="button primary" disabled={saving}>
-            {t('cards.form.save')}
-          </button>
-        ) : (
-          <button type="submit" className="button" disabled={saving}>
-            {t('cards.form.ownCard')}
-          </button>
-        )}
-        <button type="button" className="button" onClick={props.onCancel}>
-          {t('cards.form.cancel')}
-        </button>
-      </div>
-    </form>
+    </>
   )
 }

@@ -1400,35 +1400,88 @@ main:focus,
   gap: var(--space-3);
 }
 
-/* "More details" under the add form's two fields. The study card's menu wrapper has the same class name and is
-   positioned in the card's corner: here the button is in the form's flow. */
-.card-form > .card-more {
-  position: static;
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
+/* The type choice: two boxes over real radio buttons. */
+.card-types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
-  min-height: 2.75rem;
-  padding: 0;
-  font: inherit;
-  color: var(--rose);
-  text-align: left;
-  background: none;
-  border: 0;
+}
+
+.choices label.card-type {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
   cursor: pointer;
+}
+
+.choices label.card-type:has(input:checked) {
+  border-color: var(--rose);
+  box-shadow: inset 0 0 0 1px var(--rose);
+}
+
+.choices label.card-type:has(input:focus-visible) {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
+}
+
+.choices label.card-type input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.card-type-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+@media (max-width: 39.99rem) {
+  .card-types {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .choices label.card-type {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.card-form .callout {
+  padding: var(--space-3);
+  border-radius: 0.75rem;
+}
+
+.card-form .callout-body {
+  overflow-wrap: anywhere;
+}
+
+.card-more-heading {
+  margin: 0;
+  font-size: var(--step-0);
+  font-weight: 600;
+}
+
+.card-form > .actions {
+  margin-top: var(--space-2);
 }
 
 .card-more-fields {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.course-match {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
 }
 
 /* "Learn this word", under the answer on the card: quiet until it is on. */
@@ -2778,6 +2831,11 @@ li:not(:has(> .play-word)) > .word-where {
 .theme-icon.is-amber {
   color: var(--amber);
   background: var(--amber-soft);
+}
+
+.theme-icon.is-leaf {
+  color: var(--leaf-ink);
+  background: var(--leaf-soft);
 }
 
 .themes-cards-empty {
@@ -4161,49 +4219,84 @@ label.check input {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
-  border: 2px dashed var(--rule);
+  border: 1px solid var(--rule);
 }
 
 .card-drop[data-state='over'] {
-  border-style: solid;
   border-color: var(--rose);
   background: var(--rose-soft);
 }
 
-.card-drop[data-state='refused'] {
-  border-color: var(--amber);
+.card-import-preview {
+  margin-top: var(--space-4);
 }
 
-.import-group {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--rule);
+.card-import > .actions {
+  margin-top: var(--space-4);
+}
+
+.import-group + .import-group {
+  margin-top: var(--space-3);
 }
 
 .import-words li {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
   min-width: 0;
 }
 
-.import-words .word-head {
+.import-words .word-text,
+.import-words .word-text .translation {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .import-status {
+  flex-shrink: 0;
   padding: 0.125rem 0.5rem;
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--ink-soft);
+  white-space: nowrap;
   background: var(--paper);
   border-radius: 999px;
 }
 
+.import-status[data-status='new'] {
+  color: var(--leaf-ink);
+  background: var(--leaf-soft);
+}
+
+.import-status[data-status='updated'] {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+
 .import-summary {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.import-count {
+  display: block;
+  font: 600 var(--step-3) / 1.2 var(--font-entry);
+  font-variant-numeric: tabular-nums;
+}
+
+.import-summary [data-status='added'] {
+  color: var(--leaf-ink);
+}
+
+.import-summary [data-status='updated'] {
+  color: var(--blue);
+}
+
+.import-summary [data-status='skipped'] {
+  color: var(--amber);
 }
 
 .unit-words ul,
@@ -4454,7 +4547,8 @@ ul.unit-words {
   margin-bottom: 0;
 }
 
-.level-card.level-fold {
+.level-card.level-fold,
+.import-group.level-fold {
   align-items: stretch;
 }
 
@@ -4632,4 +4726,12 @@ ul.unit-words {
   .level-units .cards-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.card-preview {
+  margin-top: var(--space-4);
+}
+
+.card-preview-label {
+  margin: 0 0 var(--space-2);
 }

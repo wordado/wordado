@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { WORKER_LOG } from './accounts.setup'
-import { SETTLE_MS, answer, expectAccessible, finishSetup, forwardConsole, heading, studyNew } from './helpers'
+import { SETTLE_MS, answer, expectAccessible, finishSetup, forwardConsole, heading, sampleEntries, studyNew } from './helpers'
 
 // Personal cards end to end (design §6 point 2): a card added on one device is studied offline, and a second device
 // agrees after sync. The first test needs the app alone; the second needs plan 5's Worker, which only
@@ -255,6 +255,14 @@ test('the add form works by keyboard and More details says whether it is open', 
   await page.goto('/')
   await finishSetup(page)
   await page.goto('/cards/new')
+  await expect(page.locator('label.card-type')).toHaveCount(2)
+  const boxes = await page.locator('label.card-type').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as { top: number; bottom: number }))
+  expect(boxes).toHaveLength(2)
+  expect(boxes[1]!.top).toBeGreaterThanOrEqual(boxes[0]!.bottom)
+  await page.getByRole('textbox', { name: 'Phrase', exact: true }).fill('a very long phrase '.repeat(8))
+  await expect(page.locator('.card-preview')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  await page.getByRole('textbox', { name: 'Phrase', exact: true }).fill('')
   await page.getByRole('radio').first().focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('radio', { name: 'Mistake' })).toBeChecked()
@@ -299,6 +307,10 @@ test('imports a dropped deck file, shows it grouped, and refuses a second file',
   await drop(1)
   await expect(page.getByRole('button', { name: 'Add 3 cards' })).toBeVisible()
   await expect(page.locator('.card-import-preview button[aria-expanded]')).toHaveCount(2)
+  const rows = await page.locator('.import-words > li').count()
+  expect(rows).toBeGreaterThan(0)
+  await expect(page.locator('.import-words > li .import-status')).toHaveCount(rows)
+  await expect(page.locator('.import-summary li')).toHaveCount(3)
   await expectAccessible(page, { dark: true })
 
   await page.reload()
@@ -571,6 +583,61 @@ test('the library top fits a phone (360, 320)', async ({ browser }) => {
     const menu = await tile.locator('.word-menu-button').boundingBox()
     expect(meta!.x + meta!.width).toBeLessThanOrEqual(menu!.x)
     expect(await noOverflow(page)).toBe(true)
+    await ctx.close()
+  }
+})
+
+test('the add form at desktop and phone', async ({ browser }) => {
+  const headword = sampleEntries()[0]!.headword
+  const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 360, height: 720 }, { width: 320, height: 640 }]) {
+    const ctx = await context(browser, undefined, viewport)
+    const page = await ctx.newPage()
+    await page.goto('/')
+    await finishSetup(page)
+    await page.goto('/cards/new')
+    await expect(page.locator('label.card-type')).toHaveCount(2)
+    const boxes = await page.locator('label.card-type').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
+    if (viewport.width === 1280) expect(Math.abs(boxes[0]! - boxes[1]!)).toBeLessThanOrEqual(1)
+    await page.getByRole('textbox', { name: 'Phrase', exact: true }).fill(headword)
+    await expect(page.locator('.card-course')).toBeVisible()
+    await expect(page.locator('.card-preview')).toBeVisible()
+    await page.getByRole('button', { name: 'More details' }).click()
+    if (viewport.width === 1280) await expectAccessible(page, { dark: true })
+    else expect(await noOverflow(page)).toBe(true)
+    await ctx.close()
+  }
+})
+
+test('the import preview fits a phone', async ({ browser }) => {
+  const longDeck = 'a-very-long-deck-name-'.repeat(3).slice(0, 64)
+  const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
+  const long = 'a-translation-that-goes-on-and-on '.repeat(4).trim()
+  const file = JSON.stringify({
+    format: 'wordado-cards-1',
+    target: 'en',
+    l1: 'bg',
+    cards: [1, 2].map((i) => ({ id: randomUUID(), revision: 1, source: longDeck, type: 'phrase', text: `long deck phrase ${i}`, meaning: long, topic: 'Work emails and other long topic names' })),
+  })
+  for (const viewport of [{ width: 360, height: 720 }, { width: 320, height: 640 }]) {
+    const ctx = await context(browser, undefined, viewport)
+    const page = await ctx.newPage()
+    await page.goto('/')
+    await finishSetup(page)
+    await page.goto('/cards/import')
+    const input = page.locator('input[type="file"]')
+    await input.setInputFiles({ name: 'cards.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+    await expect(page.getByRole('button', { name: 'Add 2 cards' })).toBeVisible()
+    expect(await noOverflow(page)).toBe(true)
+    const header = await page.locator('.card-import-preview .level-toggle').first().boundingBox()
+    expect(header!.x).toBeGreaterThanOrEqual(0)
+    expect(header!.x + header!.width).toBeLessThanOrEqual(viewport.width)
+    await expectAccessible(page, { dark: true, within: '.card-import' })
+    await page.reload()
+    await page.locator('input[type="file"]').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
+    await expect(page.getByRole('alert').first()).toBeVisible()
+    expect(await noOverflow(page)).toBe(true)
+    await expectAccessible(page, { dark: true, within: '.card-import' })
     await ctx.close()
   }
 })

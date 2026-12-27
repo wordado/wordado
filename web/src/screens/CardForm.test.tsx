@@ -193,6 +193,21 @@ describe('CardForm: the form', () => {
     expect((field('Note') as HTMLTextAreaElement).value).toBe('keep me')
   })
 
+  it('the type is two boxes named by type, with their hints', async () => {
+    await render()
+    const phrase = screen.getByRole('radio', { name: 'Phrase' })
+    const mistake = screen.getByRole('radio', { name: 'Mistake' })
+    const described = (radio: HTMLElement) => document.getElementById(radio.getAttribute('aria-describedby')!)!.textContent
+    expect(described(phrase)).toBe('A word or phrase, with its meaning')
+    expect(described(mistake)).toBe('What you wrote, and the right way')
+    for (const radio of [phrase, mistake]) {
+      const box = radio.closest('label.card-type')!
+      expect(box).toBeTruthy()
+      expect(box.querySelector('.theme-icon')).toBeTruthy()
+    }
+    expect(mistake.closest('label')!.querySelector('.theme-icon.is-amber')).toBeTruthy()
+  })
+
   it('More details is closed for a new card and opens to show the rest', async () => {
     await render()
     expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull()
@@ -200,7 +215,11 @@ describe('CardForm: the form', () => {
     expect(more().getAttribute('aria-expanded')).toBe('true')
     const box = document.getElementById(more().getAttribute('aria-controls')!)!
     for (const name of ['Example sentence', 'Words it goes with', 'Note', 'Topic']) expect(within(box).getByRole(name === 'Topic' ? 'combobox' : 'textbox', { name })).toBeTruthy()
-    expect(within(box).getByRole('group', { name: 'Tone' })).toBeTruthy()
+    const tone = within(box).getByRole('group', { name: 'Tone' })
+    expect(within(tone).getAllByRole('radio')).toHaveLength(3)
+    expect(tone.querySelector('.segmented')).toBeTruthy()
+    expect(more().classList.contains('level-toggle')).toBe(true)
+    expect(more().closest('h2.level-heading')).toBeTruthy()
   })
 
   it('a problem in a hidden field opens More details', async () => {
@@ -295,8 +314,15 @@ describe('CardForm: the course word is offered first (A2)', () => {
     const learn = vi.spyOn(client, 'setToLearn')
     expect(screen.queryByRole('button', { name: /Learn this word/ })).toBeNull()
     type('Phrase', 'Bread')
-    const offer = screen.getByRole('button', { name: 'This is already in your course. Learn this word' })
+    const offer = screen.getByRole('button', { name: 'Learn this word' })
+    const callout = offer.closest('.callout')!
+    expect(callout.textContent).toContain('“bread” is already in your course')
+    expect(callout.querySelector('.note')!.textContent).not.toBe('')
     expect(screen.getByRole('button', { name: 'or make your own card' })).toBeTruthy()
+    const phraseField = field('Phrase').closest('.field')!
+    const meaningField = field('Meaning').closest('.field')!
+    expect(phraseField.compareDocumentPosition(callout) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(callout.compareDocumentPosition(meaningField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await act(async () => fireEvent.click(offer))
     expect(learn).toHaveBeenCalledWith('c:bread-1', true)
     expect(add).not.toHaveBeenCalled()
@@ -371,9 +397,9 @@ describe('CardForm: topic', () => {
     const ctx = await setup()
     await ctx.client.addCard({ type: 'phrase', text: 'a', meaning: 'b', topic: 'travel' }, 'manual', ctx.client.snapshot.l1)
     const onDone = vi.fn()
-    const { container } = renderWith(<CardForm onDone={onDone} onCancel={() => undefined} />, ctx)
+    renderWith(<CardForm onDone={onDone} onCancel={() => undefined} />, ctx)
     openMore()
-    const options = [...container.querySelectorAll('datalist#card-topics option')].map((o) => o.getAttribute('value'))
+    const options = [...document.querySelectorAll('datalist#card-topics option')].map((o) => o.getAttribute('value'))
     expect(options).toEqual(['travel'])
     expect(field('Topic').getAttribute('list')).toBe('card-topics')
     const add = vi.spyOn(ctx.client, 'addCard')
@@ -411,5 +437,38 @@ describe('CardForm: topic', () => {
     type('Note', 'a note')
     await save()
     expect(edit).toHaveBeenCalledWith(wordId, { type: 'phrase', text: 'a', meaning: 'b', note: 'a note', topic: 'Travel' })
+  })
+})
+
+describe('CardForm: the live preview', () => {
+  it('the preview shows the typed card', async () => {
+    await render()
+    expect(document.querySelector('.card-preview')).toBeNull()
+    type('Phrase', 'get used to')
+    type('Meaning', 'свиквам')
+    const preview = document.querySelector('.card-preview')!
+    expect(preview.getAttribute('aria-hidden')).toBe('true')
+    expect(within(preview as HTMLElement).getByText('Your card will look like this')).toBeTruthy()
+    expect(preview.querySelector('.card-tile-head')!.textContent).toBe('get used to')
+    expect(preview.querySelector('.card-tile-sub')!.textContent).toBe('свиквам')
+    expect(preview.querySelector('.stage-bar')!.getAttribute('data-stage')).toBe('1')
+    expect(preview.querySelector('button')).toBeNull()
+  })
+
+  it('the preview of a mistake never heads with the wrong sentence', async () => {
+    await render({ type: 'error' })
+    type('What I said', 'I am agree')
+    type('The right version', 'I agree')
+    const preview = document.querySelector('.card-preview')!
+    expect(preview.querySelector('.card-tile-head')!.textContent).toBe('I agree')
+    expect(preview.querySelector('.card-tile-sub s.card-mistake.is-wrong')!.textContent).toBe('I am agree')
+  })
+
+  it('the preview text is never markup', async () => {
+    await render()
+    type('Phrase', '<b>x</b>')
+    const preview = document.querySelector('.card-preview')!
+    expect(preview.querySelector('b')).toBeNull()
+    expect(preview.querySelector('.card-tile-head')!.textContent).toBe('<b>x</b>')
   })
 })

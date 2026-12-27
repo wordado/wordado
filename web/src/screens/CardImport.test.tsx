@@ -34,6 +34,8 @@ const drop = async (files: File[], types = ['Files']) => {
 
 /** The group section whose toggle names `name` (a deck id, a topic, or 'Own cards'). */
 const group = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) }).closest('section.import-group')! as HTMLElement
+/** The summary item for a status, spaces normalised. */
+const summary = (status: string) => document.querySelector(`.import-summary li[data-status="${status}"]`)!.textContent!.replace(/\s+/g, ' ').trim()
 const jsonFile = (content: string, name = 'cards.json') => new File([content], name, { type: 'application/json' })
 
 describe('CardImport', () => {
@@ -82,9 +84,9 @@ describe('CardImport', () => {
   it('names an invalid card with its reason and still previews the rest', async () => {
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
     await pick(fileOf([phrase(1, 'break the ice'), { id: id(2), type: 'phrase', text: '', meaning: 'm', revision: 1 }]))
-    const skipped = screen.getByRole('heading', { name: 'Skipped' }).nextElementSibling as HTMLElement
-    expect(within(skipped).getByText(/^Card 2: /)).toBeTruthy()
-    expect(screen.getByText('1 skipped')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Skipped' })).toBeNull()
+    expect(document.querySelector('.import-detail')!.textContent).toContain('Card 2: ')
+    expect(summary('skipped')).toBe('1 skipped')
     expect(within(group('1 card')).getByText('break the ice')).toBeTruthy()
   })
 
@@ -104,15 +106,40 @@ describe('CardImport', () => {
     )
     const rows = within(group('5 cards'))
     const pill = (text: string) => rows.getByText(text).closest('li')!
-    expect(within(pill('break the ice')).queryByText('New')).toBeNull()
+    expect(pill('break the ice').querySelector('.import-status[data-status="new"]')!.textContent).toBe('New')
     expect(within(pill('teacher')).getByText('Already in your course')).toBeTruthy()
     expect(within(pill('On the other hand')).getByText('Already in your cards')).toBeTruthy()
     expect(within(pill('as a matter of fact')).getByText('Unchanged')).toBeTruthy()
-    expect(within(pill('to be fair')).getByText('Updated')).toBeTruthy()
-    expect(screen.getByText('2 added')).toBeTruthy()
-    expect(screen.getByText('1 updated')).toBeTruthy()
-    expect(screen.getByText('1 unchanged')).toBeTruthy()
-    expect(screen.getByText('1 skipped')).toBeTruthy()
+    expect(pill('to be fair').querySelector('.import-status[data-status="updated"]')!.textContent).toBe('Updated')
+    expect(summary('added')).toBe('2 added')
+    expect(summary('updated')).toBe('1 updated')
+    expect(summary('skipped')).toBe('1 skipped')
+    expect(document.querySelector('.import-detail')!.textContent).toContain('1 unchanged')
+  })
+
+  it('the summary shows all three counts, zeros too', async () => {
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
+    await pick(fileOf([phrase(1, 'break the ice')]))
+    expect(summary('added')).toBe('1 added')
+    expect(summary('updated')).toBe('0 updated')
+    expect(summary('skipped')).toBe('0 skipped')
+    expect(document.querySelector('.import-detail')).toBeNull()
+  })
+
+  it('each fold has an icon and a name', async () => {
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
+    await pick(fileOf([phrase(1, 'alpha one', { topic: 'Alpha' })]))
+    const toggle = document.querySelector('.level-toggle')!
+    expect(toggle.querySelector('.theme-icon')).toBeTruthy()
+    expect(toggle.querySelector('.fold-name')!.textContent).toBe('Alpha')
+  })
+
+  it('a mistake row strikes what was said', async () => {
+    renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, await learner())
+    await pick(fileOf([{ id: id(1), type: 'error', answer: 'I went home', mistake: 'I goed home', prompt: 'I went home', revision: 1 }]))
+    const li = document.querySelector('.import-words li')!
+    expect(li.querySelector('.word-head')!.textContent).toBe('I went home')
+    expect(li.querySelector('.translation s.card-mistake.is-wrong')!.textContent).toBe('I goed home')
   })
 
   it('shows a card deleted before in its own group with a restore choice that passes through', async () => {

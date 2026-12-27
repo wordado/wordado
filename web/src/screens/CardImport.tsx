@@ -14,7 +14,7 @@ import {
   type PreviewRow,
   type WordId,
 } from '@wordado/core'
-import { ChevronDown, ChevronLeft, FileUp } from 'lucide-react'
+import { ChevronDown, ChevronLeft, FileUp, Layers, Pencil, Tag } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { ProgressBar } from '../app/ProgressBar'
 import { languageInSentence, useT, type MessageKey } from '../i18n/i18n'
@@ -192,11 +192,13 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
           <span className="word-head" lang="en">
             {content.type === 'error' ? content.answer : content.text}
           </span>
+          <span className="translation">
+            {content.type === 'error' ? content.mistake ? <s className="card-mistake is-wrong">{content.mistake}</s> : content.prompt : content.meaning}
+          </span>
         </span>
-        <span className="note">
-          {content.type === 'error' ? content.mistake ? <s className="card-mistake is-wrong">{content.mistake}</s> : content.prompt : content.meaning}
+        <span className="import-status" data-status={status}>
+          {t(GROUPS.find((g) => g.status === status)!.title)}
         </span>
-        {status !== 'new' && <span className="import-status">{t(GROUPS.find((g) => g.status === status)!.title)}</span>}
         {status === 'duplicate' && (
           <label className="check">
             <input type="checkbox" checked={keepBoth.has(item.wordId)} onChange={(e) => setKeepBoth(toggle(keepBoth, item.wordId, e.target.checked))} />
@@ -215,6 +217,12 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
 
   const groupName = (g: ImportGroup): string =>
     g.label !== null ? g.label : view?.by === 'deck' ? t('cards.ownCards') : view?.by === 'topic' ? t('cards.filter.noTopic') : t('cards.count', { count: g.rows.length })
+
+  const groupIcon = (g: ImportGroup) => (view?.by === 'topic' ? <Tag size={20} /> : view?.by === 'deck' && g.label === null ? <Pencil size={20} /> : <Layers size={20} />)
+
+  const detail = view
+    ? [...(view.summary.unchanged > 0 ? [t('cards.import.sumUnchanged', { count: view.summary.unchanged })] : []), ...view.skipped.map((item, position) => invalidLabel(item, position))]
+    : []
 
   const overLimit = preview?.overLimit ?? false
   const areaState = over ? 'over' : stage.name === 'refused' ? 'refused' : 'idle'
@@ -300,10 +308,13 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
             const isOpen = openChoice.get(g.key) ?? (parse.valid.length <= 50 || i === 0)
             const counts = GROUPS.filter(({ status }) => g.counts[status]).map(({ status, title }) => t('cards.import.statusCount', { status: t(title), count: g.counts[status]! }))
             return (
-              <section key={g.key} className="import-group" aria-labelledby={`import-group-${i}`}>
+              <section key={g.key} className="import-group level-fold" aria-labelledby={`import-group-${i}`}>
                 <h3 id={`import-group-${i}`} className="level-heading">
                   <button type="button" className="level-toggle" aria-expanded={isOpen} aria-controls={`import-rows-${i}`} onClick={() => setOpenChoice((prev) => new Map(prev).set(g.key, !isOpen))}>
-                    <span className="import-group-name">{groupName(g)}</span>
+                    <span className="theme-icon" aria-hidden="true">
+                      {groupIcon(g)}
+                    </span>
+                    <span className="fold-name">{groupName(g)}</span>
                     <span className="level-summary">
                       <span className="note">{counts.join(' · ')}</span>
                     </span>
@@ -321,24 +332,16 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
           <h2>{t('cards.import.summary')}</h2>
           <ul className="import-summary">
             {([
-              ['sumAdded', view.summary.added, true],
-              ['sumUpdated', view.summary.updated, false],
-              ['sumUnchanged', view.summary.unchanged, false],
-              ['sumSkipped', view.summary.skipped, false],
-            ] as const).map(([key, count, always]) =>
-              count > 0 || always ? <li key={key}>{t(`cards.import.${key}`, { count })}</li> : null,
-            )}
+              ['added', 'cards.import.countAdded', view.summary.added],
+              ['updated', 'cards.import.countUpdated', view.summary.updated],
+              ['skipped', 'cards.import.countSkipped', view.summary.skipped],
+            ] as const).map(([status, key, count]) => (
+              <li key={status} data-status={status}>
+                <span className="import-count">{count}</span> {t(key, { count })}
+              </li>
+            ))}
           </ul>
-          {view.skipped.length > 0 && (
-            <>
-              <h2>{t('cards.import.group.invalid')}</h2>
-              <ul>
-                {view.skipped.map((item, position) => (
-                  <li key={`${item.wordId}-${position}`}>{invalidLabel(item, position)}</li>
-                ))}
-              </ul>
-            </>
-          )}
+          {detail.length > 0 && <p className="note import-detail">{detail.join(' · ')}</p>}
           {stage.name === 'applying' && <ProgressBar label={t('cards.import.applying')} />}
         </div>
       )}
