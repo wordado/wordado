@@ -2,6 +2,7 @@ import { useClient, useClientSnapshot } from '@wordado/client-data'
 import { corpusWordId, levelIndex, offeredThemes, searchIndex, searchThemes, themeEntries, trialThemes, type Corpus, type CorpusEntry, type Theme, type ThemeSearch } from '@wordado/core'
 import { Layers, Lock, NotebookPen, Pencil, Search, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { errorMessageKey } from '../errors'
 import { localized, useT, type MessageKey } from '../i18n/i18n'
 import { TierBar } from '../app/TierBar'
 import { TIER_LABEL } from '../labels'
@@ -192,7 +193,7 @@ export function Themes() {
         </section>
       ) : (
         <>
-          <MyCardsGroup />
+          <MyCardsGroup announce={setAnnouncement} />
           {section('now', { ruled: true })}
           {section('studied')}
           {section('new')}
@@ -220,10 +221,28 @@ function CardsInvite() {
 }
 
 /** The learner's cards as a group of theme cards: all of them, the mistakes, the cards of their own, one per deck. */
-function MyCardsGroup() {
+function MyCardsGroup(props: { announce: (message: string) => void }) {
   const { t } = useT()
+  const client = useClient()
   const stats = useCardStats()
+  // Toggles run one after another, each reading the list as the last save left it, so two quick clicks both stay.
+  const queue = useRef<Promise<void>>(Promise.resolve())
   if (stats.total === 0) return null
+  // The decks that still have cards, so a name left by deleted cards is dropped on the way (the list stays short).
+  const toggleDeck = (deck: string, pause: boolean) => {
+    const run = async () => {
+      const paused = client.snapshot.settings.pausedDecks
+      const others = stats.decks.filter((d) => d.deck !== deck && paused.includes(d.deck)).map((d) => d.deck)
+      try {
+        await client.updateSettings({ pausedDecks: pause ? [...others, deck] : others })
+        props.announce(t(pause ? 'cards.deckPausedSaid' : 'cards.deckResumedSaid', { deck }))
+      } catch (err) {
+        props.announce(t('settings.saveFailed', { message: t(errorMessageKey(err)) }))
+      }
+    }
+    queue.current = queue.current.then(run)
+    return queue.current
+  }
   const title = t('cards.title')
   const meta = (count: number, due: number) => [t('cards.count', { count }), ...(due > 0 ? [t('cards.dueToday', { count: due })] : [])].join(' · ')
   const bar = (name: string, caption: string, started: number, total: number) => (
@@ -303,6 +322,14 @@ function MyCardsGroup() {
               <Layers size={24} />
             </span>
             <div className="theme-text">
+              {deck.inDailyStudy ? (
+                <p className="theme-active">
+                  <span aria-hidden="true">✓ </span>
+                  {t('cards.deckInStudy')}
+                </p>
+              ) : (
+                <p className="note theme-paused">{t('cards.deckPaused')}</p>
+              )}
               <h3>
                 <Link to={{ name: 'cards', group: { deck: deck.deck } }}>{deck.deck}</Link>
               </h3>
@@ -313,6 +340,14 @@ function MyCardsGroup() {
               <Link className="button theme-practise" to={{ name: 'practice-words', mode: null, cards: true, deck: deck.deck }} aria-label={t('cards.practiseDeckNamed', { name: deck.deck })}>
                 {t('cards.practiseDeckShort')}
               </Link>
+              <button
+                type="button"
+                className={deck.inDailyStudy ? 'button theme-clear' : 'button'}
+                aria-label={t(deck.inDailyStudy ? 'cards.deckPauseNamed' : 'cards.deckResumeNamed', { deck: deck.deck })}
+                onClick={() => void toggleDeck(deck.deck, deck.inDailyStudy)}
+              >
+                {t(deck.inDailyStudy ? 'cards.deckPause' : 'cards.deckResume')}
+              </button>
             </div>
           </li>
         ))}

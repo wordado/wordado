@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, isSupportedL1, isValidTzOffset, MAX_REVIEW_CAP, settingsFromFields, validateSettingsPatch } from './settings'
-import { MAX_NEW_WORD_LIMIT } from './session'
+import { DEFAULT_SETTINGS, isSupportedL1, isValidTzOffset, MAX_PAUSED_DECKS, MAX_REVIEW_CAP, settingsFromFields, validateSettingsPatch } from './settings'
+import { DEFAULT_NEW_CARD_LIMIT, MAX_NEW_CARD_LIMIT, MAX_NEW_WORD_LIMIT } from './session'
 
 function errorsOf(patch: Record<string, unknown>): string[] {
   const result = validateSettingsPatch(patch)
@@ -113,5 +113,38 @@ describe('the course setting', () => {
     expect(validateSettingsPatch({ course: 'fr' })).toEqual({ ok: false, errors: ['course'] })
     expect(validateSettingsPatch({ l1: 'en' })).toEqual({ ok: true, fields: { l1: 'en' } })
     expect(DEFAULT_SETTINGS.course).toBe('en')
+  })
+})
+
+describe('newCardLimit', () => {
+  it('newCardLimit: default 5, accepts 0–20, rejects the rest', () => {
+    expect(DEFAULT_NEW_CARD_LIMIT).toBe(5)
+    expect(MAX_NEW_CARD_LIMIT).toBe(20)
+    expect(DEFAULT_SETTINGS.newCardLimit).toBe(5)
+    for (const value of [0, 5, 20]) expect(validateSettingsPatch({ newCardLimit: value }), String(value)).toEqual({ ok: true, fields: { newCardLimit: value } })
+    for (const value of [-1, 21, 2.5, '5', null, NaN]) expect(errorsOf({ newCardLimit: value }), String(value)).toEqual(['newCardLimit'])
+  })
+})
+
+describe('pausedDecks', () => {
+  it('pausedDecks: a list of distinct deck names', () => {
+    expect(DEFAULT_SETTINGS.pausedDecks).toEqual([])
+    for (const value of [[], ['basics'], ['basics', 'a:b_c-1'], Array.from({ length: MAX_PAUSED_DECKS }, (_, i) => `d${i}`)]) {
+      expect(validateSettingsPatch({ pausedDecks: value }).ok).toBe(true)
+    }
+    const tooMany = Array.from({ length: MAX_PAUSED_DECKS + 1 }, (_, i) => `d${i}`)
+    for (const value of [null, 'basics', ['Basics'], [''], ['a'.repeat(65)], ['a', 'a'], [1], tooMany]) {
+      expect(errorsOf({ pausedDecks: value }), JSON.stringify(value)?.slice(0, 40)).toEqual(['pausedDecks'])
+    }
+  })
+})
+
+describe('the card settings in stored documents', () => {
+  it('an old settings document reads the new defaults', () => {
+    expect(settingsFromFields({ newWordLimit: 7 })).toMatchObject({ newWordLimit: 7, newCardLimit: 5, pausedDecks: [] })
+  })
+
+  it('a bad stored value falls back to its default alone', () => {
+    expect(settingsFromFields({ newCardLimit: 99, pausedDecks: 'x', dailyGoal: 3 })).toMatchObject({ newCardLimit: 5, pausedDecks: [], dailyGoal: 3 })
   })
 })

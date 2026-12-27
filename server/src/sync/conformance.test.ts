@@ -68,6 +68,8 @@ describe('the server and the fake server (plan 4 contract)', () => {
           write('unit_unlock', '', { units: ['a1-02'] }),
           write('entitlement', '', { tier: 'plus' }),
           write('settings', '', { newWordLimit: 99 }),
+          write('settings', '', { newCardLimit: 21 }),
+          write('settings', '', { newCardLimit: 3, pausedDecks: ['basics'] }),
           write('word_flag', 'c:w-4', { flag: 'known' }),
         ],
       }),

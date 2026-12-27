@@ -1,4 +1,5 @@
 import {
+  cardInDailyStudy,
   composeSession,
   computeUnlocks, earnedUnlocks,
   corpusWordId,
@@ -97,17 +98,20 @@ function servableStates(ctx: Pick<StudyContext, 'corpus' | 'learner'>): Readonly
 }
 
 /**
- * The live cards the learner has not started and has not set aside, in serve order (S1): the planner's personal-card
- * source. A card with review state is the schedule's now; a deleted card is not in `ctx.cards`.
+ * The live cards in daily study that the learner has not started and has not set aside, in serve order (S1): the
+ * planner's personal-card source. A card of a paused deck brings no new card, but keeps its reviews. A card with review state is the schedule's now; a deleted card is not in `ctx.cards`.
  */
-export function newCardWords(ctx: Pick<StudyContext, 'cards' | 'learner' | 'flags'>): WordId[] {
-  return [...(ctx.cards?.keys() ?? [])].filter((wordId) => !ctx.learner.states.has(wordId) && !ctx.flags.has(wordId))
+export function newCardWords(ctx: Pick<StudyContext, 'cards' | 'learner' | 'flags' | 'settings'>): WordId[] {
+  return [...(ctx.cards ?? [])]
+    .filter(([wordId, card]) => !ctx.learner.states.has(wordId) && !ctx.flags.has(wordId) && cardInDailyStudy(card, ctx.settings.pausedDecks))
+    .map(([wordId]) => wordId)
 }
 
 /**
- * Distinct personal cards first answered today (S2). The learner's day counts of new words take in these answers too,
- * so the session subtracts them from that count before charging them again as cards: one budget, each word once.
- * Read from the review states, which hold what other devices introduced as well.
+ * Distinct personal cards first answered today (S2). The day's count of new words takes in these answers too, so the
+ * session subtracts them from it: each word is counted once, in one bucket. Course words are charged to
+ * `newWordsDoneToday` (the day's first answers minus today's cards), cards to `personalCardsDoneToday`, and each bucket
+ * to its own limit. Read from the review states, which hold what other devices introduced as well.
  */
 export function cardsIntroducedToday(ctx: Pick<StudyContext, 'learner'>, day: number): number {
   let count = 0
@@ -130,6 +134,7 @@ export function sessionPlan(ctx: StudyContext): SessionPlan {
     flags: ctx.flags,
     retention: RETENTION_TARGETS[ctx.settings.retention],
     newWordLimit: ctx.settings.newWordLimit,
+    newCardLimit: ctx.settings.newCardLimit,
     reviewCap: ctx.settings.reviewCap,
     reviewsDoneToday: counts.reviewsDone,
     newWordsDoneToday: Math.max(0, counts.newWordsDone - cardsDone),

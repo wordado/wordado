@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyGrade, localDay, RELEARN_DELAY_MS, RETENTION_TARGETS, type ReviewState } from './scheduler'
-import { composeSession, learnQueue, MAX_NEW_WORD_LIMIT, type SessionInput } from './session'
+import { composeSession, DEFAULT_NEW_CARD_LIMIT, learnQueue, MAX_NEW_WORD_LIMIT, type SessionInput } from './session'
 import { Grade, type WordFlag } from './types'
 import { corpusWordId, type WordId } from './wordId'
 
@@ -27,6 +27,7 @@ function input(over: Partial<SessionInput> = {}): SessionInput {
     flags: new Map(),
     retention: RETENTION_TARGETS.standard,
     newWordLimit: 10,
+    newCardLimit: DEFAULT_NEW_CARD_LIMIT,
     reviewCap: 100,
     reviewsDoneToday: 0,
     newWordsDoneToday: 0,
@@ -242,51 +243,64 @@ describe('words the learner chose to learn (spec §7.4)', () => {
   })
 })
 
-describe('composeSession: personal cards share the daily new-word budget', () => {
+describe('composeSession: personal cards have their own daily limit', () => {
   const cards = (from: number, n: number) => Array.from({ length: n }, (_, i) => w(from + i))
   const pathNew = cards(1, 20)
 
-  it('caps a large import at half the limit while course words wait', () => {
-    const plan = composeSession(input({ newWordLimit: 10, personalCardNew: cards(200, 50), pathNew }))
-    expect(plan.newWords).toEqual([...cards(200, 5), ...cards(1, 5)])
+  it('course words take the whole new-word limit, cards their own', () => {
+    const plan = composeSession(input({ newWordLimit: 10, newCardLimit: 5, personalCardNew: cards(200, 50), pathNew }))
+    expect(plan.newWords).toEqual([...cards(200, 5), ...cards(1, 10)])
   })
 
-  it('caps against an active collection the same way', () => {
-    const plan = composeSession(input({ newWordLimit: 6, personalCardNew: cards(200, 50), collectionNew: [w(70), w(71), w(72)], pathNew }))
-    expect(plan.newWords).toEqual([w(200), w(201), w(202), w(70), w(71), w(72)])
+  it('caps an active collection by the word limit, cards by theirs', () => {
+    const plan = composeSession(input({ newWordLimit: 2, newCardLimit: 3, personalCardNew: cards(200, 50), collectionNew: [w(70), w(71), w(72)], pathNew }))
+    expect(plan.newWords).toEqual([w(200), w(201), w(202), w(70), w(71)])
   })
 
-  it('lets cards take the whole remainder when no course word waits', () => {
-    expect(composeSession(input({ newWordLimit: 10, personalCardNew: cards(200, 50) })).newWords).toEqual(cards(200, 10))
-    const spent = input({ newWordLimit: 10, personalCardNew: cards(200, 50), states: new Map([seen(1, 3)]), pathNew: [w(1)] })
-    expect(composeSession(spent).newWords).toEqual(cards(200, 10))
+  it('Learn this word fills first from the word limit and does not touch the card limit', () => {
+    const plan = composeSession(input({ newWordLimit: 10, newCardLimit: 5, personalNew: cards(100, 8), personalCardNew: cards(200, 50), pathNew }))
+    expect(plan.newWords).toEqual([...cards(100, 8), ...cards(200, 5), w(1), w(2)])
   })
 
-  it('does not cap Learn-this-word: it fills first, then cards take what is left of their half', () => {
-    const plan = composeSession(input({ newWordLimit: 10, personalNew: cards(100, 8), personalCardNew: cards(200, 50), pathNew }))
-    expect(plan.newWords).toEqual([...cards(100, 8), w(200), w(201)])
+  it('serves a word listed as chosen and as a card once, charged to the word limit', () => {
+    const plan = composeSession(input({ newWordLimit: 2, newCardLimit: 2, personalNew: [w(200)], personalCardNew: cards(200, 5), pathNew }))
+    expect(plan.newWords).toEqual([w(200), w(201), w(202), w(1)])
   })
 
-  it('counts cards done today against the shared limit and against their half', () => {
-    const plan = composeSession(input({ newWordLimit: 10, newWordsDoneToday: 2, personalCardsDoneToday: 3, personalCardNew: cards(200, 50), pathNew }))
-    // quota 5; card cap floor(10/2) - 3 = 2
-    expect(plan.newWords).toEqual([w(200), w(201), w(1), w(2), w(3)])
+  it('charges cards done today to the card limit only', () => {
+    const plan = composeSession(input({ newWordLimit: 10, newCardLimit: 5, newWordsDoneToday: 2, personalCardsDoneToday: 3, personalCardNew: cards(200, 50), pathNew }))
+    expect(plan.newWords).toEqual([w(200), w(201), ...cards(1, 8)])
   })
 
-  it('never exceeds the limit across sessions of one day', () => {
-    const limit = 10
-    const first = composeSession(input({ newWordLimit: limit, personalCardNew: cards(200, 50), pathNew })).newWords
+  it('never exceeds either limit across sessions of one day', () => {
+    const base = { newWordLimit: 10, newCardLimit: 5 }
+    const first = composeSession(input({ ...base, personalCardNew: cards(200, 50), pathNew })).newWords
     const cardsFirst = first.filter((id) => id >= w(200)).length
+    expect(cardsFirst).toBe(5)
+    expect(first.length - cardsFirst).toBe(10)
     const second = composeSession(
-      input({ newWordLimit: limit, newWordsDoneToday: first.length - cardsFirst, personalCardsDoneToday: cardsFirst, personalCardNew: cards(200 + cardsFirst, 50), pathNew: cards(1 + first.length - cardsFirst, 20) }),
+      input({ ...base, newWordsDoneToday: first.length - cardsFirst, personalCardsDoneToday: cardsFirst, personalCardNew: cards(200 + cardsFirst, 50), pathNew: cards(1 + first.length - cardsFirst, 20) }),
     ).newWords
     expect(second).toEqual([])
   })
 
-  it('serves nothing when the daily limit is spent by cards alone, and while new words are paused', () => {
-    expect(composeSession(input({ newWordLimit: 10, personalCardsDoneToday: 10, personalCardNew: cards(200, 5) })).newWords).toEqual([])
+  it('newCardLimit 0 serves no new cards, course words still come', () => {
+    const plan = composeSession(input({ newWordLimit: 3, newCardLimit: 0, personalCardNew: cards(200, 5), pathNew }))
+    expect(plan.newWords).toEqual(cards(1, 3))
+  })
+
+  it('serves no card once the card limit is spent, however few words were done', () => {
+    expect(composeSession(input({ newCardLimit: 5, personalCardsDoneToday: 5, personalCardNew: cards(200, 5) })).newWords).toEqual([])
+  })
+
+  it('clamps newCardLimit to 0–20', () => {
+    expect(composeSession(input({ newCardLimit: 99, personalCardNew: cards(200, 50) })).newWords).toEqual(cards(200, 20))
+    expect(composeSession(input({ newCardLimit: -4, personalCardNew: cards(200, 5) })).newWords).toEqual([])
+  })
+
+  it('serves no card and no word while new words are paused', () => {
     const backlog = new Map(Array.from({ length: 6 }, (_, i) => seen(i + 1, 5)))
-    expect(composeSession(input({ states: backlog, reviewCap: 2, personalCardNew: cards(200, 5) }))).toMatchObject({ newWords: [], newWordsPaused: true })
+    expect(composeSession(input({ states: backlog, reviewCap: 2, personalCardNew: cards(200, 5), pathNew }))).toMatchObject({ newWords: [], newWordsPaused: true })
   })
 
   it('leaves out card words that are started, set aside, or already listed', () => {

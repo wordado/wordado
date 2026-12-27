@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from './card'
-import { cardSubsetScopeId, cardTopic, cardTopicKey, inCardSubset, parseCardSubsetScopeId } from './cardGroups'
+import { cardInDailyStudy, cardSubsetScopeId, cardTopic, cardTopicKey, inCardSubset, parseCardSubsetScopeId } from './cardGroups'
 import { userWordId } from './wordId'
 
 const card = (topic?: string, deck?: string): Card => ({
@@ -47,5 +47,15 @@ describe('cardGroups', () => {
     expect(cardSubsetScopeId({ deck: 'd', topic: 't' })).toBe('deck:d|topic:t')
     expect(cardSubsetScopeId({})).toBe('cards')
     for (const bad of ['cards', 'mistakes', 'junk', '', 'deck:', 'topic:']) expect(parseCardSubsetScopeId(bad)).toBeNull()
+  })
+})
+
+describe('cardInDailyStudy', () => {
+  it('cardInDailyStudy: own cards always, a deck unless paused, stale names ignored', () => {
+    expect(cardInDailyStudy(card(), ['basics'])).toBe(true)
+    expect(cardInDailyStudy(card(undefined, 'basics'), [])).toBe(true)
+    expect(cardInDailyStudy(card(undefined, 'basics'), ['basics'])).toBe(false)
+    expect(cardInDailyStudy(card(undefined, 'travel'), ['basics', 'gone'])).toBe(true)
+    expect(cardInDailyStudy(card(undefined, 'travel'), ['basics', 'travel'])).toBe(false)
   })
 })

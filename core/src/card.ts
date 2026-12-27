@@ -1,3 +1,4 @@
+import { isCardDeck } from './cardDeck'
 import { isSupportedL1 } from './settings'
 import type { WordId } from './wordId'
 
@@ -28,10 +29,7 @@ export const CARD_LIMITS = {
   topic: 40,
 } as const
 
-/** Characters a card's deck may use. */
-export const CARD_DECK_PATTERN = /^[a-z0-9:_-]+$/
-export const isCardDeck = (value: unknown): value is string =>
-  typeof value === 'string' && value.length >= 1 && value.length <= CARD_LIMITS.deck && CARD_DECK_PATTERN.test(value)
+export { CARD_DECK_PATTERN, isCardDeck, MAX_CARD_DECK_LENGTH } from './cardDeck'
 
 export interface PhraseContent {
   type: 'phrase'

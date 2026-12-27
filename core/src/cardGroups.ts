@@ -49,3 +49,7 @@ export const parseCardSubsetScopeId = (id: string): CardSubset | null => {
   if (topic === '') return null
   return { ...(deck !== undefined ? { deck } : {}), topic }
 }
+
+/** Whether the card may bring new cards: own cards always, an imported deck unless it is paused. A paused name no card uses is ignored. */
+export const cardInDailyStudy = (card: Pick<Card, 'deck'>, pausedDecks: readonly string[]): boolean =>
+  card.deck === undefined || !pausedDecks.includes(card.deck)

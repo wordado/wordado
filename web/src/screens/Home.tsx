@@ -91,7 +91,7 @@ export function Home() {
 
         {cardStats.notServed !== null && (
           <p className="note cards-not-served">
-            {t(cardStats.notServed === 'paused' ? 'cards.notServed.paused' : 'cards.notServed.shared')}{' '}
+            {t(cardStats.notServed === 'paused' ? 'cards.notServed.paused' : 'cards.notServed.limit')}{' '}
             <Link to={{ name: 'practice-words', mode: null, cards: true }}>{t('cards.notServed.link')}</Link>
           </p>
         )}

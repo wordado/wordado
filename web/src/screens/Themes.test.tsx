@@ -1,6 +1,6 @@
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { corpusWordId, Grade, parseCardFile, previewImport, themeEntries } from '@wordado/core'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { answerNew, renderWith, setup, setupTrial, withMoreThemes } from '../test/fixtures'
 import { Themes } from './Themes'
 
@@ -503,9 +503,9 @@ describe('Themes in a trial with a leftover chosen theme (#290)', () => {
 
 type Ctx = Awaited<ReturnType<typeof setup>>
 const addCard = (ctx: Ctx, content: Parameters<Ctx['client']['addCard']>[0]) => act(() => ctx.client.addCard(content, 'manual', ctx.client.snapshot.corpus!.l1))
-const importDeck = async (ctx: Ctx, deck: string, texts: readonly string[]) => {
+const importDeck = async (ctx: Ctx, deck: string, texts: readonly string[], idBase = 0) => {
   const { client } = ctx
-  const file = { format: 'wordado-cards-1', target: 'en', l1: client.l1, cards: texts.map((text, i) => ({ id: `00000000-0000-4000-9000-${String(i).padStart(12, '0')}`, revision: 1, source: deck, type: 'phrase', text, meaning: 'm' })) }
+  const file = { format: 'wordado-cards-1', target: 'en', l1: client.l1, cards: texts.map((text, i) => ({ id: `00000000-0000-4000-9000-${String(idBase + i).padStart(12, '0')}`, revision: 1, source: deck, type: 'phrase', text, meaning: 'm' })) }
   const parse = parseCardFile(file, { byteLength: 100, learnerL1: client.l1 })
   if (!parse.ok) throw new Error(parse.reason)
   const preview = previewImport(parse, { existing: new Map(), courseText: () => null, foldText: (x: string) => x.toLowerCase(), keepBoth: new Set(), restore: new Set() })
@@ -627,5 +627,81 @@ describe('Themes: the My cards group', () => {
     const items = [...group('My cards').querySelectorAll('li')]
     expect(items).toHaveLength(4)
     for (const li of items) expect(li.className).toBe('panel theme-card is-studied')
+  })
+
+  describe('the daily-study switch of an imported deck', () => {
+    const pause = () => screen.getByRole('button', { name: 'Pause basics' })
+
+    it('an imported deck says it is in daily study and offers Pause', async () => {
+      renderWith(<Themes />, await withCards())
+      const deck = within(card('basics'))
+      expect(deck.getByText('In daily study').textContent).toBe('✓ In daily study')
+      expect(deck.getByRole('button', { name: 'Pause basics' }).textContent).toBe('Pause')
+      expect(deck.getByRole('link', { name: 'Practise this deck: basics' })).toBeTruthy()
+      expect(deck.queryByText('Paused')).toBeNull()
+    })
+
+    it('a paused deck says Paused and offers Add to daily study', async () => {
+      const ctx = await withCards()
+      await act(() => ctx.client.updateSettings({ pausedDecks: ['basics'] }))
+      renderWith(<Themes />, ctx)
+      const deck = within(card('basics'))
+      expect(deck.getByText('Paused')).toBeTruthy()
+      expect(deck.queryByText('In daily study')).toBeNull()
+      expect(deck.getByRole('button', { name: 'Add basics to daily study' }).textContent).toBe('Add to daily study')
+      expect(deck.getByRole('link', { name: 'Practise this deck: basics' })).toBeTruthy()
+    })
+
+    it('own cards, My cards and Mistake hunt have no daily-study switch', async () => {
+      renderWith(<Themes />, await withCards())
+      for (const title of ['My cards', 'Own cards', 'Mistake hunt']) {
+        expect(within(card(title)).queryByRole('button')).toBeNull()
+        expect(within(card(title)).queryByText('In daily study')).toBeNull()
+      }
+    })
+
+    it('Pause and Add to daily study save the paused decks, dropping names with no cards', async () => {
+      const ctx = await withCards()
+      await importDeck(ctx, 'travel', ['at the airport'], 100)
+      await act(() => ctx.client.updateSettings({ pausedDecks: ['gone', 'travel'] }))
+      renderWith(<Themes />, ctx)
+      await act(async () => fireEvent.click(pause()))
+      expect(ctx.client.snapshot.settings.pausedDecks).toEqual(['travel', 'basics'])
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add travel to daily study' })))
+      expect(ctx.client.snapshot.settings.pausedDecks).toEqual(['basics'])
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add basics to daily study' })))
+      expect(ctx.client.snapshot.settings.pausedDecks).toEqual([])
+    })
+
+    it('two quick Pause clicks both stay paused', async () => {
+      const ctx = await withCards()
+      await importDeck(ctx, 'travel', ['at the airport'], 100)
+      renderWith(<Themes />, ctx)
+      const first = screen.getByRole('button', { name: 'Pause basics' })
+      const second = screen.getByRole('button', { name: 'Pause travel' })
+      await act(async () => {
+        fireEvent.click(first)
+        fireEvent.click(second)
+      })
+      await waitFor(() => expect(ctx.client.snapshot.settings.pausedDecks.slice().sort()).toEqual(['basics', 'travel']))
+    })
+
+    it("says the deck's new state in the status line", async () => {
+      renderWith(<Themes />, await withCards())
+      await act(async () => fireEvent.click(pause()))
+      expect(status()).toBe('basics is paused: it brings no new cards.')
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add basics to daily study' })))
+      expect(status()).toBe('basics is in daily study.')
+    })
+
+    it('says why a deck could not be paused', async () => {
+      const ctx = await withCards()
+      vi.spyOn(ctx.client, 'updateSettings').mockRejectedValueOnce(new Error('offline'))
+      renderWith(<Themes />, ctx)
+      await act(async () => fireEvent.click(pause()))
+      expect(status()).toContain('Your change wasn’t saved')
+      expect(ctx.client.snapshot.settings.pausedDecks).toEqual([])
+      expect(screen.getByRole('button', { name: 'Pause basics' })).toBeTruthy()
+    })
   })
 })

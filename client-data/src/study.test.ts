@@ -121,29 +121,76 @@ describe('sessionPlan with personal cards (S1, S2)', () => {
     expect(sessionPlan(ctx({ cards: cardMap(card), now: env.now() })).reviews).toContain(card.wordId)
   })
 
-  it('takes at most half the limit while course words wait, then the card answered today counts against the shared limit', async () => {
+  const isCard = (id: string) => id.startsWith('u:')
+  const flash = { mode: 'flashcard', direction: 'l1_to_en' } as const
+
+  it('serves cards up to New cards a day and course words up to New words a day', async () => {
     const { db, env, learner, ctx } = await setup()
     const cards = [1, 2, 3, 4, 5, 6].map(phraseCard)
-    const settings = { ...DEFAULT_SETTINGS, newWordLimit: 4 }
+    const settings = { ...DEFAULT_SETTINGS, newWordLimit: 4, newCardLimit: 2 }
     const first = sessionPlan(ctx({ cards: cardMap(...cards), settings }))
-    expect(first.newWords.filter((id) => id.startsWith('u:'))).toHaveLength(2)
-    expect(first.newWords).toHaveLength(4)
-    await appendAnswer(db, env, learner, answer(cards[0]!.wordId, { mode: 'flashcard', direction: 'l1_to_en' }))
+    expect(first.newWords.filter(isCard)).toHaveLength(2)
+    expect(first.newWords.filter((id) => !isCard(id))).toHaveLength(4)
+    await appendAnswer(db, env, learner, answer(cards[0]!.wordId, flash))
     const after = sessionPlan(ctx({ cards: cardMap(...cards), settings, now: env.now() }))
-    // One card done: the budget has three left, of which one more card fits under the half cap.
-    expect(after.newWords).toHaveLength(3)
-    expect(after.newWords.filter((id) => id.startsWith('u:'))).toHaveLength(1)
+    expect(after.newWords.filter(isCard)).toHaveLength(1)
+    expect(after.newWords.filter((id) => !isCard(id))).toHaveLength(4)
   })
 
-  it('charges a course word and a card to the same limit, each once', async () => {
+  it('counts each word once: a card answered today against cards, a course word against words', async () => {
     const { db, env, learner, ctx } = await setup()
-    const cards = [1, 2, 3].map(phraseCard)
-    const settings = { ...DEFAULT_SETTINGS, newWordLimit: 4 }
+    const cards = [1, 2, 3, 4].map(phraseCard)
+    const settings = { ...DEFAULT_SETTINGS, newWordLimit: 4, newCardLimit: 3 }
     await appendAnswer(db, env, learner, answer('c:hello-1'))
-    await appendAnswer(db, env, learner, answer(cards[0]!.wordId, { mode: 'flashcard', direction: 'l1_to_en' }))
+    await appendAnswer(db, env, learner, answer(cards[0]!.wordId, flash))
     const plan = sessionPlan(ctx({ cards: cardMap(...cards), settings, now: env.now() }))
-    // Two of four are done today: two remain, not one (a card counted twice) and not three.
-    expect(plan.newWords).toHaveLength(2)
+    // Words: 4 - 1 = 3 (the card is not one of them). Cards: 3 - 1 = 2.
+    expect(plan.newWords.filter((id) => !isCard(id))).toHaveLength(3)
+    expect(plan.newWords.filter(isCard)).toHaveLength(2)
+  })
+
+  it('New cards a day 0 serves no new card', async () => {
+    const { ctx } = await setup()
+    const plan = sessionPlan(ctx({ cards: cardMap(...[1, 2].map(phraseCard)), settings: { ...DEFAULT_SETTINGS, newCardLimit: 0 } }))
+    expect(plan.newWords.filter(isCard)).toEqual([])
+    expect(plan.newWords).toHaveLength(10)
+  })
+
+  describe('paused decks', () => {
+    const inDeck = (n: number, deck: string): Card => ({ ...phraseCard(n), deck })
+
+    it('a paused deck brings no new cards; own cards and other decks still come', async () => {
+      const { ctx } = await setup()
+      const [own, basics, travel, food] = [phraseCard(1), inDeck(2, 'basics'), inDeck(3, 'travel'), inDeck(4, 'food')]
+      const settings = { ...DEFAULT_SETTINGS, pausedDecks: ['basics', 'travel'] }
+      const plan = sessionPlan(ctx({ cards: cardMap(own, basics, travel, food), settings }))
+      expect(plan.newWords.filter(isCard)).toEqual([own.wordId, food.wordId])
+    })
+
+    it("a paused deck's started cards keep their reviews", async () => {
+      const { db, env, learner, ctx } = await setup()
+      const card = inDeck(1, 'basics')
+      await appendAnswer(db, env, learner, answer(card.wordId, flash))
+      env.advance(3 * 86_400_000)
+      const settings = { ...DEFAULT_SETTINGS, pausedDecks: ['basics'] }
+      expect(sessionPlan(ctx({ cards: cardMap(card), settings, now: env.now() })).reviews).toContain(card.wordId)
+    })
+
+    it('a paused name with no cards changes nothing', async () => {
+      const { ctx } = await setup()
+      const cards = cardMap(phraseCard(1), inDeck(2, 'basics'))
+      const plain = sessionPlan(ctx({ cards }))
+      expect(sessionPlan(ctx({ cards, settings: { ...DEFAULT_SETTINGS, pausedDecks: ['gone'] } }))).toEqual(plain)
+    })
+
+    it('a card started today still counts after its deck is paused', async () => {
+      const { db, env, learner, ctx } = await setup()
+      const cards = [inDeck(1, 'basics'), phraseCard(2), phraseCard(3), phraseCard(4)]
+      await appendAnswer(db, env, learner, answer(cards[0]!.wordId, flash))
+      const settings = { ...DEFAULT_SETTINGS, newCardLimit: 2, pausedDecks: ['basics'] }
+      const plan = sessionPlan(ctx({ cards: cardMap(...cards), settings, now: env.now() }))
+      expect(plan.newWords.filter(isCard)).toEqual([cards[1]!.wordId])
+    })
   })
 
   it('gives a learner with no cards the same plan as before (X1)', async () => {

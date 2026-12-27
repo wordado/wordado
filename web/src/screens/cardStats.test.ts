@@ -1,5 +1,5 @@
-import type { Card, ReviewState, SessionPlan, WordFlag, WordId } from '@wordado/core'
-import { userWordId } from '@wordado/core'
+import type { Card, ReviewState, SessionPlan, Settings, WordFlag, WordId } from '@wordado/core'
+import { DEFAULT_SETTINGS, userWordId } from '@wordado/core'
 import { describe, expect, it } from 'vitest'
 import { cardStats } from './cardStats'
 
@@ -19,8 +19,11 @@ function state(wordId: WordId, over: Partial<ReviewState> = {}): ReviewState {
 function plan(over: Partial<SessionPlan> = {}): SessionPlan {
   return { reviews: [], newWords: [], backlogTotal: 0, newWordsPaused: false, ...over }
 }
-function snap(cards: [WordId, Card][], p: SessionPlan | null, states: [WordId, ReviewState][] = [], flags: [WordId, WordFlag][] = []) {
-  return { cards: new Map(cards), states: new Map(states), flags: new Map(flags), plan: p }
+function snap(cards: [WordId, Card][], p: SessionPlan | null, states: [WordId, ReviewState][] = [], flags: [WordId, WordFlag][] = [], settings: Partial<Settings> = {}) {
+  return { cards: new Map(cards), states: new Map(states), flags: new Map(flags), plan: p, settings: { ...DEFAULT_SETTINGS, ...settings } }
+}
+function inDeck([wordId, card]: [WordId, Card], deck: string): [WordId, Card] {
+  return [wordId, { ...card, deck }]
 }
 
 describe('cardStats', () => {
@@ -56,8 +59,8 @@ describe('cardStats', () => {
     const cards: [WordId, Card][] = [[a, inDeck(ca, 'b-deck')], [b, inDeck(cb, 'b-deck')], [c, inDeck(cc, 'A-deck')], [d, cd]]
     const stats = cardStats(snap(cards, plan({ reviews: [a], newWords: [c] }), [[a, state(a)], [b, state(b)]]), TODAY)
     expect(stats.decks).toEqual([
-      { deck: 'A-deck', total: 1, started: 0, due: 1 },
-      { deck: 'b-deck', total: 2, started: 2, due: 1 },
+      { deck: 'A-deck', total: 1, started: 0, due: 1, inDailyStudy: true },
+      { deck: 'b-deck', total: 2, started: 2, due: 1, inDailyStudy: true },
     ])
   })
 
@@ -89,8 +92,20 @@ describe('cardStats', () => {
 
   it('says none came up when new cards wait and the plan serves none', () => {
     const [a, ca] = phrase(1)
-    expect(cardStats(snap([[a, ca]], plan()), TODAY).notServed).toBe('shared')
+    expect(cardStats(snap([[a, ca]], plan(), [], [], { newCardLimit: 0 }), TODAY).notServed).toBe('limit')
     expect(cardStats(snap([[a, ca]], plan({ newWordsPaused: true })), TODAY).notServed).toBe('paused')
+    expect(cardStats(snap([[a, ca]], plan()), TODAY).notServed).toBeNull()
+  })
+
+  it('stays silent when every waiting card sits in a paused deck, and marks which decks are in daily study', () => {
+    const basics = inDeck(phrase(1), 'basics')
+    const travel = inDeck(phrase(2), 'travel')
+    const paused = { newCardLimit: 0, pausedDecks: ['basics', 'travel'] }
+    expect(cardStats(snap([basics, travel], plan(), [], [], paused), TODAY).notServed).toBeNull()
+    const some = cardStats(snap([basics, travel], plan(), [], [], { newCardLimit: 0, pausedDecks: ['basics'] }), TODAY)
+    expect(some.notServed).toBe('limit')
+    expect(some.decks.map((d) => [d.deck, d.inDailyStudy])).toEqual([['basics', false], ['travel', true]])
+    expect(cardStats(snap([basics], plan()), TODAY).decks[0]!.inDailyStudy).toBe(true)
   })
 
   it('says nothing once a card was introduced today, or when the plan serves one, or with no cards, or when every card is started', () => {

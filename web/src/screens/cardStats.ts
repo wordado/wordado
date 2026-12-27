@@ -1,5 +1,5 @@
 import { useClientSnapshot, type ClientSnapshot } from '@wordado/client-data'
-import { localDay, masteryTier, type MasteryTier, type WordId } from '@wordado/core'
+import { cardInDailyStudy, localDay, masteryTier, type MasteryTier, type WordId } from '@wordado/core'
 import { useMemo } from 'react'
 import { useApp } from '../app/context'
 import { cardCollator } from './cardList'
@@ -15,6 +15,8 @@ export interface CardGroupProgress {
 
 export interface DeckProgress extends CardGroupProgress {
   readonly deck: string
+  /** False while the learner has paused the deck: it brings no new cards. */
+  readonly inDailyStudy: boolean
 }
 
 /** Every number the screens show about the learner's own cards. */
@@ -34,12 +36,12 @@ export interface CardStats {
   /** The same, for mistake cards only. */
   readonly mistakesDue: number
   readonly stages: Readonly<Record<MasteryTier, number>>
-  /** Why none of the cards came up today: they share the daily new-word quota, or new words are paused. */
-  readonly notServed: 'shared' | 'paused' | null
+  /** Why none of the cards came up today: New cards a day is 0, or new words are paused. Cards of a paused deck are not waited for. */
+  readonly notServed: 'limit' | 'paused' | null
 }
 
-export function cardStats(snapshot: Pick<ClientSnapshot, 'cards' | 'states' | 'flags' | 'plan'>, today: number): CardStats {
-  const { cards, states, flags, plan } = snapshot
+export function cardStats(snapshot: Pick<ClientSnapshot, 'cards' | 'states' | 'flags' | 'plan' | 'settings'>, today: number): CardStats {
+  const { cards, states, flags, plan, settings } = snapshot
   const stages: Record<MasteryTier, number> = { new: 0, learning: 0, young: 0, mature: 0 }
   const served = new Set<WordId>(plan ? [...plan.reviews, ...plan.newWords] : [])
   let phrases = 0
@@ -77,12 +79,12 @@ export function cardStats(snapshot: Pick<ClientSnapshot, 'cards' | 'states' | 'f
     group.total += 1
     if (isStarted) group.started += 1
     if (isDue) group.due += 1
-    if (!state && !flags.has(wordId)) waiting = true
+    if (!state && !flags.has(wordId) && cardInDailyStudy(card, settings.pausedDecks)) waiting = true
     if (state?.introducedDay === today) introducedToday = true
   }
   const total = cards.size
   const silent = plan === null || total === 0 || !waiting || due > 0 || introducedToday
-  const decks = [...byDeck].map(([deck, g]) => ({ deck, ...g })).sort((a, b) => cardCollator.compare(a.deck, b.deck))
+  const decks = [...byDeck].map(([deck, g]) => ({ deck, ...g, inDailyStudy: !settings.pausedDecks.includes(deck) })).sort((a, b) => cardCollator.compare(a.deck, b.deck))
   return {
     total,
     phrases,
@@ -94,13 +96,13 @@ export function cardStats(snapshot: Pick<ClientSnapshot, 'cards' | 'states' | 'f
     own,
     decks,
     stages,
-    notServed: silent ? null : plan.newWordsPaused ? 'paused' : 'shared',
+    notServed: silent ? null : plan.newWordsPaused ? 'paused' : settings.newCardLimit === 0 ? 'limit' : null,
   }
 }
 
 export function useCardStats(): CardStats {
-  const { cards, states, flags, plan } = useClientSnapshot()
+  const { cards, states, flags, plan, settings } = useClientSnapshot()
   const { env } = useApp()
   const today = localDay(env.now(), env.tzOffsetMin())
-  return useMemo(() => cardStats({ cards, states, flags, plan }, today), [cards, states, flags, plan, today])
+  return useMemo(() => cardStats({ cards, states, flags, plan, settings }, today), [cards, states, flags, plan, settings, today])
 }

@@ -274,10 +274,10 @@ describe('Home: listening follows the connection and the audio setting (spec §9
 
     it('says once, kindly, that no card came up today, with a way to practise them', async () => {
       const ctx = await setup()
-      await ctx.client.updateSettings({ newWordLimit: 1 })
+      await ctx.client.updateSettings({ newCardLimit: 0 })
       await phrase(ctx, 'one')
       renderWith(<Home />, ctx)
-      expect(document.querySelector('.cards-not-served')?.textContent).toContain('None of your cards came up today')
+      expect(document.querySelector('.cards-not-served')?.textContent).toContain('None of your cards came up today: New cards a day is set to 0.')
       expect(screen.getByRole('link', { name: 'Practise them now' }).getAttribute('href')).toBe('/practice/words?scope=cards')
     })
 
