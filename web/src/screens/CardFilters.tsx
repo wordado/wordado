@@ -1,26 +1,24 @@
 import type { CardType, MasteryTier } from '@wordado/core'
 import { Quote, Search, SlidersHorizontal, TriangleAlert, X } from 'lucide-react'
-import { useEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
 import { usePopover } from '../app/usePopover'
 import { useT, type MessageKey } from '../i18n/i18n'
-import type { CardGrouping, CardOptions, CardSort, DeckFilter, TopicFilter } from './cardList'
+import type { CardGrouping, CardOptions, CardSort } from './cardList'
 
 export const STAGES: readonly MasteryTier[] = ['new', 'learning', 'young', 'mature']
 const TYPES = ['all', 'phrase', 'error'] as const
-const SORTS = ['due', 'newest', 'az', 'stage'] as const
+const SORTS = ['due', 'newest', 'az'] as const
 
 export interface LibraryFilters {
   readonly type: 'all' | CardType
   readonly stage: 'all' | MasteryTier
-  readonly topic: TopicFilter
-  readonly deck: DeckFilter
 }
 
-export const NO_FILTERS: LibraryFilters = { type: 'all', stage: 'all', topic: 'all', deck: 'all' }
+export const NO_FILTERS: LibraryFilters = { type: 'all', stage: 'all' }
 
-const FILTER_KEYS = ['type', 'stage', 'deck', 'topic'] as const
+const FILTER_KEYS = ['type', 'stage'] as const
 
-/** How many of the four filters are set. */
+/** How many of the two filters are set. */
 export const activeFilterCount = (f: LibraryFilters): number => FILTER_KEYS.filter((key) => f[key] !== 'all').length
 
 /** A stage as a ring filled one quarter (new) to four quarters (mature), in the stage's own colour. */
@@ -56,8 +54,18 @@ export interface CardSearchRowProps {
   readonly children?: ReactNode
 }
 
-const topicValue = (f: TopicFilter): string => (typeof f === 'string' ? f : `t:${f.key}`)
-const deckValue = (f: DeckFilter): string => (typeof f === 'string' ? f : `d:${f.deck}`)
+/** One labelled row of pressed-state chip buttons in the filters popover. */
+function ChipRow(props: { readonly label: string; readonly children: ReactNode }): ReactElement {
+  const id = useId()
+  return (
+    <div className="cards-filter-row" role="group" aria-labelledby={id}>
+      <span id={id} className="cards-filter-label">
+        {props.label}
+      </span>
+      <div className="cards-chips">{props.children}</div>
+    </div>
+  )
+}
 
 /** The search field with its Filters button, and the one popover of choices that button opens. */
 export function CardSearchRow(props: CardSearchRowProps): ReactElement {
@@ -84,103 +92,43 @@ export function CardSearchRow(props: CardSearchRowProps): ReactElement {
         {open && (
           <div className="popover-panel menu-panel cards-filter-panel" id={panelId} role="group" aria-label={t('cards.filters')}>
             {showType && (
-              <fieldset className="choices segmented-field">
-                <legend>{t('cards.filter.type')}</legend>
-                <div className="segmented">
-                  {TYPES.map((value) => (
-                    <label key={value}>
-                      <input type="radio" name="cards-type" value={value} checked={filters.type === value} onChange={() => set({ type: value })} />
-                      {value === 'phrase' && <Quote aria-hidden="true" size={16} />}
-                      {value === 'error' && <TriangleAlert className="menu-icon-mistake" aria-hidden="true" size={16} />}
-                      <span>
-                        {t(`cards.types.${value}` as MessageKey)} {value === 'all' ? counts.total : value === 'phrase' ? counts.phrases : counts.mistakes}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              <ChipRow label={t('cards.filter.show')}>
+                {TYPES.map((value) => (
+                  <button key={value} type="button" aria-pressed={filters.type === value} onClick={() => set({ type: value })}>
+                    {value === 'phrase' && <Quote aria-hidden="true" size={16} />}
+                    {value === 'error' && <TriangleAlert className="menu-icon-mistake" aria-hidden="true" size={16} />}
+                    <span>
+                      {t(`cards.types.${value}` as MessageKey)} {value === 'all' ? counts.total : value === 'phrase' ? counts.phrases : counts.mistakes}
+                    </span>
+                  </button>
+                ))}
+              </ChipRow>
             )}
-            <fieldset className="choices cards-filter-list cards-filter-stage">
-              <legend>{t('cards.filter.stage')}</legend>
-              <label>
-                <input type="radio" name="cards-stage" value="all" checked={filters.stage === 'all'} onChange={() => set({ stage: 'all' })} />
-                <span>{t('cards.filter.allStages')}</span>
-              </label>
+            <ChipRow label={t('cards.filter.stage')}>
               {STAGES.map((tier) => (
-                <label key={tier}>
-                  <input type="radio" name="cards-stage" value={tier} checked={filters.stage === tier} onChange={() => set({ stage: tier })} />
+                <button key={tier} type="button" aria-pressed={filters.stage === tier} onClick={() => set({ stage: filters.stage === tier ? 'all' : tier })}>
                   <StageRing tier={tier} />
                   <span>{t(`tier.${tier}` as MessageKey)}</span>
                   <span className="cards-filter-count">{counts.stages[tier]}</span>
-                </label>
+                </button>
               ))}
-            </fieldset>
-            {options.decks.length > 0 && (
-              <fieldset className="choices cards-filter-list">
-                <legend>{t('cards.filter.deck')}</legend>
-                <label>
-                  <input type="radio" name="cards-deck" value="all" checked={filters.deck === 'all'} onChange={() => set({ deck: 'all' })} />
-                  <span>{t('cards.filter.allDecks')}</span>
-                </label>
-                {options.decks.map((option) => (
-                  <label key={option.deck}>
-                    <input type="radio" name="cards-deck" value={`d:${option.deck}`} checked={deckValue(filters.deck) === `d:${option.deck}`} onChange={() => set({ deck: { deck: option.deck } })} />
-                    <span>{t('cards.filter.option', { label: option.deck, count: option.count })}</span>
-                  </label>
-                ))}
-                {options.ownCards > 0 && (
-                  <label>
-                    <input type="radio" name="cards-deck" value="none" checked={filters.deck === 'none'} onChange={() => set({ deck: 'none' })} />
-                    <span>{t('cards.ownCards')}</span>
-                    <span className="cards-filter-count">{options.ownCards}</span>
-                  </label>
-                )}
-              </fieldset>
-            )}
+            </ChipRow>
             {options.topics.length > 0 && (
-              <fieldset className="choices cards-filter-list">
-                <legend>{t('cards.filter.topic')}</legend>
-                <label>
-                  <input type="radio" name="cards-topic" value="all" checked={filters.topic === 'all'} onChange={() => set({ topic: 'all' })} />
-                  <span>{t('cards.filter.allTopics')}</span>
-                </label>
-                {options.topics.map((option) => (
-                  <label key={option.key}>
-                    <input type="radio" name="cards-topic" value={`t:${option.key}`} checked={topicValue(filters.topic) === `t:${option.key}`} onChange={() => set({ topic: { key: option.key } })} />
-                    <span>{t('cards.filter.option', { label: option.label, count: option.count })}</span>
-                  </label>
+              <ChipRow label={t('cards.group.label')}>
+                {(['deck', 'topic'] as const).map((value) => (
+                  <button key={value} type="button" aria-pressed={props.grouping === value} onClick={() => props.onGrouping(value)}>
+                    {t(`cards.group.${value}` as MessageKey)}
+                  </button>
                 ))}
-                {options.untopiced > 0 && (
-                  <label>
-                    <input type="radio" name="cards-topic" value="none" checked={filters.topic === 'none'} onChange={() => set({ topic: 'none' })} />
-                    <span>{t('cards.filter.noTopic')}</span>
-                    <span className="cards-filter-count">{options.untopiced}</span>
-                  </label>
-                )}
-              </fieldset>
+              </ChipRow>
             )}
-            <fieldset className="choices cards-filter-list cards-filter-sort">
-              <legend>{t('cards.sort.label')}</legend>
+            <ChipRow label={t('cards.sort.label')}>
               {SORTS.map((value) => (
-                <label key={value}>
-                  <input type="radio" name="cards-sort" value={value} checked={props.sort === value} onChange={() => props.onSort(value)} />
-                  <span>{t(`cards.sort.${value}` as MessageKey)}</span>
-                </label>
+                <button key={value} type="button" aria-pressed={props.sort === value} onClick={() => props.onSort(value)}>
+                  {t(`cards.sort.${value}` as MessageKey)}
+                </button>
               ))}
-            </fieldset>
-            {options.topics.length > 0 && (
-              <fieldset className="choices segmented-field">
-                <legend>{t('cards.group.label')}</legend>
-                <div className="segmented">
-                  {(['deck', 'topic'] as const).map((value) => (
-                    <label key={value}>
-                      <input type="radio" name="cards-group" value={value} checked={props.grouping === value} onChange={() => props.onGrouping(value)} />
-                      <span>{t(`cards.sort.${value}` as MessageKey)}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
+            </ChipRow>
           </div>
         )}
       </div>

@@ -1,20 +1,15 @@
 import { cardTopic, cardTopicKey, dueDay, masteryTier, searchCards, type Card, type CardType, type MasteryTier, type ReviewState, type WordId } from '@wordado/core'
 
-export type CardSort = 'due' | 'newest' | 'az' | 'stage'
+export type CardSort = 'due' | 'newest' | 'az'
 export const DEFAULT_CARD_SORT: CardSort = 'due'
 
 export type CardGrouping = 'deck' | 'topic'
 export const DEFAULT_CARD_GROUPING: CardGrouping = 'deck'
 
-export type TopicFilter = 'all' | 'none' | { readonly key: string }
-export type DeckFilter = 'all' | 'none' | { readonly deck: string }
-
 export interface CardListFilters {
   readonly query: string
   readonly type: 'all' | CardType
   readonly stage: 'all' | MasteryTier
-  readonly topic: TopicFilter
-  readonly deck: DeckFilter
 }
 
 export interface CardOptions {
@@ -98,7 +93,7 @@ export const keepsSearchRank = (filters: Pick<CardListFilters, 'query'>, sort: C
  * order. Callers pass the result to `sortCards`, except when `keepsSearchRank` says the rank is to stay.
  */
 export function filterCards(cards: ReadonlyMap<WordId, Card>, states: ReadonlyMap<WordId, ReviewState>, filters: CardListFilters): Card[] {
-  const { query, type, stage, topic, deck } = filters
+  const { query, type, stage } = filters
   const candidates: Card[] = []
   if (query.trim() === '') candidates.push(...cards.values())
   else
@@ -109,16 +104,9 @@ export function filterCards(cards: ReadonlyMap<WordId, Card>, states: ReadonlyMa
   return candidates.filter((card) => {
     if (type !== 'all' && card.content.type !== type) return false
     if (stage !== 'all' && masteryTier(states.get(card.wordId)) !== stage) return false
-    if (topic !== 'all') {
-      const own = cardTopic(card)
-      if (topic === 'none' ? own !== undefined : own === undefined || cardTopicKey(own) !== topic.key) return false
-    }
-    if (deck !== 'all' && (deck === 'none' ? card.deck !== undefined : card.deck !== deck.deck)) return false
     return true
   })
 }
-
-const STAGE_RANK: Readonly<Record<MasteryTier, number>> = { new: 0, learning: 1, young: 2, mature: 3 }
 
 export function sortCards(list: readonly Card[], sort: CardSort, ctx: SortContext): Card[] {
   const { states, served, retention } = ctx
@@ -146,8 +134,6 @@ export function sortCards(list: readonly Card[], sort: CardSort, ctx: SortContex
       })
     case 'az':
       return sorted.sort(byHead)
-    case 'stage':
-      return sorted.sort((a, b) => STAGE_RANK[masteryTier(states.get(a.wordId))] - STAGE_RANK[masteryTier(states.get(b.wordId))] || due(a, b))
     default:
       return sorted.sort(due)
   }

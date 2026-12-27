@@ -51,48 +51,67 @@ describe('CardSearchRow', () => {
     expect(screen.queryByRole('group', { name: 'Filters' })).toBeNull()
     fireEvent.click(button())
     expect(screen.getAllByRole('group', { name: 'Filters' })).toHaveLength(1)
-    fireEvent.keyDown(screen.getByRole('radio', { name: /Newest/ }), { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('button', { name: /Newest/ }), { key: 'Escape' })
     expect(screen.queryByRole('group', { name: 'Filters' })).toBeNull()
     expect(document.activeElement).toBe(button())
   })
 
-  it('the type choice shows only when phrases and mistakes both exist', async () => {
+  it('the Show row shows only when phrases and mistakes both exist; the panel has no radio', async () => {
     await mount()
     fireEvent.click(button())
-    expect(screen.getByRole('radio', { name: /Mistakes 4/ })).toBeTruthy()
+    const show = within(screen.getByRole('group', { name: 'Show' }))
+    expect(show.getByRole('button', { name: /Mistakes 4/ })).toBeTruthy()
+    expect(screen.queryAllByRole('radio')).toHaveLength(0)
     cleanup()
     await mount({ counts: { ...COUNTS, mistakes: 0 } })
     fireEvent.click(button())
-    expect(screen.queryByRole('radio', { name: /Mistakes/ })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Show' })).toBeNull()
   })
 
-  it('deck and topic sections show only when present, with counts and Own cards / No topic', async () => {
+  it('stage chips toggle: pressing the pressed chip clears the stage', async () => {
     await mount()
     fireEvent.click(button())
-    expect(screen.getByRole('radio', { name: 'Starter (4)' })).toBeTruthy()
-    expect(screen.getByRole('radio', { name: /Own cards/ })).toBeTruthy()
-    expect(screen.getByRole('radio', { name: 'Travel (3)' })).toBeTruthy()
-    expect(screen.getByRole('radio', { name: /No topic/ })).toBeTruthy()
-    expect(screen.getByRole('radio', { name: /By topic/ })).toBeTruthy()
+    const stage = () => within(screen.getByRole('group', { name: 'Stage' }))
+    fireEvent.click(stage().getByRole('button', { name: /New 5/ }))
+    expect(state().filters.stage).toBe('new')
+    expect(stage().getByRole('button', { name: /New 5/ }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(stage().getByRole('button', { name: /New 5/ }))
+    expect(state().filters.stage).toBe('all')
+  })
+
+  it('Group by shows only when topics exist; there is no Deck or Topic filter group', async () => {
+    await mount()
+    fireEvent.click(button())
+    const group = within(screen.getByRole('group', { name: 'Group by' }))
+    expect(group.getByRole('button', { name: 'Deck' })).toBeTruthy()
+    expect(group.getByRole('button', { name: 'Topic' })).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Deck' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Topic' })).toBeNull()
+    expect(screen.queryByText(/All decks|All topics/)).toBeNull()
     cleanup()
     await mount({ options: EMPTY })
     fireEvent.click(button())
-    expect(screen.queryByRole('group', { name: 'Deck' })).toBeNull()
-    expect(screen.queryByRole('group', { name: 'Topic' })).toBeNull()
-    expect(screen.queryByRole('group', { name: 'Group' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Group by' })).toBeNull()
     expect(screen.getByRole('group', { name: 'Stage' })).toBeTruthy()
+  })
+
+  it('sort chips are Due first, Newest, A–Z; there is no By stage', async () => {
+    await mount()
+    fireEvent.click(button())
+    const sort = within(screen.getByRole('group', { name: 'Sort' }))
+    expect(sort.getAllByRole('button').map((b) => b.textContent)).toEqual(['Due first', 'Newest', 'A–Z'])
+    fireEvent.click(sort.getByRole('button', { name: 'Newest' }))
+    expect(state().sort).toBe('newest')
   })
 
   it('a choice applies at once and the popover stays open', async () => {
     await mount()
     fireEvent.click(button())
-    fireEvent.click(screen.getByRole('radio', { name: /Mistakes/ }))
-    fireEvent.click(screen.getByRole('radio', { name: /Young/ }))
-    fireEvent.click(screen.getByRole('radio', { name: 'Starter (4)' }))
-    fireEvent.click(screen.getByRole('radio', { name: 'Travel (3)' }))
-    fireEvent.click(screen.getByRole('radio', { name: /A–Z/ }))
-    fireEvent.click(screen.getByRole('radio', { name: /By topic/ }))
-    expect(state()).toMatchObject({ filters: { type: 'error', stage: 'young', deck: { deck: 'Starter' }, topic: { key: 'travel' } }, sort: 'az', grouping: 'topic' })
+    fireEvent.click(screen.getByRole('button', { name: /Mistakes/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Young/ }))
+    fireEvent.click(screen.getByRole('button', { name: /A–Z/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Topic' }))
+    expect(state()).toMatchObject({ filters: { type: 'error', stage: 'young' }, sort: 'az', grouping: 'topic' })
     expect(screen.getByRole('group', { name: 'Filters' })).toBeTruthy()
   })
 
@@ -104,15 +123,13 @@ describe('CardSearchRow', () => {
 })
 
 describe('ActiveFilters', () => {
-  const two: LibraryFilters = { ...NO_FILTERS, type: 'error', stage: 'new', deck: 'none' }
+  const two: LibraryFilters = { ...NO_FILTERS, type: 'error', stage: 'new' }
 
   it('a chip removes its filter and focus moves to the next chip, else the search', async () => {
     await mount({ initial: two })
     const chips = within(screen.getByRole('group', { name: 'Active filters' }))
     fireEvent.click(chips.getByRole('button', { name: 'Remove filter: stage' }))
     expect(state().filters.stage).toBe('all')
-    expect((document.activeElement as HTMLElement).dataset.chip).toBe('deck')
-    fireEvent.click(chips.getByRole('button', { name: 'Remove filter: deck' }))
     expect((document.activeElement as HTMLElement).dataset.chip).toBe('type')
     fireEvent.click(chips.getByRole('button', { name: 'Remove filter: type' }))
     expect(screen.queryByRole('group', { name: 'Active filters' })).toBeNull()

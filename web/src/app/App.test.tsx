@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { navigate } from '../router'
-import { renderWith, setup, withProviders } from '../test/fixtures'
+import { renderWith, setup, setupTrial, withProviders } from '../test/fixtures'
 import { App } from './App'
 
 afterEach(cleanup)
@@ -161,6 +161,19 @@ describe('My cards', () => {
     expect(screen.getByRole('heading', { name: 'Import a deck' })).toBeTruthy()
   })
 
+  it('a trial sent to a card route lands on Themes', async () => {
+    const ctx = await setupTrial()
+    const wordId = await ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'm' }, 'manual', ctx.client.snapshot.corpus!.l1)
+    renderWith(app(), ctx)
+    const routes = [{ name: 'cards' }, { name: 'cards', group: 'own' }, { name: 'card-new' }, { name: 'card-import' }, { name: 'card-edit', wordId }] as unknown as Parameters<typeof navigate>[0][]
+    for (const route of routes) {
+      await act(async () => navigate(route))
+      expect(here()).toBe('/themes')
+      expect(screen.getByRole('heading', { level: 1, name: 'Themes' })).toBeTruthy()
+      expect(screen.queryByRole('textbox', { name: 'Phrase' })).toBeNull()
+    }
+  })
+
   it('leads from Note a mistake to the mistake form', async () => {
     at('/cards')
     renderWith(app(), await setup())
@@ -221,7 +234,7 @@ describe('My cards', () => {
     at('/cards')
     renderWith(app(), ctx)
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
-    fireEvent.click(screen.getByRole('radio', { name: 'By topic' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Topic' }))
     fireEvent.click(screen.getByRole('button', { name: /^Work emails/ }))
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /Practise this topic/ })))
     expect(here()).toBe('/practice/words?scope=cards&topic=work+emails')

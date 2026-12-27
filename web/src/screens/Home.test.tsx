@@ -195,6 +195,14 @@ describe('Home: listening follows the connection and the audio setting (spec §9
       expect(line.compareDocumentPosition(screen.getByRole('list', { name: 'With an account' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
+    it('shows no My cards or Mistake hunt tile even with cards in the store', async () => {
+      const ctx = await setupTrial()
+      await act(() => ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', ctx.client.snapshot.corpus!.l1))
+      renderWith(<Home />, ctx)
+      expect(screen.queryByRole('link', { name: /My cards/ })).toBeNull()
+      expect(screen.queryByRole('link', { name: /Mistake hunt/ })).toBeNull()
+    })
+
     it('does not point to it when the demo has no open theme', async () => {
       const ctx = await setupTrial()
       await finishTrial(ctx.client, ctx.env)

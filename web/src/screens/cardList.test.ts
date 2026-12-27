@@ -19,7 +19,7 @@ const card = (id: string, over: { text?: string; topic?: string; deck?: string; 
 const state = (lastReviewDay: number, stability: number): ReviewState => ({ lastReviewDay, stability, difficulty: 5 }) as unknown as ReviewState
 const mapOf = (cards: Card[]) => new Map<WordId, Card>(cards.map((c) => [c.wordId, c]))
 const names = (cards: readonly Card[]) => cards.map((c) => (c.content.type === 'phrase' ? c.content.text : c.content.answer))
-const none: CardListFilters = { query: '', type: 'all', stage: 'all', topic: 'all', deck: 'all' }
+const none: CardListFilters = { query: '', type: 'all', stage: 'all' }
 const ctx = (states: Map<WordId, ReviewState>, served: WordId[] = []) => ({ states, served: new Set(served), retention: 0.9 })
 
 describe('sortCards', () => {
@@ -41,16 +41,6 @@ describe('sortCards', () => {
   it('A–Z by phrase or answer, ignoring case', () => {
     const list = [card('a', { text: 'banana' }), card('b', { text: 'Cherry', type: 'error' }), card('c', { text: 'apple' })]
     expect(names(sortCards(list, 'az', ctx(new Map())))).toEqual(['apple', 'banana', 'Cherry'])
-  })
-
-  it('by stage from new to mature', () => {
-    const [n, l, y, m] = [card('n', { text: 'n' }), card('l', { text: 'l' }), card('y', { text: 'y' }), card('m', { text: 'm' })]
-    const states = new Map<WordId, ReviewState>([
-      [l.wordId, state(1, 1)],
-      [y.wordId, state(1, 5)],
-      [m.wordId, state(1, 30)],
-    ])
-    expect(names(sortCards([m, y, l, n], 'stage', ctx(states)))).toEqual(['n', 'l', 'y', 'm'])
   })
 })
 
@@ -123,16 +113,12 @@ describe('filterCards', () => {
     expect(found[0]!.wordId).toBe(cards[1999]!.wordId)
   })
 
-  it('filters by type, stage, topic and deck', () => {
+  it('filters by type and stage', () => {
     const a = card('a', { topic: 'Travel', deck: 'd1' })
     const b = card('b', { type: 'error' })
     const states = new Map<WordId, ReviewState>([[a.wordId, state(1, 30)]])
     const all = mapOf([a, b])
     expect(names(filterCards(all, states, { ...none, type: 'error' }))).toEqual(['b'])
     expect(names(filterCards(all, states, { ...none, stage: 'mature' }))).toEqual(['a'])
-    expect(names(filterCards(all, states, { ...none, topic: { key: 'travel' } }))).toEqual(['a'])
-    expect(names(filterCards(all, states, { ...none, topic: 'none' }))).toEqual(['b'])
-    expect(names(filterCards(all, states, { ...none, deck: 'none' }))).toEqual(['b'])
-    expect(names(filterCards(all, states, { ...none, deck: { deck: 'd1' } }))).toEqual(['a'])
   })
 })

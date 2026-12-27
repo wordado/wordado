@@ -419,16 +419,17 @@ describe('Themes in a trial (#244)', () => {
     renderWith(<Themes />, ctx)
     expect(screen.getByRole('heading', { level: 1, name: 'Themes' })).toBeTruthy()
     expect(screen.getByText(/^Themes come with the whole course: pick one and its words come first\./)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe('/signin')
+    expect(screen.getAllByRole('link', { name: 'Create an account' }).map((a) => a.getAttribute('href'))).toEqual(['/signin', '/signin'])
     // The pack's order, the names as headings right under the page's title, the sizes in words.
-    const cards = screen.getAllByRole('listitem')
+    const [teaser, ...cards] = screen.getAllByRole('listitem')
+    expect(within(teaser!).getByRole('heading', { level: 2, name: 'My cards' })).toBeTruthy()
     expect(cards.map((card) => within(card).getByRole('heading', { level: 2 }).textContent)).toEqual(['Daily life', 'Travel and transport'])
     expect(within(cards[0]!).getByText('240 words')).toBeTruthy()
     expect(within(cards[1]!).getByText('1 word')).toBeTruthy()
     // Each card says why it does not open (#289).
     for (const card of cards) expect(within(card).getByText('With an account').closest('.theme-tag')?.getAttribute('aria-hidden')).toBeNull()
-    // Nothing to open, choose, practise or search; and not the fault-like line of a course with no theme yet.
-    expect(within(screen.getByRole('list')).queryByRole('link')).toBeNull()
+    // Nothing to open, choose, practise or search (the teaser's one link signs in); and not the fault-like line of a course with no theme yet.
+    for (const card of cards) expect(within(card).queryByRole('link')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByRole('search')).toBeNull()
     expect(screen.queryByText('No themes are big enough yet.')).toBeNull()
@@ -440,7 +441,9 @@ describe('Themes in a trial (#244)', () => {
     for (const id of Object.keys(sizes)) delete sizes[id]
     renderWith(<Themes />, ctx)
     expect(screen.getByText(/^Themes come with the whole course/)).toBeTruthy()
-    expect(screen.queryByRole('list')).toBeNull()
+    // Only the teaser stands; no closed theme card.
+    expect(document.querySelectorAll('.theme-card')).toHaveLength(1)
+    expect(document.querySelector('.themes-trial-cards')).toBeTruthy()
     expect(screen.queryByText('No themes are big enough yet.')).toBeNull()
   })
 })
@@ -449,7 +452,7 @@ describe('Themes in a trial with an open theme (#290)', () => {
   it('shows the open theme as a course card first, then the closed cards', async () => {
     const ctx = await setupTrial({ openTheme: 'daily-life' })
     renderWith(<Themes />, ctx)
-    const cards = screen.getAllByRole('listitem')
+    const cards = screen.getAllByRole('listitem').slice(1)
     expect(within(cards[0]!).getByRole('heading', { name: 'Daily life' })).toBeTruthy()
     expect(within(cards[0]!).getByRole('button', { name: /Study this next/ })).toBeTruthy()
     const closed = cards.slice(1)
@@ -460,10 +463,10 @@ describe('Themes in a trial with an open theme (#290)', () => {
       expect(within(card).getByText('With an account').closest('.theme-tag')?.getAttribute('aria-hidden')).toBe('true')
       expect(within(card).queryByRole('heading', { name: 'Daily life' })).toBeNull()
     }
-    expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe('/signin')
+    expect(screen.getAllByRole('link', { name: 'Create an account' }).map((a) => a.getAttribute('href'))).toEqual(['/signin', '/signin'])
     expect(screen.queryByRole('search')).toBeNull()
     // The closed cards stand under a heading of their own, not as part of "Not started".
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Studying now', 'Not started', 'With an account'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['My cards', 'Studying now', 'Not started', 'With an account'])
     expect(screen.getByRole('heading', { level: 2, name: 'With an account' }).closest('section')?.contains(closed[0]!)).toBe(true)
   })
 
@@ -482,13 +485,13 @@ describe('Themes in a trial with a leftover chosen theme (#290)', () => {
     renderWith(<Themes />, plain)
     expect(screen.queryByRole('button', { name: 'Back to the path' })).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Daily life', 'Travel and transport'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['My cards', 'Daily life', 'Travel and transport'])
     cleanup()
     const open = await setupTrial({ openTheme: 'daily-life' })
     await open.client.updateSettings({ activeTheme: 'food' })
     renderWith(<Themes />, open)
     expect(screen.queryByRole('button', { name: 'Back to the path' })).toBeNull()
-    const cards = screen.getAllByRole('listitem')
+    const cards = screen.getAllByRole('listitem').slice(1)
     expect(within(cards[0]!).getByRole('heading', { name: 'Daily life' })).toBeTruthy()
     expect(within(cards[0]!).getByRole('button', { name: /Study this next/ })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: 'Not started' })).toBeTruthy()
@@ -571,11 +574,46 @@ describe('Themes: the My cards group', () => {
     expect(row.querySelector('a[href="/cards/import"]')!.textContent).toBe('Import a deck')
   })
 
-  it('a trial shows neither the group nor the row', async () => {
+  it('a trial shows one locked My cards card and no card entries', async () => {
     const ctx = await setupTrial()
     renderWith(<Themes />, ctx)
+    const items = document.querySelectorAll<HTMLElement>('.themes-trial-cards li')
+    expect(items).toHaveLength(1)
+    const card = within(items[0]!)
+    expect(card.getByRole('heading', { name: 'My cards' })).toBeTruthy()
+    expect(card.getByText('Add your own phrases and mistakes, and import starter decks')).toBeTruthy()
+    expect(card.getByText('With an account')).toBeTruthy()
+    expect(card.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe('/signin')
+    expect(document.querySelector('.themes-page .theme-card')).toBe(items[0])
     expect(document.querySelector('.themes-cards-empty')).toBeNull()
     expect(screen.queryByRole('region', { name: 'My cards' })).toBeNull()
+    for (const href of ['/cards', '/cards/new', '/cards/import']) expect(document.querySelector(`a[href="${href}"]`)).toBeNull()
+  })
+
+  it('a trial with no open theme still shows the teaser first', async () => {
+    const ctx = await setupTrial()
+    renderWith(<Themes />, ctx)
+    expect(document.querySelector('.themes-page > .themes-trial-cards')).toBeTruthy()
+    expect(document.querySelector('.themes-trial-cards ~ .theme-grid')).toBeTruthy()
+    expect(document.querySelector('.is-ruled')).toBeNull()
+  })
+
+  it('a learner with cards has a rule between My cards and Studying now', async () => {
+    renderWith(<Themes />, await withCards())
+    expect(document.querySelector('.theme-group-mine')).toBeTruthy()
+    expect(document.querySelector('.theme-group-now')!.classList.contains('is-ruled')).toBe(true)
+  })
+
+  it('a learner with no cards has the rule under the invite row', async () => {
+    renderWith(<Themes />, await setup())
+    expect(document.querySelector('.themes-cards-empty')).toBeTruthy()
+    expect(document.querySelector('.theme-group-now.is-ruled')).toBeTruthy()
+  })
+
+  it('a search shows no rule', async () => {
+    renderWith(<Themes />, await withCards())
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'daily' } })
+    expect(document.querySelector('.is-ruled')).toBeNull()
   })
 
   it('a search hides the My cards group', async () => {

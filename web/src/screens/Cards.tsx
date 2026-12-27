@@ -22,7 +22,7 @@ export const CARDS_STEP = 50
 const EXAMPLE_PHRASE: Readonly<Partial<Record<string, string>>> = { en: 'keep me posted' }
 
 export interface CardsProps {
-  /** The group the library opens at; it starts the deck filter there. */
+  /** The group the library opens at: it is expanded and scrolled into view. */
   group?: CardsGroup | undefined
   onAdd(type: 'phrase' | 'error'): void
   onImport(): void
@@ -83,12 +83,13 @@ export function Cards(props: CardsProps) {
   const { cards, states, course, plan, settings } = useClientSnapshot()
   const stats = useCardStats()
   const [query, setQuery] = useState('')
-  const [filters, setFilters] = useState<LibraryFilters>({ ...NO_FILTERS, deck: props.group === undefined ? 'all' : props.group === OWN_CARDS_GROUP ? 'none' : { deck: props.group.deck } })
+  const target = props.group === undefined ? null : props.group === OWN_CARDS_GROUP ? NO_GROUP_KEY : props.group.deck
+  const [filters, setFilters] = useState<LibraryFilters>(NO_FILTERS)
   const [sort, setSort] = useState<CardSort>('due')
   const [grouping, setGrouping] = useState<CardGrouping>(DEFAULT_CARD_GROUPING)
   // The learner's open/close toggles, by `${grouping}:${group key}`: browseChoice while no search or filter is on (kept while
   // the page is mounted), filterChoice while one is on (cleared when the query or the filters change).
-  const [browseChoice, setBrowseChoice] = useState<ReadonlyMap<string, boolean>>(new Map())
+  const [browseChoice, setBrowseChoice] = useState<ReadonlyMap<string, boolean>>(() => new Map(target === null ? [] : [[`${DEFAULT_CARD_GROUPING}:${target}`, true]]))
   const [filterChoice, setFilterChoice] = useState<ReadonlyMap<string, boolean>>(new Map())
   const [announced, setAnnounced] = useState('')
   const [deleting, setDeleting] = useState<Card | null>(null)
@@ -102,14 +103,8 @@ export function Cards(props: CardsProps) {
   const removed = useRef<{ readonly wordId: WordId; readonly next: WordId | null; readonly previous: WordId | null } | null>(null)
 
   const options = useMemo(() => cardOptions(cards), [cards])
-  // A deck or topic filter, or a grouping by topic, needs its options to exist: the last one deleted falls back.
-  const activeFilters = useMemo<LibraryFilters>(() => ({
-    ...filters,
-    type: stats.phrases === 0 || stats.mistakes === 0 ? 'all' : filters.type,
-    deck: typeof filters.deck === 'object' && !options.decks.some((o) => o.deck === (filters.deck as { deck: string }).deck) ? 'all' : filters.deck === 'none' && options.ownCards === 0 ? 'all' : filters.deck,
-    topic:
-      typeof filters.topic === 'object' && !options.topics.some((o) => o.key === (filters.topic as { key: string }).key) ? 'all' : filters.topic === 'none' && options.untopiced === 0 ? 'all' : filters.topic,
-  }), [filters, options, stats.phrases, stats.mistakes])
+  // A type filter needs both card types to exist: the last one deleted falls back.
+  const activeFilters = useMemo<LibraryFilters>(() => ({ ...filters, type: stats.phrases === 0 || stats.mistakes === 0 ? 'all' : filters.type }), [filters, stats.phrases, stats.mistakes])
   const activeGrouping: CardGrouping = grouping === 'topic' && options.topics.length === 0 ? 'deck' : grouping
   const retention = RETENTION_TARGETS[settings.retention]
   const flatList = keepsSearchRank({ query: typed }, sort)
@@ -138,6 +133,12 @@ export function Cards(props: CardsProps) {
   const importText = (result: ImportResult): string =>
     [...(result.added > 0 ? [t('cards.import.announceAdded', { count: result.added })] : []), ...(result.updated > 0 ? [t('cards.import.announceUpdated', { count: result.updated })] : [])].join(', ')
 
+  // Opened at a group: bring it into view (a direct load; an in-app arrival focuses its toggle). The key holds a NUL, so no selector.
+  useEffect(() => {
+    if (target === null) return
+    const sections = root.current?.querySelectorAll<HTMLElement>('[data-group-key]') ?? []
+    for (const section of sections) if (section.dataset.groupKey === target) section.scrollIntoView?.({ block: 'start', behavior: 'instant' })
+  }, [])
   useEffect(() => {
     const result = takeImportNotice()
     if (result) setAnnounced(importText(result))
@@ -152,21 +153,10 @@ export function Cards(props: CardsProps) {
     resetPages()
   }
   const stageWord = (value: MasteryTier) => t(`tier.${value}` as MessageKey)
-  const topicLabel = (filter: LibraryFilters['topic']): string =>
-    filter === 'all' ? '' : filter === 'none' ? t('cards.filter.noTopic') : (options.topics.find((o) => o.key === filter.key)?.label ?? '')
-  const deckLabel = (filter: LibraryFilters['deck']): string => (filter === 'all' ? '' : filter === 'none' ? t('cards.ownCards') : filter.deck)
   const chipLabel = (key: keyof LibraryFilters): string => {
     const f = activeFilters
-    switch (key) {
-      case 'type':
-        return f.type === 'all' ? '' : t(`cards.types.${f.type}` as MessageKey)
-      case 'stage':
-        return f.stage === 'all' ? '' : stageWord(f.stage)
-      case 'deck':
-        return typeof f.deck === 'object' ? t('cards.chip.deck', { name: f.deck.deck }) : deckLabel(f.deck)
-      default:
-        return typeof f.topic === 'object' ? t('cards.chip.topic', { name: topicLabel(f.topic) }) : topicLabel(f.topic)
-    }
+    if (key === 'type') return f.type === 'all' ? '' : t(`cards.types.${f.type}` as MessageKey)
+    return f.stage === 'all' ? '' : stageWord(f.stage)
   }
   const total = cards.size
 
@@ -177,20 +167,13 @@ export function Cards(props: CardsProps) {
         t('cards.shown', { count: found.length, total }),
         ...(activeFilters.type !== 'all' ? [t(`cards.types.${activeFilters.type}` as MessageKey)] : []),
         ...(activeFilters.stage !== 'all' ? [stageWord(activeFilters.stage)] : []),
-        ...(activeFilters.topic !== 'all' ? [topicLabel(activeFilters.topic)] : []),
-        ...(activeFilters.deck !== 'all' ? [deckLabel(activeFilters.deck)] : []),
         ...(typed !== '' ? [`“${typed}”`] : []),
       ].join(' · ')
     : ''
 
-  /** What "Practise" over a group covers: the group's key, narrowed by the deck or topic filter that is on. */
-  const subsetOf = (key: string): CardSubset => ({
-    ...(typeof activeFilters.topic === 'object' ? { topic: activeFilters.topic.key } : {}),
-    ...(typeof activeFilters.deck === 'object' ? { deck: activeFilters.deck.deck } : {}),
-    ...(activeGrouping === 'deck' ? { deck: key } : { topic: key }),
-  })
-  const both = activeGrouping === 'deck' ? typeof activeFilters.topic === 'object' : typeof activeFilters.deck === 'object'
-  const practiseKey: MessageKey = both ? 'cards.practiseSubset' : activeGrouping === 'deck' ? 'cards.practiseDeck' : 'cards.practiseTopic'
+  /** What "Practise" over a group covers: the group's own deck or topic. */
+  const subsetOf = (key: string): CardSubset => (activeGrouping === 'deck' ? { deck: key } : { topic: key })
+  const practiseKey: MessageKey = activeGrouping === 'deck' ? 'cards.practiseDeck' : 'cards.practiseTopic'
 
   const tile = (card: Card) => <CardTile key={card.wordId} card={card} tier={masteryTier(states.get(card.wordId))} stageWord={stageWord} onEdit={props.onEdit} onDelete={setDeleting} />
 
@@ -258,11 +241,12 @@ export function Cards(props: CardsProps) {
             const keep = group.key === NO_GROUP_KEY ? null : subsetOf(group.key)
             const ids = keep ? [...cards].filter(([, card]) => inCardSubset(card, keep)).map(([wordId]) => wordId) : []
             return (
-              <section key={group.key} className={`panel level-card cards-group${group.open ? ' is-open' : ''}`} aria-labelledby={headingId}>
+              <section key={group.key} data-group-key={group.key} className={`panel level-card cards-group${group.open ? ' is-open' : ''}`} aria-labelledby={headingId}>
                 <h2 id={headingId} className="level-heading">
                   <button
                     type="button"
                     className="level-toggle"
+                    {...(group.key === target && activeGrouping === 'deck' ? { 'data-route-focus': '' } : {})}
                     aria-expanded={group.open}
                     aria-controls={id}
                     onClick={() => (filtering ? setFilterChoice : setBrowseChoice)((prev) => new Map(prev).set(choiceKey(group.key), !group.open))}

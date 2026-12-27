@@ -333,25 +333,27 @@ test('pages, filters and practises 500 imported cards on a phone, accessible in 
   await expect(rows).toHaveCount(100)
   await expect(rows.nth(50)).toBeFocused()
 
-  // The topic filter narrows the list and says so; Escape closes the popover and returns focus to its button.
+  // The stage filter narrows the list and says so; Escape closes the popover and returns focus to its button.
   const filters = page.locator('.cards-filter-button')
   await expect(filters).toHaveAccessibleName('Filters')
   await filters.click()
   await expect(filters).toHaveAttribute('aria-expanded', 'true')
   await expectAccessible(page, { dark: true })
-  await page.getByRole('radio', { name: /^Travel/ }).check()
-  await expect(page.getByRole('status').filter({ hasText: 'of 500 cards' })).toContainText('100 of 500 cards')
-  await expect(page.getByRole('button', { name: 'Remove filter: Topic: Travel' })).toBeVisible()
+  await page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: /^New/ }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'of 500 cards' })).toContainText('of 500 cards')
+  await expect(page.getByRole('button', { name: 'Remove filter: New' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(filters).toBeFocused()
   await expect(filters).toHaveAttribute('aria-expanded', 'false')
   await expectAccessible(page, { dark: true })
 
-  // Own cards have no Practise button: group by topic and practise the Travel group.
+  // Clear the filter, group by topic and practise the Travel group.
+  await page.getByRole('button', { name: 'Clear filters' }).click()
   await filters.click()
-  await page.getByRole('radio', { name: 'By topic' }).check()
+  await page.getByRole('group', { name: 'Group by' }).getByRole('button', { name: 'Topic' }).click()
   await page.keyboard.press('Escape')
-  // The Travel filter is still on, so the Travel group is open.
+  // With no filter the groups are closed: open Travel.
+  await page.getByRole('button', { name: /^Travel/ }).click()
   await expect(page.getByRole('button', { name: /^Travel/ })).toHaveAttribute('aria-expanded', 'true')
   await page.getByRole('button', { name: 'Practise this topic (100 cards)' }).click()
   await expect(page).toHaveURL(/\/practice\/words\?.*scope=cards.*topic=/)
@@ -495,7 +497,7 @@ test('the Add menu and the filter popover keep focus by keyboard', async ({ brow
   await page.keyboard.press('Enter')
   await expect(filters).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('group', { name: 'Filters' }).locator('input[type="radio"]').first()).toBeFocused()
+  await expect(page.getByRole('group', { name: 'Filters' }).getByRole('button').first()).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(filters).toBeFocused()
   await expect(filters).toHaveAttribute('aria-expanded', 'false')

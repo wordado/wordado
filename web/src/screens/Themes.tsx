@@ -62,12 +62,12 @@ export function Themes() {
   // Within a group the themes keep the pack's order.
   const inGroup = (group: ThemeGroup) => offered.filter((theme) => groupOf(theme) === group)
 
-  const section = (group: ThemeGroup) => {
+  const section = (group: ThemeGroup, opts: { ruled?: boolean } = {}) => {
     const themes = inGroup(group)
     // The first group is always there, to say when no theme is chosen; the others only with themes in them.
     if (themes.length === 0 && group !== 'now') return null
     return (
-      <section className={`theme-group theme-group-${group}`} aria-labelledby={`themes-${group}`}>
+      <section className={`theme-group theme-group-${group}${opts.ruled ? ' is-ruled' : ''}`} aria-labelledby={`themes-${group}`}>
         <h2 id={`themes-${group}`}>{t(GROUP_TITLE[group])}</h2>
         {themes.length === 0 ? (
           <p className="note theme-none-chosen">{t('themes.noneChosen')}</p>
@@ -136,6 +136,7 @@ export function Themes() {
           {t('themes.clear')}
         </button>
       )}
+      {trial && <TrialCardsTeaser />}
       {offered.length === 0 ? (
         trial ? (
           <TrialClosedThemes corpus={corpus} />
@@ -192,7 +193,7 @@ export function Themes() {
       ) : (
         <>
           <MyCardsGroup />
-          {section('now')}
+          {section('now', { ruled: true })}
           {section('studied')}
           {section('new')}
         </>
@@ -317,6 +318,31 @@ function MyCardsGroup() {
         ))}
       </ul>
     </section>
+  )
+}
+
+/** A trial cannot keep cards: one locked card says what an account adds. */
+function TrialCardsTeaser() {
+  const { t } = useT()
+  return (
+    <ul className="theme-grid themes-trial-cards">
+      <li className="panel theme-card is-new is-mine">
+        <span className="theme-icon" aria-hidden="true">
+          <NotebookPen size={24} />
+        </span>
+        <div className="theme-text">
+          <h2>{t('cards.title')}</h2>
+          <p className="note">{t('cards.trialNote')}</p>
+          <p className="theme-tag">
+            <Lock aria-hidden="true" size={14} />
+            {t('trial.themeTag')}
+          </p>
+          <p className="note">
+            <Link to={{ name: 'signin' }}>{t('banner.demoCreate')}</Link>
+          </p>
+        </div>
+      </li>
+    </ul>
   )
 }
 

@@ -144,6 +144,8 @@ function Screen(props: { readonly route: Route }) {
 }
 
 /** Routes that run a study session: the shell steps aside so the card has the screen (focus mode). */
+/** The screens of the learner's own cards: a trial has no cards, so it is sent to Themes. */
+const CARD_ROUTES: ReadonlySet<Route['name']> = new Set(['cards', 'card-new', 'card-edit', 'card-import'])
 const FOCUS: ReadonlySet<Route['name']> = new Set(['study', 'practice-words', 'matching', 'placement'])
 
 /** The wordmark: the icon, then "Word" in ink and "ado" in rose. The name is not translated; it reads as one word. */
@@ -204,6 +206,10 @@ export function App(props: {
 
   const inSetup = props.setup && route.name !== 'signin' && route.name !== 'feedback'
   const { corpus } = useClientSnapshot()
+  const cardsClosed = corpus?.trial != null && CARD_ROUTES.has(route.name)
+  useEffect(() => {
+    if (cardsClosed) navigate({ name: 'themes' }, { replace: true })
+  }, [cardsClosed])
   // Asked on Today only, and only of a course with a level to choose: every other screen stays within reach.
   const asking = !props.setup && props.askLevel === true && route.name === 'home' && hasLevels(corpus)
 
@@ -321,7 +327,7 @@ export function App(props: {
         ) : asking ? (
           <LevelAsk onDone={() => props.onLevelAsked?.()} onFocus={setSetupFocus} {...(props.levelLead ? { lead: props.levelLead } : {})} />
         ) : (
-          <Screen route={route} />
+          <Screen route={cardsClosed ? { name: 'themes' } : route} />
         )}
       </main>
     </div>

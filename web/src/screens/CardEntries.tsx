@@ -1,4 +1,5 @@
 import { NotebookPen, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { useClientSnapshot } from '@wordado/client-data'
 import { useId, type ReactElement } from 'react'
 import { useT } from '../i18n/i18n'
 import { Link, type Route } from '../router'
@@ -17,7 +18,9 @@ export interface CardEntry {
 export function useCardEntries(): readonly CardEntry[] {
   const { t } = useT()
   const stats = useCardStats()
-  if (stats.total === 0) return []
+  const { corpus } = useClientSnapshot()
+  // A trial keeps no cards: its card routes are closed, so a stale store shows no entries either.
+  if (corpus?.trial != null || stats.total === 0) return []
   const counted = (due: number, label: string): string => (due > 0 ? `${t('cards.dueShort', { count: due })} · ${label}` : label)
   const entries: CardEntry[] = [
     {
