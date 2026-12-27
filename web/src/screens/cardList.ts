@@ -194,3 +194,14 @@ export function pageGroups(groups: readonly CardGroup[], open: ReadonlySet<strin
     return { key: group.key, label: group.label, count: group.cards.length, open: isOpen, cards: group.cards.slice(0, take), more: isOpen && take < group.cards.length }
   })
 }
+
+/** How far a group of cards has come: cards with a review state, and the cards in each stage. */
+export function groupProgress(cards: readonly Card[], states: ReadonlyMap<WordId, ReviewState>): { readonly started: number; readonly tiers: Readonly<Record<MasteryTier, number>> } {
+  const tiers: Record<MasteryTier, number> = { new: 0, learning: 0, young: 0, mature: 0 }
+  let started = 0
+  for (const card of cards) {
+    if (states.has(card.wordId)) started += 1
+    tiers[masteryTier(states.get(card.wordId))] += 1
+  }
+  return { started, tiers }
+}

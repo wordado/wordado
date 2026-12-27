@@ -1,25 +1,22 @@
 import { useClient, useClientSnapshot } from '@wordado/client-data'
-import { cardTopic, inCardSubset, masteryTier, RETENTION_TARGETS, type Card, type CardSubset, type MasteryTier, type PracticeScope, type WordId } from '@wordado/core'
-import { ChevronDown, ChevronLeft, Ellipsis, FileUp, Pencil, Quote, Trash2, TriangleAlert } from 'lucide-react'
+import { inCardSubset, masteryTier, RETENTION_TARGETS, type Card, type CardSubset, type MasteryTier, type PracticeScope, type WordId } from '@wordado/core'
+import { ChevronDown, ChevronLeft, FileUp, Layers, NotebookPen, Pencil, Quote, Tag, TriangleAlert } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { ConfirmDialog } from '../app/Confirm'
 import { useShowMore, useShowMoreBy } from '../app/useShowMore'
-import { usePopover } from '../app/usePopover'
+import { TierBar } from '../app/TierBar'
 import { useT, type MessageKey } from '../i18n/i18n'
 import { Link, OWN_CARDS_GROUP, type CardsGroup } from '../router'
 import { cardsScope } from './practiceScope'
 import { useCardStats } from './cardStats'
-import { activeFilterCount, ActiveFilters, CardSearchRow, NO_FILTERS, StageRing, type LibraryFilters } from './CardFilters'
+import { activeFilterCount, ActiveFilters, CardSearchRow, NO_FILTERS, StageRing, STAGES, type LibraryFilters } from './CardFilters'
 import { AddCardMenu } from './AddCardMenu'
 import { takeImportNotice, type ImportResult } from './importNotice'
-import { promptFollowsMistake } from '../study/mistakePrompt'
-import { cardOptions, DEFAULT_CARD_GROUPING, filterCards, groupCards, keepsSearchRank, NO_GROUP_KEY, pageGroups, pageRows, sortCards, type CardGroup, type CardGrouping, type CardSort } from './cardList'
+import { CardTile, cardHead } from './CardTile'
+import { cardOptions, DEFAULT_CARD_GROUPING, filterCards, groupCards, groupProgress, keepsSearchRank, NO_GROUP_KEY, pageGroups, pageRows, sortCards, type CardGroup, type CardGrouping, type CardSort } from './cardList'
 
 /** Cards shown at first, and added by each "Show more". */
 export const CARDS_STEP = 50
-
-/** The one-line example of a phrase card in the empty state, by the course's target language; none for a target without one. */
-const EXAMPLE_PHRASE: Readonly<Partial<Record<string, string>>> = { en: 'keep me posted' }
 
 export interface CardsProps {
   /** The group the library opens at: it is expanded and scrolled into view. */
@@ -29,45 +26,6 @@ export interface CardsProps {
   onEdit(wordId: WordId): void
   /** Starts a practice run over the learner's own cards: the `cards` scope and every card's ID. */
   onPractise(scope: PracticeScope, cardIds: readonly WordId[]): void
-}
-
-const headOf = ({ content }: Card): string => (content.type === 'phrase' ? content.text : content.answer)
-
-/** A tile's ⋯ menu: edit, or delete (which asks first). Built like the word list's menu. */
-function RowMenu(props: { readonly label: string; onEdit(): void; onDelete(): void }) {
-  const { t } = useT()
-  const { open, close, root, trigger, onKeyDown, triggerProps, panelId } = usePopover()
-  return (
-    <div className="word-menu" ref={root} onKeyDown={onKeyDown}>
-      <button ref={trigger} type="button" className="word-menu-button" aria-label={t('cards.more', { card: props.label })} {...triggerProps}>
-        <Ellipsis aria-hidden="true" size={20} />
-      </button>
-      {open && (
-        <div className="popover-panel menu-panel" id={panelId}>
-          <button
-            type="button"
-            onClick={() => {
-              close()
-              props.onEdit()
-            }}
-          >
-            <Pencil aria-hidden="true" size={18} />
-            {t('cards.edit')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              close()
-              props.onDelete()
-            }}
-          >
-            <Trash2 aria-hidden="true" size={18} />
-            {t('cards.deleteMenu')}
-          </button>
-        </div>
-      )}
-    </div>
-  )
 }
 
 /**
@@ -80,7 +38,7 @@ function RowMenu(props: { readonly label: string; onEdit(): void; onDelete(): vo
 export function Cards(props: CardsProps) {
   const { t } = useT()
   const client = useClient()
-  const { cards, states, course, plan, settings } = useClientSnapshot()
+  const { cards, states, plan, settings } = useClientSnapshot()
   const stats = useCardStats()
   const [query, setQuery] = useState('')
   const target = props.group === undefined ? null : props.group === OWN_CARDS_GROUP ? NO_GROUP_KEY : props.group.deck
@@ -117,6 +75,7 @@ export function Cards(props: CardsProps) {
     const ordered = sortCards(matched, sort, { states, served, retention })
     return { found: ordered, groups: groupCards(ordered, activeGrouping, options) }
   }, [cards, states, plan, retention, typed, activeFilters, sort, activeGrouping, flatList, options])
+  const progress = useMemo(() => new Map(groups.map((group) => [group.key, groupProgress(group.cards, states)] as const)), [groups, states])
   const filtering = activeFilterCount(activeFilters) > 0 || typed !== ''
   const choiceKey = (key: string): string => `${activeGrouping}:${key}`
   const paged = useMemo(() => {
@@ -160,13 +119,11 @@ export function Cards(props: CardsProps) {
   }
   const total = cards.size
 
-  if (cards.size === 0) return <EmptyCards {...props} target={course.target} />
+  if (cards.size === 0) return <EmptyCards {...props} />
 
   const status = filtering
     ? [
         t('cards.shown', { count: found.length, total }),
-        ...(activeFilters.type !== 'all' ? [t(`cards.types.${activeFilters.type}` as MessageKey)] : []),
-        ...(activeFilters.stage !== 'all' ? [stageWord(activeFilters.stage)] : []),
         ...(typed !== '' ? [`“${typed}”`] : []),
       ].join(' · ')
     : ''
@@ -175,7 +132,7 @@ export function Cards(props: CardsProps) {
   const subsetOf = (key: string): CardSubset => (activeGrouping === 'deck' ? { deck: key } : { topic: key })
   const practiseKey: MessageKey = activeGrouping === 'deck' ? 'cards.practiseDeck' : 'cards.practiseTopic'
 
-  const tile = (card: Card) => <CardTile key={card.wordId} card={card} tier={masteryTier(states.get(card.wordId))} stageWord={stageWord} onEdit={props.onEdit} onDelete={setDeleting} />
+  const tile = (card: Card) => <CardTile key={card.wordId} card={card} tier={masteryTier(states.get(card.wordId))} onEdit={props.onEdit} onDelete={setDeleting} />
 
   return (
     <section className="cards-page" aria-labelledby="cards-title" ref={root}>
@@ -190,6 +147,15 @@ export function Cards(props: CardsProps) {
       <p className="visually-hidden" role="status">
         {announced}
       </p>
+      <ul className="cards-stages" aria-label={t('cards.stages')}>
+        {STAGES.map((tier) => (
+          <li key={tier}>
+            <StageRing tier={tier} />
+            <strong>{stats.stages[tier]}</strong>
+            <p className="note">{stageWord(tier)}</p>
+          </li>
+        ))}
+      </ul>
       <CardSearchRow
         query={query}
         onQuery={(value) => {
@@ -210,7 +176,7 @@ export function Cards(props: CardsProps) {
           resetPages()
         }}
         options={options}
-        counts={{ total: stats.total, phrases: stats.phrases, mistakes: stats.mistakes, stages: stats.stages }}
+        counts={{ total: stats.total, phrases: stats.phrases, mistakes: stats.mistakes }}
         searchRef={search}
       >
         <AddCardMenu onAdd={props.onAdd} onImport={props.onImport} />
@@ -238,10 +204,15 @@ export function Cards(props: CardsProps) {
             const id = `cards-group-${index}`
             const headingId = `cards-group-h-${index}`
             const label = group.label ?? (activeGrouping === 'topic' ? t('cards.filter.noTopic') : t('cards.ownCards'))
+            const { started, tiers } = progress.get(group.key)!
+            const stageLabel = STAGES.filter((tier) => tiers[tier] > 0)
+              .map((tier) => t('cards.stageCount', { count: tiers[tier], stage: stageWord(tier) }))
+              .join(', ')
+            const Icon = group.key === NO_GROUP_KEY && activeGrouping === 'deck' ? Pencil : activeGrouping === 'deck' ? Layers : Tag
             const keep = group.key === NO_GROUP_KEY ? null : subsetOf(group.key)
             const ids = keep ? [...cards].filter(([, card]) => inCardSubset(card, keep)).map(([wordId]) => wordId) : []
             return (
-              <section key={group.key} data-group-key={group.key} className={`panel level-card cards-group${group.open ? ' is-open' : ''}`} aria-labelledby={headingId}>
+              <section key={group.key} data-group-key={group.key} className={`panel level-card level-fold cards-group${group.open ? ' is-open' : ''}`} aria-labelledby={headingId}>
                 <h2 id={headingId} className="level-heading">
                   <button
                     type="button"
@@ -251,13 +222,17 @@ export function Cards(props: CardsProps) {
                     aria-controls={id}
                     onClick={() => (filtering ? setFilterChoice : setBrowseChoice)((prev) => new Map(prev).set(choiceKey(group.key), !group.open))}
                   >
-                    <span className="cards-group-name">{label}</span>
+                    <span className="theme-icon" aria-hidden="true">
+                      <Icon size={20} />
+                    </span>
+                    <span className="fold-name">{label}</span>
                     <span className="level-summary">
-                      <span className="note">{t('cards.group.count', { count: group.count })}</span>
+                      <span className="note">{t('cards.group.summary', { count: group.count, started })}</span>
                     </span>
                     <ChevronDown aria-hidden="true" size={20} className="level-chevron" />
                   </button>
                 </h2>
+                <TierBar tiers={tiers} label={stageLabel} className="is-thin" />
                 {group.open && (
                   <div className="level-units" id={id}>
                     {keep && (
@@ -271,7 +246,7 @@ export function Cards(props: CardsProps) {
                     {group.more && (
                       <button
                         type="button"
-                        className="button search-more"
+                        className="button level-show-all"
                         onClick={(event) => {
                           const list = event.currentTarget.parentElement!.querySelector('ul.cards-list')!
                           moreBy(group.key, (from) => list.querySelectorAll<HTMLElement>('[data-card]')[from])
@@ -287,13 +262,13 @@ export function Cards(props: CardsProps) {
           })
         ))}
       {flatList && paged.more && (
-        <button type="button" className="button search-more" onClick={() => moreFlat((from) => root.current?.querySelectorAll<HTMLElement>('[data-card]')[from])}>
+        <button type="button" className="button level-show-all" onClick={() => moreFlat((from) => root.current?.querySelectorAll<HTMLElement>('[data-card]')[from])}>
           {t('search.more')}
         </button>
       )}
       {deleting && (
         <ConfirmDialog
-          title={headOf(deleting)}
+          title={cardHead(deleting)}
           body={t('cards.deleteConfirm')}
           confirmLabel={t('cards.delete')}
           onConfirm={async () => {
@@ -316,70 +291,9 @@ export function Cards(props: CardsProps) {
     </section>
   )
 }
-/** A card's tile: opens the card to edit, with the ⋯ menu beside it. Text only, never markup. */
-function CardTile(props: { readonly card: Card; readonly tier: MasteryTier; stageWord(tier: MasteryTier): string; onEdit(wordId: WordId): void; onDelete(card: Card): void }) {
+/** No cards yet: one callout with three ways to make the first card. */
+function EmptyCards(props: CardsProps) {
   const { t } = useT()
-  const { card, tier } = props
-  const { content } = card
-  const head = headOf(card)
-  const topic = cardTopic(card)
-  const topicTag = topic !== undefined && (
-    <span>
-      <span className="visually-hidden">{t('cards.row.topic')} </span>
-      {topic}
-    </span>
-  )
-  return (
-    <li className="card-tile panel">
-      <button type="button" className="card-tile-open" data-card={card.wordId} onClick={() => props.onEdit(card.wordId)}>
-        {content.type === 'phrase' ? (
-          <>
-            <Quote aria-hidden="true" size={18} />
-            <span className="visually-hidden">{t('cards.row.phrase')} </span>
-            <span className="card-tile-head">{head}</span>
-            <span className="card-tile-sub">{content.meaning}</span>
-            <span className="card-tile-meta">
-              <StageRing tier={tier} />
-              <span>{props.stageWord(tier)}</span>
-              {content.register && content.register !== 'neutral' && <span>{t(`cards.register.${content.register}` as MessageKey)}</span>}
-              {topicTag}
-            </span>
-          </>
-        ) : (
-          <>
-            <TriangleAlert aria-hidden="true" size={18} style={{ color: 'var(--amber)' }} />
-            {content.mistake && (
-              <>
-                <span className="visually-hidden">{t('cards.face.myMistake')}: </span>
-                <s className="card-mistake is-wrong">{content.mistake}</s>
-              </>
-            )}
-            <span className="visually-hidden">{t('cards.row.right')} </span>
-            <span className="card-tile-head">{head}</span>
-            <span className="card-tile-sub">{content.rule ?? (promptFollowsMistake(content) ? undefined : content.prompt)}</span>
-            <span className="card-tile-meta">
-              <StageRing tier={tier} />
-              <span>{props.stageWord(tier)}</span>
-              <span>{t('cards.face.myMistake')}</span>
-              {topicTag}
-            </span>
-          </>
-        )}
-      </button>
-      <RowMenu label={head} onEdit={() => props.onEdit(card.wordId)} onDelete={() => props.onDelete(card)} />
-    </li>
-  )
-}
-
-/** No cards yet: three ways to make the first one, and an example of what a card looks like. */
-function EmptyCards(props: CardsProps & { readonly target: string }) {
-  const { t } = useT()
-  const example = EXAMPLE_PHRASE[props.target]
-  const options = [
-    { icon: <Quote aria-hidden="true" size={24} />, title: t('cards.empty.phrase'), hint: t('cards.empty.phraseHint'), onClick: () => props.onAdd('phrase') },
-    { icon: <TriangleAlert aria-hidden="true" size={24} />, title: t('cards.empty.mistake'), hint: t('cards.empty.mistakeHint'), onClick: () => props.onAdd('error') },
-    { icon: <FileUp aria-hidden="true" size={24} />, title: t('cards.import'), hint: t('cards.empty.importHint'), onClick: props.onImport },
-  ]
   return (
     <section className="cards-page" aria-labelledby="cards-title">
       <header className="cards-head">
@@ -390,31 +304,27 @@ function EmptyCards(props: CardsProps & { readonly target: string }) {
         <h1 id="cards-title" tabIndex={-1}>{t('cards.title')}</h1>
         <p className="cards-summary">{t('cards.empty.summary')}</p>
       </header>
-      <div className="cards-empty">
-        <h2>{t('cards.empty.title')}</h2>
-        <ul className="cards-empty-options">
-          {options.map((option) => (
-            <li key={option.title}>
-              <button type="button" className="button" onClick={option.onClick}>
-                {option.icon}
-                <span>{option.title}</span>
-                <span className="note">{option.hint}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        {example && (
-          <div className="cards-example">
-            <p className="note">{t('cards.empty.example')}</p>
-            <div className="card-tile panel" aria-hidden="true">
-              <div className="card-tile-open">
-                <Quote aria-hidden="true" size={18} />
-                <span className="card-tile-head">{example}</span>
-                <span className="card-tile-sub">{t('cards.empty.exampleMeaning')}</span>
-              </div>
-            </div>
+      <div className="panel callout">
+        <span className="theme-icon">
+          <NotebookPen aria-hidden="true" size={22} />
+        </span>
+        <div className="callout-body">
+          <h2>{t('cards.empty.title')}</h2>
+          <div className="actions">
+            <button type="button" className="button" onClick={() => props.onAdd('phrase')}>
+              <Quote aria-hidden="true" size={18} />
+              {t('cards.empty.phrase')}
+            </button>
+            <button type="button" className="button" onClick={() => props.onAdd('error')}>
+              <TriangleAlert aria-hidden="true" size={18} style={{ color: 'var(--amber)' }} />
+              {t('cards.empty.mistake')}
+            </button>
+            <button type="button" className="button" onClick={props.onImport}>
+              <FileUp aria-hidden="true" size={18} />
+              {t('cards.import')}
+            </button>
           </div>
-        )}
+        </div>
       </div>
     </section>
   )

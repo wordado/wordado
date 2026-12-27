@@ -341,7 +341,7 @@ test('pages, filters and practises 500 imported cards on a phone, accessible in 
   await filters.click()
   await expect(filters).toHaveAttribute('aria-expanded', 'true')
   await expectAccessible(page, { dark: true })
-  await page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: /^New/ }).click()
+  await page.getByRole('group', { name: 'Stage' }).getByRole('radio', { name: 'New' }).check({ force: true })
   await expect(page.getByRole('status').filter({ hasText: 'of 500 cards' })).toContainText('of 500 cards')
   await expect(page.getByRole('button', { name: 'Remove filter: New' })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -352,7 +352,7 @@ test('pages, filters and practises 500 imported cards on a phone, accessible in 
   // Clear the filter, group by topic and practise the Travel group.
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await filters.click()
-  await page.getByRole('group', { name: 'Group by' }).getByRole('button', { name: 'Topic' }).click()
+  await page.getByRole('group', { name: 'Group by' }).getByRole('radio', { name: 'Topic' }).check({ force: true })
   await page.keyboard.press('Escape')
   // With no filter the groups are closed: open Travel.
   await page.getByRole('button', { name: /^Travel/ }).click()
@@ -441,6 +441,7 @@ test('a card added on one device is studied offline and on another, and both agr
   await a.getByLabel('Meaning', { exact: true }).fill(MEANING)
   await a.getByRole('button', { name: 'Save card' }).click()
   await expect(heading(a)).toHaveText('My cards')
+  await openGroups(a)
   await expect(cardRow(a)).toBeVisible()
   // With a card, Themes has the My cards card to follow.
   await a.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Themes' }).click()
@@ -499,7 +500,7 @@ test('the Add menu and the filter popover keep focus by keyboard', async ({ brow
   await page.keyboard.press('Enter')
   await expect(filters).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('group', { name: 'Filters' }).getByRole('button').first()).toBeFocused()
+  await expect(page.getByRole('group', { name: 'Filters' }).getByRole('radio').first()).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(filters).toBeFocused()
   await expect(filters).toHaveAttribute('aria-expanded', 'false')
@@ -511,7 +512,9 @@ test('the Add menu and the filter popover keep focus by keyboard', async ({ brow
   await ctx.close()
 })
 
-test('the library top fits a phone', async ({ browser }) => {
+test('the library top fits a phone (360, 320)', async ({ browser }) => {
+  const longDeck = 'a-very-long-deck-name-'.repeat(3).slice(0, 64)
+  const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
   for (const viewport of [{ width: 360, height: 720 }, { width: 320, height: 640 }]) {
     const ctx = await context(browser, undefined, viewport)
     const page = await ctx.newPage()
@@ -519,19 +522,55 @@ test('the library top fits a phone', async ({ browser }) => {
     await finishSetup(page)
     await page.goto('/cards')
     await addPhrase(page)
+    // A deck with a long name, imported beside the own card.
+    await page.goto('/cards/import')
+    const file = JSON.stringify({ format: 'wordado-cards-1', target: 'en', l1: 'bg', cards: [{ id: randomUUID(), revision: 1, source: longDeck, type: 'phrase', text: 'long deck phrase', meaning: 'm', register: 'informal', topic: 'Work emails and other long topic names' }] })
+    await page.locator('input[type="file"]').setInputFiles({ name: 'cards.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+    await page.getByRole('button', { name: 'Add 1 card' }).click()
+    await expect(page).toHaveURL(/\/cards$/)
+    await expect(page.locator('.level-toggle').first()).toBeVisible()
     const back = await page.locator('.cards-head .back-link').boundingBox()
     const title = await heading(page).boundingBox()
     expect(back!.y + back!.height).toBeLessThanOrEqual(title!.y + 1)
+    // The stage counts sit above the search row.
+    const stages = await page.locator('.cards-stages').boundingBox()
     const search = await page.getByRole('search').boundingBox()
+    expect(stages!.y + stages!.height).toBeLessThanOrEqual(search!.y + 1)
     const add = page.getByRole('button', { name: 'Add', exact: true })
     const box = await add.boundingBox()
     expect(Math.abs(search!.y - box!.y)).toBeLessThanOrEqual(4)
     expect(box!.width).toBeLessThanOrEqual(3.5 * 16)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    expect(await noOverflow(page)).toBe(true)
+    // The long deck's fold header stays inside the viewport.
+    const header = await page.locator('.level-toggle', { hasText: longDeck }).boundingBox()
+    expect(header!.x).toBeGreaterThanOrEqual(0)
+    expect(header!.x + header!.width).toBeLessThanOrEqual(viewport.width)
+    // Icon left of the name; the summary sits under the name.
+    const fold = page.locator('.level-toggle', { hasText: longDeck })
+    const icon = await fold.locator('.theme-icon').boundingBox()
+    const name = await fold.locator('.fold-name').boundingBox()
+    const summary = await fold.locator('.level-summary').boundingBox()
+    expect(icon!.x).toBeLessThan(name!.x)
+    expect(summary!.y).toBeGreaterThan(name!.y)
+    expect(Math.abs(summary!.x - name!.x)).toBeLessThanOrEqual(2)
+    // Open popover: inside the viewport, no horizontal overflow.
     await page.getByRole('button', { name: 'Filters' }).click()
     const panel = await page.locator('.cards-filter-panel').boundingBox()
     expect(panel!.x).toBeGreaterThanOrEqual(0)
     expect(panel!.x + panel!.width).toBeLessThanOrEqual(viewport.width)
+    expect(await noOverflow(page)).toBe(true)
+    await page.keyboard.press('Escape')
+    // The Own cards group open: still no overflow.
+    await page.getByRole('button', { name: /^Own cards/ }).click()
+    await expect(cardRow(page)).toBeVisible()
+    expect(await noOverflow(page)).toBe(true)
+    // A tile with a register and a long topic: its meta line stays left of the menu button.
+    await page.locator('.level-toggle', { hasText: longDeck }).click()
+    const tile = page.locator('.card-tile', { hasText: 'long deck phrase' })
+    const meta = await tile.locator('.card-tile-meta').boundingBox()
+    const menu = await tile.locator('.word-menu-button').boundingBox()
+    expect(meta!.x + meta!.width).toBeLessThanOrEqual(menu!.x)
+    expect(await noOverflow(page)).toBe(true)
     await ctx.close()
   }
 })

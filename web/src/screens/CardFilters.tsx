@@ -1,5 +1,5 @@
 import type { CardType, MasteryTier } from '@wordado/core'
-import { Quote, Search, SlidersHorizontal, TriangleAlert, X } from 'lucide-react'
+import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
 import { usePopover } from '../app/usePopover'
 import { useT, type MessageKey } from '../i18n/i18n'
@@ -47,23 +47,34 @@ export interface CardSearchRowProps {
     readonly total: number
     readonly phrases: number
     readonly mistakes: number
-    readonly stages: Readonly<Record<MasteryTier, number>>
   }
   readonly searchRef: RefObject<HTMLInputElement | null>
   /** The Add menu, placed beside the field. */
   readonly children?: ReactNode
 }
 
-/** One labelled row of pressed-state chip buttons in the filters popover. */
-function ChipRow(props: { readonly label: string; readonly children: ReactNode }): ReactElement {
-  const id = useId()
+interface SegmentedProps {
+  readonly legend: string
+  readonly options: readonly { readonly value: string; readonly label: ReactNode }[]
+  readonly selected: string
+  onSelect(value: string): void
+}
+
+/** One labelled row of radio segments in the filters popover, built as the study settings build theirs. */
+function Segmented(props: SegmentedProps): ReactElement {
+  const name = useId()
   return (
-    <div className="cards-filter-row" role="group" aria-labelledby={id}>
-      <span id={id} className="cards-filter-label">
-        {props.label}
-      </span>
-      <div className="cards-chips">{props.children}</div>
-    </div>
+    <fieldset className="choices segmented-field">
+      <legend>{props.legend}</legend>
+      <div className="segmented">
+        {props.options.map((o) => (
+          <label key={o.value}>
+            <input type="radio" name={name} value={o.value} checked={props.selected === o.value} onChange={() => props.onSelect(o.value)} />
+            <span>{o.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 
@@ -90,45 +101,37 @@ export function CardSearchRow(props: CardSearchRowProps): ReactElement {
           </button>
         </form>
         {open && (
-          <div className="popover-panel menu-panel cards-filter-panel" id={panelId} role="group" aria-label={t('cards.filters')}>
+          <div className="popover-panel cards-filter-panel" id={panelId} role="group" aria-label={t('cards.filters')}>
             {showType && (
-              <ChipRow label={t('cards.filter.show')}>
-                {TYPES.map((value) => (
-                  <button key={value} type="button" aria-pressed={filters.type === value} onClick={() => set({ type: value })}>
-                    {value === 'phrase' && <Quote aria-hidden="true" size={16} />}
-                    {value === 'error' && <TriangleAlert className="menu-icon-mistake" aria-hidden="true" size={16} />}
-                    <span>
-                      {t(`cards.types.${value}` as MessageKey)} {value === 'all' ? counts.total : value === 'phrase' ? counts.phrases : counts.mistakes}
-                    </span>
-                  </button>
-                ))}
-              </ChipRow>
+              <Segmented
+                legend={t('cards.filter.show')}
+                selected={filters.type}
+                onSelect={(value) => set({ type: value as LibraryFilters['type'] })}
+                options={TYPES.map((value) => ({
+                  value,
+                  label: (
+                    <>
+                      {t(`cards.types.${value}` as MessageKey)} <span className="note">{value === 'all' ? counts.total : value === 'phrase' ? counts.phrases : counts.mistakes}</span>
+                    </>
+                  ),
+                }))}
+              />
             )}
-            <ChipRow label={t('cards.filter.stage')}>
-              {STAGES.map((tier) => (
-                <button key={tier} type="button" aria-pressed={filters.stage === tier} onClick={() => set({ stage: filters.stage === tier ? 'all' : tier })}>
-                  <StageRing tier={tier} />
-                  <span>{t(`tier.${tier}` as MessageKey)}</span>
-                  <span className="cards-filter-count">{counts.stages[tier]}</span>
-                </button>
-              ))}
-            </ChipRow>
+            <Segmented
+              legend={t('cards.filter.stage')}
+              selected={filters.stage}
+              onSelect={(value) => set({ stage: value as LibraryFilters['stage'] })}
+              options={[{ value: 'all', label: t('cards.stage.all') }, ...STAGES.map((tier) => ({ value: tier, label: t(`tier.${tier}` as MessageKey) }))]}
+            />
             {options.topics.length > 0 && (
-              <ChipRow label={t('cards.group.label')}>
-                {(['deck', 'topic'] as const).map((value) => (
-                  <button key={value} type="button" aria-pressed={props.grouping === value} onClick={() => props.onGrouping(value)}>
-                    {t(`cards.group.${value}` as MessageKey)}
-                  </button>
-                ))}
-              </ChipRow>
+              <Segmented
+                legend={t('cards.group.label')}
+                selected={props.grouping}
+                onSelect={(value) => props.onGrouping(value as CardGrouping)}
+                options={(['deck', 'topic'] as const).map((value) => ({ value, label: t(`cards.group.${value}` as MessageKey) }))}
+              />
             )}
-            <ChipRow label={t('cards.sort.label')}>
-              {SORTS.map((value) => (
-                <button key={value} type="button" aria-pressed={props.sort === value} onClick={() => props.onSort(value)}>
-                  {t(`cards.sort.${value}` as MessageKey)}
-                </button>
-              ))}
-            </ChipRow>
+            <Segmented legend={t('cards.sort.label')} selected={props.sort} onSelect={(value) => props.onSort(value as CardSort)} options={SORTS.map((value) => ({ value, label: t(`cards.sort.${value}` as MessageKey) }))} />
           </div>
         )}
       </div>

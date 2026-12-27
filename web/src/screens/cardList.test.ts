@@ -1,6 +1,6 @@
 import { userWordId, type Card, type ReviewState, type WordId } from '@wordado/core'
 import { describe, expect, it } from 'vitest'
-import { cardOptions, filterCards, groupCards, NO_GROUP_KEY, pageGroups, pageRows, sortCards, type CardListFilters } from './cardList'
+import { cardOptions, filterCards, groupCards, groupProgress, NO_GROUP_KEY, pageGroups, pageRows, sortCards, type CardListFilters } from './cardList'
 
 const card = (id: string, over: { text?: string; topic?: string; deck?: string; createdAt?: number; type?: 'phrase' | 'error' } = {}): Card => ({
   wordId: userWordId(id),
@@ -120,5 +120,21 @@ describe('filterCards', () => {
     const all = mapOf([a, b])
     expect(names(filterCards(all, states, { ...none, type: 'error' }))).toEqual(['b'])
     expect(names(filterCards(all, states, { ...none, stage: 'mature' }))).toEqual(['a'])
+  })
+})
+
+describe('groupProgress', () => {
+  it('counts started cards and each stage', () => {
+    const [a, b, c, d] = [card('a'), card('b'), card('c'), card('d')]
+    const states = new Map<WordId, ReviewState>([
+      [a.wordId, state(10, 0.5)],
+      [b.wordId, state(10, 400)],
+    ])
+    const p = groupProgress([a, b, c, d], states)
+    expect(p.started).toBe(2)
+    expect(p.tiers.new).toBe(2)
+    expect(p.tiers.learning + p.tiers.young + p.tiers.mature).toBe(2)
+    expect(p.tiers.mature).toBe(1)
+    expect(groupProgress([], states)).toEqual({ started: 0, tiers: { new: 0, learning: 0, young: 0, mature: 0 } })
   })
 })

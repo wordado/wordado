@@ -48,7 +48,7 @@ const openFilters = () => {
   const button = screen.getByRole('button', { name: /^Filters/ })
   if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button)
 }
-const pick = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+const choose = (name: string | RegExp) => fireEvent.click(screen.getByRole('radio', { name }))
 const learn = (ctx: Ctx, wordId: WordId) => act(() => ctx.client.answer({ wordId, mode: 'flashcard', direction: 'en_to_l1', grade: Grade.Good, latencyMs: 2_000, practice: false }))
 
 describe('Cards', () => {
@@ -59,18 +59,19 @@ describe('Cards', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'My cards' })).toBeTruthy()
     expect(document.querySelector('.cards-summary')!.textContent).toContain('2 cards')
     expect(heads()).toEqual(['break the ice', 'He goes to school.'])
-    expect(screen.getByText('start a conversation')).toBeTruthy()
-    expect(rows()[1]!.querySelector('s')!.textContent).toBe('He go')
+    expect(document.querySelector('.card-tile-sub')!.textContent).toBe('start a conversation')
+    expect(rows()[1]!.querySelector('.card-tile-sub s')!.textContent).toBe('He go')
     expect(within(rows()[1]!).getByText('My mistake', { selector: '.card-tile-meta *' })).toBeTruthy()
     expect(within(rows()[0]!).getByText('New')).toBeTruthy()
   })
 
-  it('shows no subtitle for a mistake whose prompt is its mistake', async () => {
+  it('a mistake whose prompt is its mistake shows only the struck text', async () => {
     const ctx = await setup()
     await add(ctx, { type: 'error', prompt: 'I am agree', answer: 'I agree', mistake: 'I am agree' })
     renderWith(<Cards {...noop} />, ctx)
     openAll()
-    expect(rows()[0]!.querySelector('.card-tile-sub')?.textContent).toBe('')
+    expect(rows()[0]!.querySelector('.card-tile-sub')!.textContent).toBe('incorrect:I am agree')
+    expect(rows()[0]!.querySelector('.card-tile-sub s')!.textContent).toBe('I am agree')
   })
 
   it('shows a card’s stage from its memory state', async () => {
@@ -103,6 +104,18 @@ describe('Cards', () => {
     expect(list()).toBeNull()
     expect(screen.queryByRole('button', { name: /Practise/ })).toBeNull()
     expect(document.body.textContent).not.toMatch(/Plus/)
+    expect(within(document.querySelector('.callout') as HTMLElement).getAllByRole('button')).toHaveLength(3)
+    expect(screen.getByRole('heading', { level: 2, name: 'Keep a phrase you met, or a mistake you made' })).toBeTruthy()
+    expect(document.querySelector('.cards-example')).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Cards by stage' })).toBeNull()
+  })
+
+  it('shows a count per stage', async () => {
+    const { ctx, phrase } = await withCards()
+    await learn(ctx, phrase)
+    renderWith(<Cards {...noop} />, ctx)
+    const stages = screen.getByRole('list', { name: 'Cards by stage' })
+    expect(within(stages).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1New', '1Learning', '0Young', '0Mature'])
   })
 
   it('searches the cards', async () => {
@@ -120,10 +133,10 @@ describe('Cards', () => {
     renderWith(<Cards {...noop} />, ctx)
     openAll()
     openFilters()
-    pick('Mistakes 1')
+    choose('Mistakes 1')
     expect(heads()).toEqual(['He goes to school.'])
     expect(screen.getByRole('button', { name: 'Remove filter: Mistakes' })).toBeTruthy()
-    pick('All 2')
+    choose('All 2')
     expect(heads()).toHaveLength(2)
   })
 
@@ -133,9 +146,9 @@ describe('Cards', () => {
     renderWith(<Cards {...noop} />, ctx)
     openAll()
     openFilters()
-    pick(/^Learning/)
+    choose('Learning')
     expect(heads()).toEqual(['break the ice'])
-    pick(/^Learning/)
+    choose('All')
     expect(heads()).toHaveLength(2)
   })
 
@@ -146,9 +159,9 @@ describe('Cards', () => {
     renderWith(<Cards {...noop} />, ctx)
     openAll()
     openFilters()
-    pick(/^Mistakes/)
-    pick(/^New \d/)
-    expect(searchStatus().textContent).toContain('2 of 3 cards · Mistakes · New')
+    choose(/^Mistakes/)
+    choose('New')
+    expect(searchStatus().textContent).toContain('2 of 3 cards')
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(heads()).toHaveLength(3)
     expect(document.activeElement).toBe(searchbox())
@@ -229,7 +242,7 @@ describe('Cards', () => {
     openAll()
     expect(screen.queryByRole('button', { name: /Practise this topic/ })).toBeNull()
     openFilters()
-    pick('Topic')
+    choose('Topic')
     openAll()
     fireEvent.click(screen.getByRole('button', { name: 'Practise this topic (2 cards)' }))
     expect(onPractise).toHaveBeenLastCalledWith(cardsScope({ topic: 'work emails' }), expect.anything())
@@ -294,6 +307,7 @@ describe('Cards at scale', () => {
     expect(CARDS_STEP).toBe(50)
     expect(rows()).toHaveLength(50)
     const more = () => within(document.getElementById('cards-group-0')!).getByRole('button', { name: 'Show more' })
+    expect(more().classList.contains('level-show-all')).toBe(true)
     fireEvent.click(more())
     await waitFor(() => expect(rows()).toHaveLength(100))
     expect(document.activeElement).toBe(openButtons()[50])
@@ -308,9 +322,9 @@ describe('Cards at scale', () => {
     renderWith(<Cards {...noop} />, ctx)
     openAll()
     openFilters()
-    pick(/^New 70/)
+    choose('New')
     expect(searchStatus().textContent).toContain('70 of 70 cards')
-    pick(/^New 70/)
+    choose('All')
     expect(searchStatus().textContent).toBe('')
     fireEvent.change(searchbox(), { target: { value: 'card' } })
     await waitFor(() => expect(searchStatus().textContent).toContain('70 of 70 cards'))
@@ -326,7 +340,7 @@ describe('Cards at scale', () => {
     expect(screen.queryByRole('group', { name: 'Group by' })).toBeNull()
     expect(screen.queryByRole('group', { name: 'Topic' })).toBeNull()
     expect(screen.queryByRole('group', { name: 'Deck' })).toBeNull()
-    expect(screen.queryAllByRole('radio')).toHaveLength(0)
+    expect(screen.queryAllByRole('radio').length).toBeGreaterThan(0)
     view.unmount()
     await add(ctx, { type: 'phrase', text: 'topical', meaning: 'm', topic: 'Travel' })
     await importDeck(ctx, 'basics', ['from a deck'])
@@ -336,7 +350,6 @@ describe('Cards at scale', () => {
     expect(screen.getByRole('group', { name: 'Group by' })).toBeTruthy()
     expect(screen.queryByRole('group', { name: 'Topic' })).toBeNull()
     expect(screen.queryByRole('group', { name: 'Deck' })).toBeNull()
-    expect(screen.queryAllByRole('radio')).toHaveLength(0)
     expect(document.querySelector('select')).toBeNull()
   })
 
@@ -349,16 +362,17 @@ describe('Cards at scale', () => {
     renderWith(<Cards {...noop} />, ctx)
     openAll()
     const toggles = () => Array.from(document.querySelectorAll('.level-toggle')) as HTMLElement[]
-    expect(toggles().map((b) => b.textContent)).toEqual(['Own cards3 cards', 'basics1 card'])
+    expect(toggles().map((b) => b.textContent)).toEqual(['Own cards3 cards · 0 started', 'basics1 card · 0 started'])
     const basics = toggles()[1]!
     expect(basics.getAttribute('aria-expanded')).toBe('true')
     expect(document.getElementById(basics.getAttribute('aria-controls')!)).not.toBeNull()
     expect(basics.querySelector('.level-chevron')).not.toBeNull()
+    expect(basics.querySelector('.theme-icon')).not.toBeNull()
     fireEvent.click(basics)
     expect(basics.getAttribute('aria-expanded')).toBe('false')
     openFilters()
-    pick('Topic')
-    expect(toggles().map((b) => b.textContent)).toEqual(['Travel2 cards', 'Work1 card', 'No topic1 card'])
+    choose('Topic')
+    expect(toggles().map((b) => b.textContent)).toEqual(['Travel2 cards · 0 started', 'Work1 card · 0 started', 'No topic1 card · 0 started'])
     expect(toggles()[0]!.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(toggles()[0]!)
     expect(toggles()[0]!.getAttribute('aria-expanded')).toBe('true')
@@ -371,7 +385,7 @@ describe('Cards at scale', () => {
     openAll()
     const meta = rows()[0]!.querySelector('.card-tile-meta')!
     expect(meta.textContent).toContain('<i>Trip</i>')
-    expect(meta.querySelector('i')).toBeNull()
+    expect(Array.from(meta.querySelectorAll('i')).filter((el) => !el.closest('.stage-bar'))).toHaveLength(0)
   })
 
   it('focus after delete in a grouped list', async () => {
@@ -417,7 +431,7 @@ describe('Cards library page', () => {
     await waitFor(() => expect(document.querySelector('.level-toggle')).toBeNull())
     expect(heads()).toEqual(['He goes to school.'])
     openFilters()
-    pick('A–Z')
+    choose('A–Z')
     expect(document.querySelectorAll('.level-toggle').length).toBeGreaterThan(0)
   })
 
@@ -439,9 +453,22 @@ describe('Cards library page', () => {
     await importDeck(ctx, 'basics', ['from a deck'])
     renderWith(<Cards {...noop} />, ctx)
     const toggles = Array.from(document.querySelectorAll('.level-toggle')) as HTMLElement[]
-    expect(toggles.map((b) => b.textContent)).toEqual(['Own cards3 cards', 'basics1 card'])
+    expect(toggles.map((b) => b.textContent)).toEqual(['Own cards3 cards · 0 started', 'basics1 card · 0 started'])
     expect(toggles.map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false'])
     expect(rows()).toHaveLength(0)
+    const sections = Array.from(document.querySelectorAll('section.cards-group'))
+    for (const section of sections) {
+      expect(section.querySelectorAll('.tier-bar.is-thin')).toHaveLength(1)
+      expect(section.querySelector('.tier-bar')!.getAttribute('aria-label')).toBeTruthy()
+    }
+  })
+
+  it('group header counts started cards', async () => {
+    const { ctx, phrase } = await withCards()
+    await learn(ctx, phrase)
+    renderWith(<Cards {...noop} />, ctx)
+    expect(document.querySelector('.level-toggle')!.textContent).toContain('· 1 started')
+    expect(document.querySelector('.tier-bar')!.getAttribute('aria-label')).toBe('1 New, 1 Learning')
   })
 
   it('a filter opens the groups with matches, clearing restores the learner’s choice', async () => {
@@ -452,7 +479,7 @@ describe('Cards library page', () => {
     fireEvent.click(toggles()[0]!)
     expect(toggles().map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'false'])
     openFilters()
-    pick('Phrases 2')
+    choose('Phrases 2')
     expect(toggles().map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'true'])
     fireEvent.click(toggles()[0]!)
     expect(toggles()[0]!.getAttribute('aria-expanded')).toBe('false')
@@ -467,11 +494,11 @@ describe('Cards library page', () => {
     const toggle = () => document.querySelector('.level-toggle') as HTMLElement
     fireEvent.click(toggle())
     openFilters()
-    pick('A–Z')
+    choose('A–Z')
     expect(toggle().getAttribute('aria-expanded')).toBe('true')
-    pick('Topic')
+    choose('Topic')
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
-    pick('Deck')
+    choose('Deck')
     expect(toggle().getAttribute('aria-expanded')).toBe('true')
   })
 
@@ -483,7 +510,7 @@ describe('Cards library page', () => {
     openAll()
     expect(screen.queryByRole('button', { name: /Practise/ })).toBeNull()
     openFilters()
-    pick('Topic')
+    choose('Topic')
     openAll()
     expect(screen.getAllByRole('button', { name: /Practise this topic/ })).toHaveLength(1)
   })
@@ -539,7 +566,7 @@ describe('Cards library page', () => {
     const { ctx, error: mistake } = await withCards()
     renderWith(<Cards {...noop} />, ctx)
     openFilters()
-    pick('Mistakes 1')
+    choose('Mistakes 1')
     expect(screen.getByRole('button', { name: 'Remove filter: Mistakes' })).toBeTruthy()
     await act(() => ctx.client.deleteCard(mistake))
     expect(document.querySelector('.cards-active')).toBeNull()

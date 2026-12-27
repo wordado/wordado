@@ -10,11 +10,12 @@ export function TierBar(props: {
   readonly tiers: Readonly<Record<MasteryTier, number>>
   readonly label?: string
   readonly hidden?: boolean
+  readonly className?: string
 }): ReactElement {
   const { t } = useT()
   const naming = props.hidden ? { 'aria-hidden': true as const } : { role: 'img', 'aria-label': props.label }
   return (
-    <div className="tier-bar" {...naming}>
+    <div className={props.className ? `tier-bar ${props.className}` : 'tier-bar'} {...naming}>
       {TIERS.filter((tier) => props.tiers[tier] > 0).map((tier) => (
         <span
           key={tier}
