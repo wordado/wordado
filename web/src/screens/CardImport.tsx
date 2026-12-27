@@ -20,6 +20,7 @@ import { ProgressBar } from '../app/ProgressBar'
 import { languageInSentence, useT, type MessageKey } from '../i18n/i18n'
 import { Link } from '../router'
 import { courseIndex } from '../study/wordIndex'
+import type { ImportResult } from './importNotice'
 import { importView, type ImportGroup, type ImportRow } from './importView'
 
 type Parsed = Extract<CardFileParse, { ok: true }>
@@ -51,7 +52,6 @@ type Stage =
   | { readonly name: 'refused'; readonly reason: Refusal }
   | { readonly name: 'preview'; readonly parse: Parsed }
   | { readonly name: 'applying'; readonly parse: Parsed }
-  | { readonly name: 'applied' }
 
 /** The words of a headword, folded and joined as the course index holds them: what a card's text is matched against. */
 const words = (text: string): string => foldText(text).split(/[^\p{L}\p{N}]+/u).filter((token) => token !== '').join(' ')
@@ -59,9 +59,9 @@ const words = (text: string): string => foldText(text).split(/[^\p{L}\p{N}]+/u).
 /**
  * Importing a cards file (spec: personal cards §5.3): choose a file, see what it would do grouped by what happens to
  * each card, then apply it in one step. Nothing is written before Apply. `deleted` is what the learner deleted before
- * (word ID to revision): the snapshot holds live cards only. The shell decides where Done and Cancel lead.
+ * (word ID to revision): the snapshot holds live cards only. A successful apply calls `onDone` with the numbers the learner confirmed; the shell decides where it and Cancel lead.
  */
-export function CardImport(props: { readonly onDone: () => void; readonly onCancel: () => void; readonly deleted?: ReadonlyMap<WordId, number> }) {
+export function CardImport(props: { readonly onDone: (result: ImportResult) => void; readonly onCancel: () => void; readonly deleted?: ReadonlyMap<WordId, number> }) {
   const { t, locale } = useT()
   const client = useClient()
   const { cards, corpus, l1 } = useClientSnapshot()
@@ -145,18 +145,30 @@ export function CardImport(props: { readonly onDone: () => void; readonly onCanc
 
   const hasFiles = (event: DragEvent<HTMLElement>) => Array.from(event.dataTransfer.types).includes('Files')
 
+  // The apply outlasts the screen when the learner cancels or goes back: then nobody is waiting for it.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
   const apply = async () => {
-    if (!parse || !preview || preview.overLimit) return
+    if (!parse || !preview || !view || preview.overLimit) return
+    const result: ImportResult = { added: view.summary.added, updated: view.summary.updated }
     setFailed(null)
     setStage({ name: 'applying', parse })
     const choices: ImportChoices = { cards: parse.valid as readonly ParsedCard[], keepBoth, restore }
     try {
       await client.importCards(preview, choices)
-      setStage({ name: 'applied' })
     } catch (error) {
       setFailed(error instanceof CardImportRefused ? 'cards.import.overLimit' : 'cards.import.failed')
       setStage({ name: 'preview', parse })
+      return
     }
+    // The shell leaves this screen, so nothing is set after it.
+    if (mounted.current) props.onDone(result)
   }
 
   const toggle = (set: ReadonlySet<WordId>, wordId: WordId, on: boolean): ReadonlySet<WordId> => {
@@ -216,144 +228,131 @@ export function CardImport(props: { readonly onDone: () => void; readonly onCanc
       <div className="setup-head">
         <h1 id="card-import-title">{t('cards.import.title')}</h1>
       </div>
-      {stage.name === 'applied' ? (
-        <div className="panel form-section">
-          <p role="status">{t('cards.import.applied')}</p>
-          <div className="actions">
-            <button type="button" className="button primary" onClick={props.onDone}>
-              {t('done.home')}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <div
-            className="panel card-drop"
-            data-state={areaState}
-            ref={area}
-            onDragEnter={(e) => {
-              if (!hasFiles(e)) return
-              e.preventDefault()
-              e.dataTransfer.dropEffect = 'copy'
-              setOver(true)
-            }}
-            onDragOver={(e) => {
-              if (!hasFiles(e)) return
-              e.preventDefault()
-              e.dataTransfer.dropEffect = 'copy'
-              setOver(true)
-            }}
-            onDragLeave={(e) => {
-              if (!area.current?.contains(e.relatedTarget as Node | null)) setOver(false)
-            }}
-            onDrop={(e) => {
-              e.preventDefault()
-              setOver(false)
-              if (!busy) dropped(e.dataTransfer.files)
-            }}
-          >
-            <p className="card-drop-line">{t('cards.import.drop')}</p>
-            {stage.name === 'refused' && (
-              <>
-                <p role="alert" className="form-error">
-                  {t(REFUSALS[stage.reason])}
-                </p>
-                <p className="note">{t('cards.import.expected', { max: CARD_FILE_MAX, mb: CARD_FILE_MAX_BYTES / 1_000_000 })}</p>
-              </>
-            )}
-            <button type="button" className="button" disabled={busy} onClick={() => input.current?.click()}>
-              <FileUp aria-hidden="true" size={18} />
-              {t('cards.import.choose')}
-            </button>
-            <input
-              type="file"
-              className="visually-hidden"
-              tabIndex={-1}
-              aria-hidden="true"
-              accept=".json,application/json"
-              ref={input}
-              disabled={busy}
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                e.target.value = ''
-                if (file) void read(file)
-              }}
-            />
-          </div>
-          {stage.name === 'reading' && <ProgressBar label={t('cards.import.parsing')} />}
-          {parse && preview && view && (
-            <div className="panel form-section card-import-preview">
-              {preview.l1Mismatch && <p className="note">{t('cards.import.l1Mismatch', { file: languageInSentence(parse.l1, locale), course: languageInSentence(l1, locale) })}</p>}
-              {preview.overLimit && (
-                <p role="alert" className="form-error">
-                  {t('cards.import.overLimit', { count: preview.liveAfter, max: MAX_PERSONAL_CARDS })}
-                </p>
-              )}
-              {failed && (
-                <p role="alert" className="form-error">
-                  {t(failed, { count: preview.liveAfter, max: MAX_PERSONAL_CARDS })}
-                </p>
-              )}
-              <h2>{t('cards.import.cardsHeading')}</h2>
-              {view.groups.map((g, i) => {
-                const isOpen = openChoice.get(g.key) ?? (parse.valid.length <= 50 || i === 0)
-                const counts = GROUPS.filter(({ status }) => g.counts[status]).map(({ status, title }) => t('cards.import.statusCount', { status: t(title), count: g.counts[status]! }))
-                return (
-                  <section key={g.key} className="import-group" aria-labelledby={`import-group-${i}`}>
-                    <h3 id={`import-group-${i}`} className="level-heading">
-                      <button type="button" className="level-toggle" aria-expanded={isOpen} aria-controls={`import-rows-${i}`} onClick={() => setOpenChoice((prev) => new Map(prev).set(g.key, !isOpen))}>
-                        <span className="import-group-name">{groupName(g)}</span>
-                        <span className="level-summary">
-                          <span className="note">{counts.join(' · ')}</span>
-                        </span>
-                        <ChevronDown aria-hidden="true" size={20} className="level-chevron" />
-                      </button>
-                    </h3>
-                    {isOpen && (
-                      <ul className="unit-words import-words" id={`import-rows-${i}`}>
-                        {g.rows.map((item, position) => row(item.row.status, item, position))}
-                      </ul>
-                    )}
-                  </section>
-                )
-              })}
-              <h2>{t('cards.import.summary')}</h2>
-              <ul className="import-summary">
-                {([
-                  ['sumAdded', view.summary.added, true],
-                  ['sumUpdated', view.summary.updated, false],
-                  ['sumUnchanged', view.summary.unchanged, false],
-                  ['sumSkipped', view.summary.skipped, false],
-                ] as const).map(([key, count, always]) =>
-                  count > 0 || always ? <li key={key}>{t(`cards.import.${key}`, { count })}</li> : null,
-                )}
-              </ul>
-              {view.skipped.length > 0 && (
-                <>
-                  <h2>{t('cards.import.group.invalid')}</h2>
-                  <ul>
-                    {view.skipped.map((item, position) => (
-                      <li key={`${item.wordId}-${position}`}>{invalidLabel(item, position)}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              {stage.name === 'applying' && <ProgressBar label={t('cards.import.applying')} />}
-            </div>
+      <div
+        className="panel card-drop"
+        data-state={areaState}
+        ref={area}
+        onDragEnter={(e) => {
+          if (!hasFiles(e)) return
+          e.preventDefault()
+          e.dataTransfer.dropEffect = 'copy'
+          setOver(true)
+        }}
+        onDragOver={(e) => {
+          if (!hasFiles(e)) return
+          e.preventDefault()
+          e.dataTransfer.dropEffect = 'copy'
+          setOver(true)
+        }}
+        onDragLeave={(e) => {
+          if (!area.current?.contains(e.relatedTarget as Node | null)) setOver(false)
+        }}
+        onDrop={(e) => {
+          e.preventDefault()
+          setOver(false)
+          if (!busy) dropped(e.dataTransfer.files)
+        }}
+      >
+        <p className="card-drop-line">{t('cards.import.drop')}</p>
+        {stage.name === 'refused' && (
+          <>
+            <p role="alert" className="form-error">
+              {t(REFUSALS[stage.reason])}
+            </p>
+            <p className="note">{t('cards.import.expected', { max: CARD_FILE_MAX, mb: CARD_FILE_MAX_BYTES / 1_000_000 })}</p>
+          </>
+        )}
+        <button type="button" className="button" disabled={busy} onClick={() => input.current?.click()}>
+          <FileUp aria-hidden="true" size={18} />
+          {t('cards.import.choose')}
+        </button>
+        <input
+          type="file"
+          className="visually-hidden"
+          tabIndex={-1}
+          aria-hidden="true"
+          accept=".json,application/json"
+          ref={input}
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ''
+            if (file) void read(file)
+          }}
+        />
+      </div>
+      {stage.name === 'reading' && <ProgressBar label={t('cards.import.parsing')} />}
+      {parse && preview && view && (
+        <div className="panel form-section card-import-preview">
+          {preview.l1Mismatch && <p className="note">{t('cards.import.l1Mismatch', { file: languageInSentence(parse.l1, locale), course: languageInSentence(l1, locale) })}</p>}
+          {preview.overLimit && (
+            <p role="alert" className="form-error">
+              {t('cards.import.overLimit', { count: preview.liveAfter, max: MAX_PERSONAL_CARDS })}
+            </p>
           )}
-          <div className="actions">
-            {parse && view?.action && (
-              <button type="button" className="button primary" disabled={stage.name === 'applying' || overLimit} onClick={() => void apply()}>
-                {t(view.action.kind === 'add' ? 'cards.import.add' : 'cards.import.update', { count: view.action.count })}
-              </button>
+          {failed && (
+            <p role="alert" className="form-error">
+              {t(failed, { count: preview.liveAfter, max: MAX_PERSONAL_CARDS })}
+            </p>
+          )}
+          <h2>{t('cards.import.cardsHeading')}</h2>
+          {view.groups.map((g, i) => {
+            const isOpen = openChoice.get(g.key) ?? (parse.valid.length <= 50 || i === 0)
+            const counts = GROUPS.filter(({ status }) => g.counts[status]).map(({ status, title }) => t('cards.import.statusCount', { status: t(title), count: g.counts[status]! }))
+            return (
+              <section key={g.key} className="import-group" aria-labelledby={`import-group-${i}`}>
+                <h3 id={`import-group-${i}`} className="level-heading">
+                  <button type="button" className="level-toggle" aria-expanded={isOpen} aria-controls={`import-rows-${i}`} onClick={() => setOpenChoice((prev) => new Map(prev).set(g.key, !isOpen))}>
+                    <span className="import-group-name">{groupName(g)}</span>
+                    <span className="level-summary">
+                      <span className="note">{counts.join(' · ')}</span>
+                    </span>
+                    <ChevronDown aria-hidden="true" size={20} className="level-chevron" />
+                  </button>
+                </h3>
+                {isOpen && (
+                  <ul className="unit-words import-words" id={`import-rows-${i}`}>
+                    {g.rows.map((item, position) => row(item.row.status, item, position))}
+                  </ul>
+                )}
+              </section>
+            )
+          })}
+          <h2>{t('cards.import.summary')}</h2>
+          <ul className="import-summary">
+            {([
+              ['sumAdded', view.summary.added, true],
+              ['sumUpdated', view.summary.updated, false],
+              ['sumUnchanged', view.summary.unchanged, false],
+              ['sumSkipped', view.summary.skipped, false],
+            ] as const).map(([key, count, always]) =>
+              count > 0 || always ? <li key={key}>{t(`cards.import.${key}`, { count })}</li> : null,
             )}
-            {parse && !view?.action && <p className="note">{t('cards.import.nothing')}</p>}
-            <button type="button" className="button" onClick={props.onCancel}>
-              {t('cards.import.cancel')}
-            </button>
-          </div>
-        </>
+          </ul>
+          {view.skipped.length > 0 && (
+            <>
+              <h2>{t('cards.import.group.invalid')}</h2>
+              <ul>
+                {view.skipped.map((item, position) => (
+                  <li key={`${item.wordId}-${position}`}>{invalidLabel(item, position)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {stage.name === 'applying' && <ProgressBar label={t('cards.import.applying')} />}
+        </div>
       )}
+      <div className="actions">
+        {parse && view?.action && (
+          <button type="button" className="button primary" disabled={stage.name === 'applying' || overLimit} onClick={() => void apply()}>
+            {t(view.action.kind === 'add' ? 'cards.import.add' : 'cards.import.update', { count: view.action.count })}
+          </button>
+        )}
+        {parse && !view?.action && <p className="note">{t('cards.import.nothing')}</p>}
+        <button type="button" className="button" onClick={props.onCancel}>
+          {t('cards.import.cancel')}
+        </button>
+      </div>
     </section>
   )
 }

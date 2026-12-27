@@ -153,7 +153,7 @@ export function sortCards(list: readonly Card[], sort: CardSort, ctx: SortContex
   }
 }
 
-/** Splits a (sorted) list into groups; each group keeps the list's order. Groups run A–Z; the group without a topic or deck is last. */
+/** Splits a (sorted) list into groups; each group keeps the list's order. Groups run A–Z. By deck, the group without a deck (Own cards) is first; by topic, the group without a topic is last. */
 export function groupCards(list: readonly Card[], by: CardGrouping, options: CardOptions): CardGroup[] {
   const labels = new Map(options.topics.map((t) => [t.key, t.label]))
   const groups = new Map<string, Card[]>()
@@ -167,7 +167,11 @@ export function groupCards(list: readonly Card[], by: CardGrouping, options: Car
   const labelOf = (key: string): string => (by === 'topic' ? (labels.get(key) ?? key) : key)
   return [...groups]
     .map(([key, cards]): CardGroup => ({ key, label: key === NO_GROUP_KEY ? null : labelOf(key), cards }))
-    .sort((a, b) => (a.label === null ? 1 : b.label === null ? -1 : cardCollator.compare(a.label, b.label)))
+    .sort((a, b) => {
+      if (a.label === null) return by === 'deck' ? -1 : 1
+      if (b.label === null) return by === 'deck' ? 1 : -1
+      return cardCollator.compare(a.label, b.label)
+    })
 }
 
 /**
@@ -203,16 +207,4 @@ export function pageGroups(groups: readonly CardGroup[], open: ReadonlySet<strin
     const take = isOpen ? Math.min(shown.get(group.key) ?? step, group.cards.length) : 0
     return { key: group.key, label: group.label, count: group.cards.length, open: isOpen, cards: group.cards.slice(0, take), more: isOpen && take < group.cards.length }
   })
-}
-
-/** The groups open at first: the first one, then each next while the cards the open ones draw are under the budget. */
-export function initiallyOpen(groups: readonly CardGroup[], budget: number): Set<string> {
-  const open = new Set<string>()
-  let drawn = 0
-  for (const group of groups) {
-    if (open.size > 0 && drawn >= budget) break
-    open.add(group.key)
-    drawn += Math.min(group.cards.length, budget)
-  }
-  return open
 }

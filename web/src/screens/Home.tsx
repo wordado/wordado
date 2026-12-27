@@ -80,8 +80,8 @@ export function Home() {
                   </li>
                 )
               })}
-              {cardEntries.map((entry) => (
-                <li key={entry.key}>
+              {cardEntries.map((entry, index) => (
+                <li key={entry.key} {...(index === 0 ? { className: 'one-way-cards' } : {})}>
                   <CardTile entry={entry} />
                 </li>
               ))}

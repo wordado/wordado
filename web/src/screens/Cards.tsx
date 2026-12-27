@@ -1,7 +1,7 @@
 import { useClient, useClientSnapshot } from '@wordado/client-data'
 import { cardTopic, inCardSubset, masteryTier, RETENTION_TARGETS, type Card, type CardSubset, type MasteryTier, type PracticeScope, type WordId } from '@wordado/core'
 import { ChevronDown, ChevronLeft, Ellipsis, FileUp, Pencil, Quote, Trash2, TriangleAlert } from 'lucide-react'
-import { useDeferredValue, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { ConfirmDialog } from '../app/Confirm'
 import { useShowMore, useShowMoreBy } from '../app/useShowMore'
 import { usePopover } from '../app/usePopover'
@@ -11,8 +11,9 @@ import { cardsScope } from './practiceScope'
 import { useCardStats } from './cardStats'
 import { activeFilterCount, ActiveFilters, CardSearchRow, NO_FILTERS, StageRing, type LibraryFilters } from './CardFilters'
 import { AddCardMenu } from './AddCardMenu'
+import { takeImportNotice, type ImportResult } from './importNotice'
 import { promptFollowsMistake } from '../study/mistakePrompt'
-import { cardOptions, DEFAULT_CARD_GROUPING, filterCards, groupCards, initiallyOpen, keepsSearchRank, NO_GROUP_KEY, pageGroups, pageRows, sortCards, type CardGroup, type CardGrouping, type CardSort } from './cardList'
+import { cardOptions, DEFAULT_CARD_GROUPING, filterCards, groupCards, keepsSearchRank, NO_GROUP_KEY, pageGroups, pageRows, sortCards, type CardGroup, type CardGrouping, type CardSort } from './cardList'
 
 /** Cards shown at first, and added by each "Show more". */
 export const CARDS_STEP = 50
@@ -85,7 +86,11 @@ export function Cards(props: CardsProps) {
   const [filters, setFilters] = useState<LibraryFilters>({ ...NO_FILTERS, deck: props.group === undefined ? 'all' : props.group === OWN_CARDS_GROUP ? 'none' : { deck: props.group.deck } })
   const [sort, setSort] = useState<CardSort>('due')
   const [grouping, setGrouping] = useState<CardGrouping>(DEFAULT_CARD_GROUPING)
-  const [openChoice, setOpenChoice] = useState<ReadonlyMap<string, boolean>>(new Map())
+  // The learner's open/close toggles, by `${grouping}:${group key}`: browseChoice while no search or filter is on (kept while
+  // the page is mounted), filterChoice while one is on (cleared when the query or the filters change).
+  const [browseChoice, setBrowseChoice] = useState<ReadonlyMap<string, boolean>>(new Map())
+  const [filterChoice, setFilterChoice] = useState<ReadonlyMap<string, boolean>>(new Map())
+  const [announced, setAnnounced] = useState('')
   const [deleting, setDeleting] = useState<Card | null>(null)
   const { shown: flatBudget, reset: resetFlat, more: moreFlat } = useShowMore(CARDS_STEP)
   const { shown: shownBy, reset: resetBy, more: moreBy } = useShowMoreBy(CARDS_STEP)
@@ -117,24 +122,33 @@ export function Cards(props: CardsProps) {
     const ordered = sortCards(matched, sort, { states, served, retention })
     return { found: ordered, groups: groupCards(ordered, activeGrouping, options) }
   }, [cards, states, plan, retention, typed, activeFilters, sort, activeGrouping, flatList, options])
+  const filtering = activeFilterCount(activeFilters) > 0 || typed !== ''
+  const choiceKey = (key: string): string => `${activeGrouping}:${key}`
   const paged = useMemo(() => {
     if (flatList) return pageRows(groups, new Set(['']), flatBudget)
-    const initial = initiallyOpen(groups, CARDS_STEP)
-    const openKeys = new Set(groups.filter((group) => openChoice.get(group.key) ?? initial.has(group.key)).map((group) => group.key))
+    // Closed on a plain visit; every group shown while a search or filter is on (they hold matches only).
+    const isOpen = (key: string): boolean => (filtering ? (filterChoice.get(choiceKey(key)) ?? true) : (browseChoice.get(choiceKey(key)) ?? false))
+    const openKeys = new Set(groups.filter((group) => isOpen(group.key)).map((group) => group.key))
     const pagedGroups = pageGroups(groups, openKeys, shownBy, CARDS_STEP)
     return { groups: pagedGroups, more: false }
-  }, [groups, flatList, flatBudget, openChoice, shownBy])
+  }, [groups, flatList, flatBudget, filtering, browseChoice, filterChoice, activeGrouping, shownBy])
   /** The cards drawn, in the order they are drawn. */
   const flat = useMemo(() => paged.groups.flatMap((group) => group.cards), [paged])
 
-  const filtering = activeFilterCount(activeFilters) > 0 || typed !== ''
+  const importText = (result: ImportResult): string =>
+    [...(result.added > 0 ? [t('cards.import.announceAdded', { count: result.added })] : []), ...(result.updated > 0 ? [t('cards.import.announceUpdated', { count: result.updated })] : [])].join(', ')
+
+  useEffect(() => {
+    const result = takeImportNotice()
+    if (result) setAnnounced(importText(result))
+  }, [])
   const resetPages = () => {
     resetFlat()
     resetBy()
-    setOpenChoice(new Map())
   }
   const changeFilters = (next: LibraryFilters) => {
     setFilters(next)
+    setFilterChoice(new Map())
     resetPages()
   }
   const stageWord = (value: MasteryTier) => t(`tier.${value}` as MessageKey)
@@ -190,10 +204,14 @@ export function Cards(props: CardsProps) {
         <h1 id="cards-title" tabIndex={-1}>{t('cards.title')}</h1>
         <p className="cards-summary">{[t('cards.count', { count: stats.total }), ...(stats.due > 0 ? [t('cards.dueToday', { count: stats.due })] : [])].join(' · ')}</p>
       </header>
+      <p className="visually-hidden" role="status">
+        {announced}
+      </p>
       <CardSearchRow
         query={query}
         onQuery={(value) => {
           setQuery(value)
+          setFilterChoice(new Map())
           resetFlat()
         }}
         filters={activeFilters}
@@ -221,6 +239,7 @@ export function Cards(props: CardsProps) {
         onClear={() => {
           setQuery('')
           setFilters(NO_FILTERS)
+          setFilterChoice(new Map())
           resetPages()
         }}
       />
@@ -246,7 +265,7 @@ export function Cards(props: CardsProps) {
                     className="level-toggle"
                     aria-expanded={group.open}
                     aria-controls={id}
-                    onClick={() => setOpenChoice((prev) => new Map(prev).set(group.key, !group.open))}
+                    onClick={() => (filtering ? setFilterChoice : setBrowseChoice)((prev) => new Map(prev).set(choiceKey(group.key), !group.open))}
                   >
                     <span className="cards-group-name">{label}</span>
                     <span className="level-summary">

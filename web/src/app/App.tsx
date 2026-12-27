@@ -6,6 +6,7 @@ import { useT, type MessageKey } from '../i18n/i18n'
 import { Link, navigate, useRoute, type Route } from '../router'
 import { CardForm } from '../screens/CardForm'
 import { CardImport } from '../screens/CardImport'
+import { noteImport } from '../screens/importNotice'
 import { Cards } from '../screens/Cards'
 import { Feedback } from '../screens/Feedback'
 import { Home } from '../screens/Home'
@@ -111,7 +112,10 @@ function Screen(props: { readonly route: Route }) {
     case 'card-edit':
       return <CardEdit wordId={route.wordId} />
     case 'card-import':
-      return <CardImport onDone={toCards} onCancel={toCards} />
+      return <CardImport onDone={(result) => {
+        noteImport(result)
+        toCards()
+      }} onCancel={toCards} />
     case 'progress':
       return <Progress />
     case 'signin':

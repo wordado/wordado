@@ -234,6 +234,18 @@ describe('Home: listening follows the connection and the audio setting (spec §9
       expect(screen.queryByRole('heading', { name: 'Your cards' })).toBeNull()
     })
 
+    it('the card tiles start their own row in the one list', async () => {
+      const ctx = await setup()
+      await phrase(ctx, 'one')
+      await mistake(ctx)
+      renderWith(<Home />, ctx)
+      const nav = screen.getByRole('navigation', { name: 'Study one way' })
+      expect(nav.querySelectorAll('ul')).toHaveLength(1)
+      const marked = Array.from(nav.querySelectorAll('li')).filter((li) => li.classList.contains('one-way-cards'))
+      expect(marked).toHaveLength(1)
+      expect(within(marked[0]!).getByRole('link', { name: 'My cards' })).toBeTruthy()
+    })
+
     it('no card tiles without cards', async () => {
       const ctx = await setup()
       renderWith(<Home />, ctx)

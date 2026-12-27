@@ -1,7 +1,8 @@
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { navigate } from '../router'
-import { renderWith, setup } from '../test/fixtures'
+import { renderWith, setup, withProviders } from '../test/fixtures'
 import { App } from './App'
 
 afterEach(cleanup)
@@ -189,6 +190,7 @@ describe('My cards', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Meaning' }), { target: { value: 'start a conversation' } })
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save card' })))
     expect(here()).toBe('/cards')
+    fireEvent.click(screen.getByRole('button', { name: /^Own cards/ }))
     expect(screen.getByText('break the ice')).toBeTruthy()
   })
 
@@ -220,7 +222,30 @@ describe('My cards', () => {
     renderWith(app(), ctx)
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
     fireEvent.click(screen.getByRole('radio', { name: 'By topic' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Work emails/ }))
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /Practise this topic/ })))
     expect(here()).toBe('/practice/words?scope=cards&topic=work+emails')
+  })
+
+  it('a successful import opens the library and announces the result once', async () => {
+    at('/cards/import')
+    const ctx = await setup()
+    const cards = [1, 2].map((n) => ({ id: `aaaaaaaa-0000-4000-8000-${String(n).padStart(12, '0')}`, type: 'phrase', text: `phrase ${n}`, meaning: 'm', revision: 1, source: 'basics' }))
+    const content = JSON.stringify({ format: 'wordado-cards-1', target: 'en', l1: ctx.client.l1, cards })
+    render(<StrictMode>{withProviders(app(), ctx)}</StrictMode>)
+    await act(async () => {
+      fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [new File([content], 'cards.json', { type: 'application/json' })] } })
+    })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add 2 cards' })))
+    expect(here()).toBe('/cards')
+    expect(screen.getByRole('heading', { level: 1, name: 'My cards' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
+    expect(document.querySelector('.visually-hidden[role=status]')!.textContent).toBe('2 cards added')
+    const toggle = screen.getByRole('button', { name: /^basics/ })
+    expect(toggle.textContent).toBe('basics2 cards')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    await act(async () => navigate({ name: 'themes' }))
+    await act(async () => navigate({ name: 'cards' }))
+    expect(document.querySelector('.visually-hidden[role=status]')!.textContent).toBe('')
   })
 })

@@ -11,6 +11,12 @@ import { SETTLE_MS, answer, expectAccessible, finishSetup, forwardConsole, headi
 const PHRASE = 'take a rain check'
 const MEANING = 'to decline an offer for now'
 
+/** Opens every closed library group: the library starts with all of them closed. */
+async function openGroups(page: Page): Promise<void> {
+  const closed = page.locator('.level-toggle[aria-expanded="false"]')
+  await expect(page.locator('.level-toggle').first()).toBeVisible()
+  for (const toggle of await closed.all()) await toggle.click()
+}
 /** The words the card is found by on the screens: its headword and meaning, as the learner typed them. */
 const cardRow = (page: Page) => page.getByRole('listitem').filter({ hasText: PHRASE })
 
@@ -32,6 +38,7 @@ async function addPhrase(page: Page): Promise<void> {
   await page.getByRole('textbox', { name: 'Meaning', exact: true }).fill(MEANING)
   await page.getByRole('button', { name: 'Save card' }).click()
   await expect(heading(page)).toHaveText('My cards')
+  await openGroups(page)
   await expect(cardRow(page)).toBeVisible()
 }
 
@@ -42,6 +49,7 @@ async function addMistake(page: Page): Promise<void> {
   await page.getByLabel('The right version', { exact: true }).fill('He goes to school.')
   await page.getByRole('button', { name: 'Save card' }).click()
   await expect(heading(page)).toHaveText('My cards')
+  await openGroups(page)
   await expect(page.getByRole('listitem').filter({ hasText: 'He goes to school.' })).toBeVisible()
 }
 
@@ -80,9 +88,11 @@ async function studyCard(page: Page): Promise<void> {
 async function studyOffline(ctx: BrowserContext, page: Page): Promise<void> {
   await ctx.setOffline(true)
   await page.goto('/cards')
+  await openGroups(page)
   await expect(cardRow(page)).toContainText('New')
   await studyCard(page)
   await page.goto('/cards')
+  await openGroups(page)
   await expect(cardRow(page)).toContainText('Learning')
   await ctx.setOffline(false)
 }
@@ -126,16 +136,20 @@ test('card tiles keep the tile size', async ({ browser }) => {
   await page.goto('/cards')
   await addPhrase(page)
   await addMistake(page)
-  for (const viewport of [{ width: 360, height: 720 }, { width: 1280, height: 800 }]) {
+  for (const viewport of [{ width: 320, height: 640 }, { width: 360, height: 720 }, { width: 1280, height: 800 }]) {
     await page.setViewportSize(viewport)
     await page.goto('/')
     await expect(page.getByRole('navigation', { name: 'Study one way' }).getByRole('link', { name: 'Mistake hunt' })).toBeVisible()
-    const sizes = await page.locator('.one-way .tile').evaluateAll((tiles) => tiles.map((tile) => { const r = tile.getBoundingClientRect(); return [r.width, r.height] }))
-    expect(sizes.length).toBeGreaterThanOrEqual(5)
-    for (const [width, height] of sizes) {
-      expect(Math.abs(width! - sizes[0]![0]!)).toBeLessThanOrEqual(1)
-      expect(Math.abs(height! - sizes[0]![1]!)).toBeLessThanOrEqual(1)
+    const boxes = await page.locator('.one-way .tile').evaluateAll((tiles) => tiles.map((tile) => { const r = tile.getBoundingClientRect(); return { width: r.width, height: r.height, left: r.left, top: r.top } }))
+    for (const { width, height } of boxes) {
+      expect(Math.abs(width - boxes[0]!.width)).toBeLessThanOrEqual(1)
+      expect(Math.abs(height - boxes[0]!.height)).toBeLessThanOrEqual(1)
     }
+    // At most 3 tiles a row, and the card tiles start their own row below the games.
+    for (const top of new Set(boxes.map((box) => Math.round(box.top)))) expect(boxes.filter((box) => Math.abs(box.top - top) <= 1).length).toBeLessThanOrEqual(3)
+    const mine = boxes[boxes.length - 2]!
+    expect(Math.abs(mine.left - boxes[0]!.left)).toBeLessThanOrEqual(1)
+    expect(mine.top).toBeGreaterThan(boxes[boxes.length - 3]!.top)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     await page.goto('/practice')
     await expect(page.locator('.practice-row').nth(4)).toBeVisible()
@@ -306,11 +320,12 @@ test('pages, filters and practises 500 imported cards on a phone, accessible in 
   await page.goto('/cards/import')
   await page.locator('input[type="file"]').setInputFiles({ name: 'cards.json', mimeType: 'application/json', buffer: cardFile(500) })
   await page.getByRole('button', { name: 'Add 500 cards' }).click()
-  await expect(page.getByText('Your cards are imported.')).toBeVisible({ timeout: 30_000 })
-  await page.goto('/cards')
+  await expect(page).toHaveURL(/\/cards$/, { timeout: 30_000 })
   await expect(heading(page)).toHaveText('My cards')
 
   const rows = page.locator('[data-card]')
+  await expect(rows).toHaveCount(0)
+  await page.getByRole('button', { name: /^Own cards/ }).click()
   await expect(rows).toHaveCount(50)
   // "Show more" by keyboard puts focus on the first row it added.
   await page.getByRole('button', { name: 'Show more' }).focus()
@@ -336,7 +351,8 @@ test('pages, filters and practises 500 imported cards on a phone, accessible in 
   await filters.click()
   await page.getByRole('radio', { name: 'By topic' }).check()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: /^Travel/ })).toBeVisible()
+  // The Travel filter is still on, so the Travel group is open.
+  await expect(page.getByRole('button', { name: /^Travel/ })).toHaveAttribute('aria-expanded', 'true')
   await page.getByRole('button', { name: 'Practise this topic (100 cards)' }).click()
   await expect(page).toHaveURL(/\/practice\/words\?.*scope=cards.*topic=/)
   await expect(page.locator('.card[data-phase="prompt"]')).toBeVisible()
@@ -439,6 +455,7 @@ test('a card added on one device is studied offline and on another, and both agr
   await signIn(b, email, 1, true)
   await synced(b)
   await b.goto('/cards')
+  await openGroups(b)
   await expect(cardRow(b)).toBeVisible()
   await expect(cardRow(b)).toHaveCount(1)
   await expect(cardRow(b)).toContainText('Learning')
@@ -446,6 +463,7 @@ test('a card added on one device is studied offline and on another, and both agr
   // The first device agrees after its own sync: one card, the same one.
   await a.goto('/cards')
   await synced(a)
+  await openGroups(a)
   await expect(cardRow(a)).toHaveCount(1)
   await expect(cardRow(a)).toContainText('Learning')
   await first.close()
@@ -497,6 +515,9 @@ test('the library top fits a phone', async ({ browser }) => {
     await finishSetup(page)
     await page.goto('/cards')
     await addPhrase(page)
+    const back = await page.locator('.cards-head .back-link').boundingBox()
+    const title = await heading(page).boundingBox()
+    expect(back!.y + back!.height).toBeLessThanOrEqual(title!.y + 1)
     const search = await page.getByRole('search').boundingBox()
     const add = page.getByRole('button', { name: 'Add', exact: true })
     const box = await add.boundingBox()

@@ -164,7 +164,7 @@ describe('CardImport', () => {
     expect((screen.getByRole('button', { name: 'Add 1 card' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('applies once with the keep-both choice, shows that it is done, and Done calls onDone', async () => {
+  it('applies once with the keep-both choice and calls onDone with the result', async () => {
     const ctx = await learner()
     await ctx.client.addCard({ type: 'phrase', text: 'on the other hand', meaning: 'm' }, 'manual', ctx.client.l1)
     const onDone = vi.fn()
@@ -176,13 +176,44 @@ describe('CardImport', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add 2 cards' }))
     })
-    await waitFor(() => expect(screen.getByText('Your cards are imported.')).toBeTruthy())
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    expect(onDone).toHaveBeenCalledWith({ added: 2, updated: 0 })
+    expect(screen.queryByText('Your cards are imported.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
     expect(spy).toHaveBeenCalledOnce()
     expect(spy.mock.calls[0]![1].keepBoth).toEqual(new Set([`u:${id(3)}`]))
     expect(spy.mock.calls[0]![1].cards.map((c) => c.id)).toEqual([id(1), id(3)])
     expect(ctx.client.snapshot.cards.size).toBe(3)
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-    expect(onDone).toHaveBeenCalledOnce()
+  })
+
+  it('does not call onDone when the screen was left before the apply finished', async () => {
+    const ctx = await learner()
+    const onDone = vi.fn()
+    let finish = () => {}
+    vi.spyOn(ctx.client, 'importCards').mockReturnValue(new Promise<void>((resolve) => { finish = resolve }))
+    const view = renderWith(<CardImport onDone={onDone} onCancel={() => {}} />, ctx)
+    await pick(fileOf([phrase(1, 'break the ice')]))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add 1 card' }))
+    })
+    view.unmount()
+    await act(async () => {
+      finish()
+    })
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('a failed apply keeps the preview with an alert and does not call onDone', async () => {
+    const ctx = await learner()
+    const onDone = vi.fn()
+    vi.spyOn(ctx.client, 'importCards').mockRejectedValue(new Error('boom'))
+    renderWith(<CardImport onDone={onDone} onCancel={() => {}} />, ctx)
+    await pick(fileOf([phrase(1, 'break the ice')]))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add 1 card' }))
+    })
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Your cards could not be added. Try again.'))
+    expect(onDone).not.toHaveBeenCalled()
   })
 
   it('a dropped json file is read the same way as a chosen one', async () => {
