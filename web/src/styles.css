@@ -3055,6 +3055,34 @@ li:not(:has(> .play-word)) > .word-where {
   margin: 0;
 }
 
+.deck-row .theme-icon {
+  grid-area: auto;
+  align-self: center;
+  flex: none;
+}
+
+.deck-row .level-progress {
+  min-width: 0;
+}
+
+.deck-row h3 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.deck-row .theme-active {
+  align-self: flex-start;
+  margin-bottom: var(--space-1);
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--rose);
+  background: var(--rose-soft);
+  border-radius: 999px;
+}
+
 .panel-head {
   display: flex;
   align-items: baseline;

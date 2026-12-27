@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from './card'
-import { cardInDailyStudy, cardSubsetScopeId, cardTopic, cardTopicKey, inCardSubset, parseCardSubsetScopeId } from './cardGroups'
+import { cardCollator, cardInDailyStudy, cardSubsetScopeId, cardTopic, cardTopicKey, inCardSubset, parseCardSubsetScopeId } from './cardGroups'
 import { userWordId } from './wordId'
 
 const card = (topic?: string, deck?: string): Card => ({
@@ -65,5 +65,12 @@ describe('cardInDailyStudy', () => {
     expect(cardInDailyStudy(card(undefined, 'a'), [])).toBe(false)
     expect(cardInDailyStudy(card(undefined, 'a'), ['a'])).toBe(true)
     expect(cardInDailyStudy(card(undefined, 'a'), ['b'])).toBe(false)
+  })
+})
+
+describe('cardCollator', () => {
+  it('orders deck names case-blind and numerically', () => {
+    expect(['deck 10', 'Deck 2', 'b'].sort(cardCollator.compare)).toEqual(['b', 'Deck 2', 'deck 10'])
+    expect(cardCollator.compare('a', 'A')).toBe(0)
   })
 })

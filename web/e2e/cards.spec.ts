@@ -524,6 +524,31 @@ test('the Add menu and the filter popover keep focus by keyboard', async ({ brow
   await ctx.close()
 })
 
+test('the Progress page with cards fits a phone (360, 320)', async ({ browser }) => {
+  const longDeck = 'a-very-long-deck-name-'.repeat(3).slice(0, 64)
+  const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
+  for (const viewport of [{ width: 360, height: 720 }, { width: 320, height: 640 }]) {
+    const ctx = await context(browser, undefined, viewport)
+    const page = await ctx.newPage()
+    await page.goto('/')
+    await finishSetup(page)
+    await page.goto('/cards')
+    await addPhrase(page)
+    await page.goto('/cards/import')
+    const file = JSON.stringify({ format: 'wordado-cards-1', target: 'en', l1: 'bg', cards: [{ id: randomUUID(), revision: 1, source: longDeck, type: 'phrase', text: 'long deck phrase', meaning: 'm' }] })
+    await page.locator('input[type="file"]').setInputFiles({ name: 'cards.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+    await page.getByRole('button', { name: 'Add 1 card' }).click()
+    await expect(page).toHaveURL(/\/cards$/)
+    await page.goto('/progress')
+    await expect(page.getByRole('heading', { name: 'Decks' })).toBeVisible()
+    expect(await noOverflow(page)).toBe(true)
+    const row = await page.locator('.deck-row', { hasText: longDeck }).boundingBox()
+    expect(row!.x).toBeGreaterThanOrEqual(0)
+    expect(row!.x + row!.width).toBeLessThanOrEqual(viewport.width)
+    await ctx.close()
+  }
+})
+
 test('the library top fits a phone (360, 320)', async ({ browser }) => {
   const longDeck = 'a-very-long-deck-name-'.repeat(3).slice(0, 64)
   const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { corpusWordId, Grade, parseCardFile, previewImport, themeEntries } from '@wordado/core'
+import { corpusWordId, Grade, themeEntries } from '@wordado/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { answerNew, renderWith, setup, setupTrial, withMoreThemes } from '../test/fixtures'
+import { answerNew, importDeck, renderWith, setup, setupTrial, withMoreThemes } from '../test/fixtures'
 import { Themes } from './Themes'
 
 afterEach(cleanup)
@@ -503,14 +503,6 @@ describe('Themes in a trial with a leftover chosen theme (#290)', () => {
 
 type Ctx = Awaited<ReturnType<typeof setup>>
 const addCard = (ctx: Ctx, content: Parameters<Ctx['client']['addCard']>[0]) => act(() => ctx.client.addCard(content, 'manual', ctx.client.snapshot.corpus!.l1))
-const importDeck = async (ctx: Ctx, deck: string, texts: readonly string[], idBase = 0) => {
-  const { client } = ctx
-  const file = { format: 'wordado-cards-1', target: 'en', l1: client.l1, cards: texts.map((text, i) => ({ id: `00000000-0000-4000-9000-${String(idBase + i).padStart(12, '0')}`, revision: 1, source: deck, type: 'phrase', text, meaning: 'm' })) }
-  const parse = parseCardFile(file, { byteLength: 100, learnerL1: client.l1 })
-  if (!parse.ok) throw new Error(parse.reason)
-  const preview = previewImport(parse, { existing: new Map(), courseText: () => null, foldText: (x: string) => x.toLowerCase(), keepBoth: new Set(), restore: new Set() })
-  await act(() => client.importCards(preview, { cards: parse.valid, keepBoth: new Set(), restore: new Set() }))
-}
 const withCards = async () => {
   const ctx = await setup()
   await addCard(ctx, { type: 'phrase', text: 'break the ice', meaning: 'start a conversation' })

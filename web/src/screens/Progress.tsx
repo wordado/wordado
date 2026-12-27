@@ -1,17 +1,40 @@
 import { useClientSnapshot } from '@wordado/client-data'
+import type { CardDeckRow } from '@wordado/client-data'
 import type { MasteryTier } from '@wordado/core'
+import { Layers, Pencil, TriangleAlert } from 'lucide-react'
 import { TierBar } from '../app/TierBar'
 import { useT } from '../i18n/i18n'
 import { TIER_LABEL } from '../labels'
 
 const TIERS: readonly MasteryTier[] = ['new', 'learning', 'young', 'mature']
 
+function TierTiles({ tiers }: { tiers: Readonly<Record<MasteryTier, number>> }) {
+  const { t } = useT()
+  return (
+    <dl className="tiers">
+      {TIERS.map((tier) => (
+        <div key={tier} className={`tier tier-${tier}`}>
+          <dt>
+            <span className="tier-swatch" aria-hidden="true" />
+            {t(TIER_LABEL[tier])}
+          </dt>
+          <dd>{tiers[tier]}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+const rowKey = (row: CardDeckRow): string => (row.kind === 'deck' ? `deck:${row.deck}` : row.kind)
+
 /** The four metrics of spec §8.3, with motivation kept apart from learning. */
 export function Progress() {
   const { t } = useT()
   const { progress, xp } = useClientSnapshot()
   if (!progress) return null
-  const total = TIERS.reduce((sum, tier) => sum + progress.tiers[tier], 0)
+  const sum = (tiers: Readonly<Record<MasteryTier, number>>) => TIERS.reduce((n, tier) => n + tiers[tier], 0)
+  const total = sum(progress.tiers)
+  const { cards } = progress
   return (
     <section className="progress" aria-labelledby="progress-title">
       <h1 id="progress-title">{t('progress.title')}</h1>
@@ -24,18 +47,19 @@ export function Progress() {
           </div>
           {/* The tiles below carry the numbers; the bar is their picture, one green from new to mature. */}
           <TierBar tiers={progress.tiers} hidden />
-          <dl className="tiers">
-            {TIERS.map((tier) => (
-              <div key={tier} className={`tier tier-${tier}`}>
-                <dt>
-                  <span className="tier-swatch" aria-hidden="true" />
-                  {t(TIER_LABEL[tier])}
-                </dt>
-                <dd>{progress.tiers[tier]}</dd>
-              </div>
-            ))}
-          </dl>
+          <TierTiles tiers={progress.tiers} />
         </section>
+
+        {cards !== null && (
+          <section className="panel progress-cards" aria-labelledby="card-tiers">
+            <div className="panel-head">
+              <h2 id="card-tiers">{t('progress.cards')}</h2>
+              <p className="note">{t('progress.total', { count: sum(cards.tiers) })}</p>
+            </div>
+            <TierBar tiers={cards.tiers} hidden />
+            <TierTiles tiers={cards.tiers} />
+          </section>
+        )}
 
         <section className="panel" aria-labelledby="levels">
           <h2 id="levels">{t('progress.levels')}</h2>
@@ -66,6 +90,38 @@ export function Progress() {
             })}
           </ul>
         </section>
+
+        {cards !== null && (
+          <section className="panel progress-decks" aria-labelledby="decks">
+            <h2 id="decks">{t('progress.decks')}</h2>
+            <ul className="levels">
+              {cards.decks.map((row) => {
+                const name = row.kind === 'own' ? t('cards.ownCards') : row.kind === 'mistakes' ? t('cards.mistakeHunt') : row.deck
+                const summary = t('progress.deckProgress', { mature: row.mature, total: row.total })
+                return (
+                  <li key={rowKey(row)} className="level-row deck-row">
+                    <span className={`theme-icon${row.kind === 'mistakes' ? ' is-amber' : ''}`}>
+                      {row.kind === 'own' ? <Pencil size={24} aria-hidden="true" /> : row.kind === 'mistakes' ? <TriangleAlert size={24} aria-hidden="true" /> : <Layers size={24} aria-hidden="true" />}
+                    </span>
+                    <div className="level-progress">
+                      {row.kind === 'deck' && row.inDailyStudy && (
+                        <p className="theme-active">
+                          <span aria-hidden="true">✓ </span>
+                          {t('themes.active')}
+                        </p>
+                      )}
+                      <h3>{name}</h3>
+                      <div className="bar is-leaf" role="progressbar" aria-label={`${name}: ${summary}`} aria-valuemin={0} aria-valuemax={row.total} aria-valuenow={row.mature}>
+                        <span style={{ width: `${row.total > 0 ? (100 * row.mature) / row.total : 0}%` }} />
+                      </div>
+                      <p className="note">{summary}</p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
       </div>
 
       <div className="progress-side">

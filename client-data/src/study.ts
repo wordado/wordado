@@ -2,6 +2,7 @@ import {
   cardInDailyStudy,
   composeSession,
   computeUnlocks, earnedUnlocks,
+  cardCollator,
   corpusWordId,
   currentUnit,
   dueDay,
@@ -182,6 +183,55 @@ export interface ProgressView {
   readonly streak: StreakStatus
   /** XP the server has not confirmed: provisional (spec §8.7). */
   readonly xpProvisional: number
+  /** The learner's personal cards, counted apart from `tiers` and `levels`; null in a trial or without an unflagged card. */
+  readonly cards: CardsProgress | null
+}
+
+export type CardDeckRow =
+  | { readonly kind: 'own'; readonly mature: number; readonly total: number }
+  | { readonly kind: 'mistakes'; readonly mature: number; readonly total: number }
+  | { readonly kind: 'deck'; readonly deck: string; readonly inDailyStudy: boolean; readonly mature: number; readonly total: number }
+
+export interface CardsProgress {
+  /** Unflagged live personal cards by tier; never mixed into `ProgressView.tiers`. */
+  readonly tiers: Readonly<Record<MasteryTier, number>>
+  /** Own cards, Mistake hunt, then imported decks A–Z; a row only with total > 0. */
+  readonly decks: readonly CardDeckRow[]
+}
+
+/** Null in a trial, or when the learner has no unflagged card. A Mistake hunt row counts every mistake card, own or imported. */
+export function cardsProgress(ctx: Pick<StudyContext, 'corpus' | 'learner' | 'flags' | 'settings' | 'cards'>): CardsProgress | null {
+  if (ctx.corpus.trial !== null) return null
+  const tiers: Record<MasteryTier, number> = { new: 0, learning: 0, young: 0, mature: 0 }
+  const own = { mature: 0, total: 0 }
+  const mistakes = { mature: 0, total: 0 }
+  const byDeck = new Map<string, { mature: number; total: number }>()
+  const add = (row: { mature: number; total: number }, mature: boolean) => {
+    row.total += 1
+    if (mature) row.mature += 1
+  }
+  let total = 0
+  for (const [wordId, card] of ctx.cards ?? []) {
+    if (ctx.flags.has(wordId)) continue
+    const tier = masteryTier(ctx.learner.states.get(wordId))
+    const mature = tier === 'mature'
+    tiers[tier] += 1
+    total += 1
+    if (card.deck === undefined) add(own, mature)
+    else {
+      let row = byDeck.get(card.deck)
+      if (!row) byDeck.set(card.deck, (row = { mature: 0, total: 0 }))
+      add(row, mature)
+    }
+    if (card.content.type === 'error') add(mistakes, mature)
+  }
+  if (total === 0) return null
+  const decks: CardDeckRow[] = []
+  if (own.total > 0) decks.push({ kind: 'own', ...own })
+  if (mistakes.total > 0) decks.push({ kind: 'mistakes', ...mistakes })
+  const named = [...byDeck].sort((a, b) => cardCollator.compare(a[0], b[0]))
+  for (const [deck, row] of named) decks.push({ kind: 'deck', deck, inDailyStudy: ctx.settings.studyDecks.includes(deck), ...row })
+  return { tiers, decks }
 }
 
 export function progressView(ctx: StudyContext, plan: SessionPlan): ProgressView {
@@ -215,6 +265,7 @@ export function progressView(ctx: StudyContext, plan: SessionPlan): ProgressView
     retention: retentionRate(allSummaries(ctx.learner).values(), day),
     streak: streakStatus(ctx.learner.completeDays, day),
     xpProvisional: provisionalXp(ctx.learner).total,
+    cards: cardsProgress(ctx),
   }
 }
 

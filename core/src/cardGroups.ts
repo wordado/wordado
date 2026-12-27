@@ -58,3 +58,6 @@ export const parseCardSubsetScopeId = (id: string): CardSubset | null => {
 /** Whether the card may bring new cards: own cards always, an imported deck only while it is in daily study. */
 export const cardInDailyStudy = (card: Pick<Card, 'deck'>, studyDecks: readonly string[]): boolean =>
   card.deck === undefined || studyDecks.includes(card.deck)
+
+/** The one deck and group order of the learner's cards: case-blind, numbers by value. */
+export const cardCollator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })

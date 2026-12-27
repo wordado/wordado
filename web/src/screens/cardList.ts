@@ -1,4 +1,4 @@
-import { cardTopic, cardTopicKey, dueDay, masteryTier, searchCards, type Card, type CardType, type MasteryTier, type ReviewState, type WordId } from '@wordado/core'
+import { cardCollator, cardTopic, cardTopicKey, dueDay, masteryTier, searchCards, type Card, type CardType, type MasteryTier, type ReviewState, type WordId } from '@wordado/core'
 
 export type CardSort = 'due' | 'newest' | 'az'
 export const DEFAULT_CARD_SORT: CardSort = 'due'
@@ -48,7 +48,7 @@ export interface PagedGroup {
 /** The key of the group of cards without a topic, or without a deck. (`''` is the one group of an ungrouped list.) */
 export const NO_GROUP_KEY = '\u0000none'
 
-export const cardCollator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
+export { cardCollator }
 
 const headOf = ({ content }: Card): string => (content.type === 'phrase' ? content.text : content.answer)
 const byHead = (a: Card, b: Card): number => cardCollator.compare(headOf(a), headOf(b)) || (a.wordId < b.wordId ? -1 : a.wordId > b.wordId ? 1 : 0)

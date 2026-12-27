@@ -7,7 +7,7 @@ import { nodeSqliteDriver } from './drivers/nodeSqlite'
 import { appendAnswer, loadLearner, type AnswerInput, type Learner } from './learner'
 import { ensureDevice } from './meta'
 import { migrate } from './schema'
-import { availableModes, dayCompleteInput, entryOf, newUnlocks, pathView, progressView, sessionPlan, type StudyContext } from './study'
+import { availableModes, cardsProgress, dayCompleteInput, entryOf, newUnlocks, pathView, progressView, sessionPlan, type StudyContext } from './study'
 import { openTrialClient, trialCorpus } from './testing/sample'
 import { testEnv, type TestEnv } from './testing/testEnv'
 
@@ -409,5 +409,70 @@ describe('availableModes', () => {
     const muted = ctx({ settings: { ...DEFAULT_SETTINGS, audio: false } })
     expect([...availableModes(muted, 'c:hello-1', new Set(['hello-1-uk']), true)]).toEqual(['flashcard', 'multiple_choice'])
     expect([...availableModes(ctx(), 'u:nope', none, true)]).toEqual(['flashcard', 'multiple_choice'])
+  })
+})
+
+describe('cardsProgress', () => {
+  const errorCard = (n: number, deck?: string): Card => ({
+    wordId: userWordId(`00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`),
+    content: { type: 'error', mistake: `mistake ${n}`, answer: `answer ${n}`, prompt: `prompt ${n}` },
+    source: 'manual',
+    ...(deck !== undefined ? { deck } : {}),
+    l1: 'bg',
+    revision: 1,
+    editedFields: [],
+  } as Card)
+  const inDeck = (n: number, deck: string): Card => ({ ...phraseCard(n), deck })
+  const cardMap = (...cards: Card[]) => new Map<WordId, Card>(cards.map((c) => [c.wordId, c]))
+
+  it('is null without cards, in a trial and when every card is flagged', async () => {
+    const { ctx } = await setup()
+    expect(cardsProgress(ctx())).toBeNull()
+    expect(cardsProgress(ctx({ cards: new Map() }))).toBeNull()
+    const card = phraseCard(1)
+    expect(cardsProgress(ctx({ cards: cardMap(card), corpus: trialCorpus(['A1']) }))).toBeNull()
+    expect(cardsProgress(ctx({ cards: cardMap(card), flags: new Map([[card.wordId, 'known' as WordFlag]]) }))).toBeNull()
+  })
+
+  it('counts unflagged cards of both types by tier', async () => {
+    const { db, env, learner, ctx } = await setup()
+    const [phrase, mistake, matureCard, flagged] = [phraseCard(1), errorCard(2), phraseCard(3), phraseCard(4)]
+    await appendAnswer(db, env, learner, answer(phrase.wordId))
+    await appendAnswer(db, env, learner, answer(matureCard.wordId))
+    learner.states.set(matureCard.wordId, { ...learner.states.get(matureCard.wordId)!, stability: 400 })
+    const view = cardsProgress(ctx({ cards: cardMap(phrase, mistake, matureCard, flagged), flags: new Map([[flagged.wordId, 'known' as WordFlag]]) }))
+    expect(view?.tiers).toEqual({ new: 1, learning: 1, young: 0, mature: 1 })
+  })
+
+  it('orders Own cards, Mistake hunt, then decks A–Z, and counts a mistake in both rows', async () => {
+    const { ctx } = await setup()
+    const cards = cardMap(inDeck(1, 'b deck'), inDeck(2, 'A deck'), inDeck(3, 'deck 10'), inDeck(4, 'deck 2'), phraseCard(5), errorCard(6), errorCard(7, 'A deck'))
+    const rows = cardsProgress(ctx({ cards }))!.decks
+    expect(rows.map((r) => (r.kind === 'deck' ? r.deck : r.kind))).toEqual(['own', 'mistakes', 'A deck', 'b deck', 'deck 2', 'deck 10'])
+    expect(rows[0]).toMatchObject({ total: 2 })
+    expect(rows[1]).toMatchObject({ total: 2 })
+    expect(rows[2]).toMatchObject({ kind: 'deck', deck: 'A deck', total: 2 })
+  })
+
+  it('leaves out rows that would be empty and marks a deck in studyDecks', async () => {
+    const { ctx } = await setup()
+    const view = cardsProgress(ctx({ cards: cardMap(inDeck(1, 'basics'), inDeck(2, 'travel')), settings: { ...DEFAULT_SETTINGS, studyDecks: ['basics'] } }))!
+    expect(view.decks).toEqual([
+      { kind: 'deck', deck: 'basics', inDailyStudy: true, mature: 0, total: 1 },
+      { kind: 'deck', deck: 'travel', inDailyStudy: false, mature: 0, total: 1 },
+    ])
+  })
+
+  it('leaves tiers and levels to course words, and counts a card answer in XP', async () => {
+    const { db, env, learner, ctx } = await setup()
+    const card = phraseCard(1)
+    const bare = progressView(ctx(), sessionPlan(ctx()))
+    const withCards = ctx({ cards: cardMap(card) })
+    const view = progressView(withCards, sessionPlan(withCards))
+    expect(view.tiers).toEqual(bare.tiers)
+    expect(view.levels).toEqual(bare.levels)
+    expect(view.cards).not.toBeNull()
+    await appendAnswer(db, env, learner, answer(card.wordId))
+    expect(progressView(withCards, sessionPlan(withCards)).xpProvisional).toBeGreaterThan(bare.xpProvisional)
   })
 })
