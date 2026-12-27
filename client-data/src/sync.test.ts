@@ -86,17 +86,17 @@ describe('SyncEngine', () => {
     expect(await readSettings(b.db.driver)).toMatchObject(seen)
   })
 
-  it('a patch of another setting keeps newCardLimit and pausedDecks', async () => {
+  it('a patch of another setting keeps newCardLimit and studyDecks', async () => {
     const { env, server } = world()
     const a = await device(server, env)
     const b = await device(server, env)
-    await a.db.transaction((tx) => patchSettings(tx, { newCardLimit: 8, pausedDecks: ['basics'] }))
+    await a.db.transaction((tx) => patchSettings(tx, { newCardLimit: 8, studyDecks: ['basics'] }))
     await a.engine.sync()
     await b.engine.sync()
     await b.db.transaction((tx) => patchSettings(tx, { dailyGoal: 25 }))
     await b.engine.sync()
     await a.engine.sync()
-    const kept = { newCardLimit: 8, pausedDecks: ['basics'], dailyGoal: 25 }
+    const kept = { newCardLimit: 8, studyDecks: ['basics'], dailyGoal: 25 }
     expect(await readSettings(a.db.driver)).toMatchObject(kept)
     expect(await readSettings(b.db.driver)).toMatchObject(kept)
   })

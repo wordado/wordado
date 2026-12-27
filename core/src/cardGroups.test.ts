@@ -38,6 +38,12 @@ describe('cardGroups', () => {
     expect(inCardSubset(c, {})).toBe(true)
   })
 
+  it('own keeps only cards with no deck', () => {
+    expect(inCardSubset(card(), { own: true })).toBe(true)
+    expect(inCardSubset(card('Travel'), { own: true })).toBe(true)
+    expect(inCardSubset(card(undefined, 'coach'), { own: true })).toBe(false)
+  })
+
   it('round-trips a subset through its scope id', () => {
     for (const s of [{ deck: 'deck:a-b' }, { topic: 'business travel' }, { deck: 'coach', topic: 'a b' }]) {
       expect(parseCardSubsetScopeId(cardSubsetScopeId(s))).toEqual(s)
@@ -46,16 +52,18 @@ describe('cardGroups', () => {
     expect(cardSubsetScopeId({ topic: 't' })).toBe('topic:t')
     expect(cardSubsetScopeId({ deck: 'd', topic: 't' })).toBe('deck:d|topic:t')
     expect(cardSubsetScopeId({})).toBe('cards')
+    expect(cardSubsetScopeId({ own: true })).toBe('own')
+    expect(parseCardSubsetScopeId('own')).toEqual({ own: true })
+    expect(parseCardSubsetScopeId('own|topic:t')).toBeNull()
     for (const bad of ['cards', 'mistakes', 'junk', '', 'deck:', 'topic:']) expect(parseCardSubsetScopeId(bad)).toBeNull()
   })
 })
 
 describe('cardInDailyStudy', () => {
-  it('cardInDailyStudy: own cards always, a deck unless paused, stale names ignored', () => {
-    expect(cardInDailyStudy(card(), ['basics'])).toBe(true)
-    expect(cardInDailyStudy(card(undefined, 'basics'), [])).toBe(true)
-    expect(cardInDailyStudy(card(undefined, 'basics'), ['basics'])).toBe(false)
-    expect(cardInDailyStudy(card(undefined, 'travel'), ['basics', 'gone'])).toBe(true)
-    expect(cardInDailyStudy(card(undefined, 'travel'), ['basics', 'travel'])).toBe(false)
+  it('cardInDailyStudy: own cards always, a deck only when listed', () => {
+    expect(cardInDailyStudy(card(), [])).toBe(true)
+    expect(cardInDailyStudy(card(undefined, 'a'), [])).toBe(false)
+    expect(cardInDailyStudy(card(undefined, 'a'), ['a'])).toBe(true)
+    expect(cardInDailyStudy(card(undefined, 'a'), ['b'])).toBe(false)
   })
 })

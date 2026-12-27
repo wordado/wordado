@@ -85,7 +85,7 @@ function Screen(props: { readonly route: Route }) {
     case 'practice':
       return <Practice unit={route.unit} theme={route.theme} />
     case 'practice-words':
-      return <Study kind="practice" mode={route.mode} unit={route.unit} theme={route.theme} cards={route.cards} mistakes={route.mistakes} topic={route.topic} deck={route.deck} />
+      return <Study kind="practice" mode={route.mode} unit={route.unit} theme={route.theme} cards={route.cards} mistakes={route.mistakes} topic={route.topic} deck={route.deck} own={route.own} />
     case 'matching':
       return <Matching unit={route.unit} theme={route.theme} />
     case 'path':

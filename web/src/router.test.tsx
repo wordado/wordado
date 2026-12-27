@@ -105,6 +105,14 @@ describe('routes', () => {
     expect(parseRoute('/practice/words', '?scope=cards&deck=coach&topic=work+emails')).toEqual(route)
   })
 
+  it('round-trips practice over own cards; group=own needs scope=cards and loses to a deck', () => {
+    const route = { name: 'practice-words', mode: null, cards: true, own: true } as const
+    expect(routeHref(route)).toBe('/practice/words?scope=cards&group=own')
+    expect(parseRoute('/practice/words', '?scope=cards&group=own')).toEqual(route)
+    expect(parseRoute('/practice/words', '?group=own')).toEqual({ name: 'practice-words', mode: null })
+    expect(parseRoute('/practice/words', '?scope=cards&group=own&deck=coach')).toEqual({ name: 'practice-words', mode: null, cards: true, deck: 'coach' })
+  })
+
   it('drops a bad deck or topic and practises every card', () => {
     expect(parseRoute('/practice/words', '?scope=cards&deck=Bad%20Deck&topic=')).toEqual({ name: 'practice-words', mode: null, cards: true })
     expect(parseRoute('/practice/words', `?scope=cards&topic=${'x'.repeat(41)}`)).toEqual({ name: 'practice-words', mode: null, cards: true })

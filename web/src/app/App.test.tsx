@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { parseCardFile, previewImport } from '@wordado/core'
+import { ITEM_SETTLE_MS } from '@wordado/client-data'
 import { navigate } from '../router'
 import { renderWith, setup, setupTrial, withProviders } from '../test/fixtures'
 import { App } from './App'
@@ -238,6 +240,29 @@ describe('My cards', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Work emails/ }))
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /Practise this topic/ })))
     expect(here()).toBe('/practice/words?scope=cards&topic=work+emails')
+  })
+
+  it('practises only the own cards from group=own, and "again" keeps the scope', async () => {
+    const ctx = await setup()
+    const l1 = ctx.client.snapshot.corpus!.l1
+    await act(() => ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', l1))
+    const file = { format: 'wordado-cards-1', target: 'en', l1: ctx.client.l1, cards: [{ id: '00000000-0000-4000-9000-000000000001', revision: 1, source: 'basics', type: 'phrase', text: 'from a deck', meaning: 'm' }] }
+    const parse = parseCardFile(file, { byteLength: 100, learnerL1: ctx.client.l1 })
+    if (!parse.ok) throw new Error(parse.reason)
+    const preview = previewImport(parse, { existing: new Map(), courseText: () => null, foldText: (x: string) => x.toLowerCase(), keepBoth: new Set(), restore: new Set() })
+    await act(() => ctx.client.importCards(preview, { cards: parse.valid, keepBoth: new Set(), restore: new Set() }))
+    at('/practice/words?scope=cards&group=own')
+    renderWith(app(), ctx)
+    expect(await screen.findByRole('progressbar', { name: 'Session progress' })).toBeTruthy()
+    expect(document.body.textContent).toContain('start a conversation')
+    expect(screen.queryByText('from a deck')).toBeNull()
+    ctx.env.advance(ITEM_SETTLE_MS)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Show answer' })))
+    ctx.env.advance(ITEM_SETTLE_MS)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /Good/ })))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Practice complete')
+    const again = document.querySelector('a.study-main:not(.primary)')!.getAttribute('href')!
+    expect(again).toContain('group=own')
   })
 
   it('a successful import opens the library and announces the result once', async () => {

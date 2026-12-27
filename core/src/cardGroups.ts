@@ -13,9 +13,12 @@ export const cardTopic = (card: Card): string | undefined => {
 export interface CardSubset {
   readonly topic?: string
   readonly deck?: string
+  /** Only the cards with no deck; never combined with `deck`. */
+  readonly own?: true
 }
 
 export const inCardSubset = (card: Card, subset: CardSubset): boolean => {
+  if (subset.own && card.deck !== undefined) return false
   if (subset.deck !== undefined && card.deck !== subset.deck) return false
   if (subset.topic !== undefined) {
     const topic = cardTopic(card)
@@ -26,6 +29,7 @@ export const inCardSubset = (card: Card, subset: CardSubset): boolean => {
 
 /** The scope id of a subset: `deck:<deck>`, `topic:<key>`, `deck:<deck>|topic:<key>`; `cards` for all. A deck never holds `|`. */
 export const cardSubsetScopeId = (subset: CardSubset): string => {
+  if (subset.own) return 'own'
   const parts = [
     ...(subset.deck !== undefined ? [`deck:${subset.deck}`] : []),
     ...(subset.topic !== undefined ? [`topic:${subset.topic}`] : []),
@@ -35,6 +39,7 @@ export const cardSubsetScopeId = (subset: CardSubset): string => {
 
 /** The inverse of `cardSubsetScopeId`; null for `cards`, `mistakes` and anything malformed. */
 export const parseCardSubsetScopeId = (id: string): CardSubset | null => {
+  if (id === 'own') return { own: true }
   let deck: string | undefined
   let rest = id
   if (rest.startsWith('deck:')) {
@@ -50,6 +55,6 @@ export const parseCardSubsetScopeId = (id: string): CardSubset | null => {
   return { ...(deck !== undefined ? { deck } : {}), topic }
 }
 
-/** Whether the card may bring new cards: own cards always, an imported deck unless it is paused. A paused name no card uses is ignored. */
-export const cardInDailyStudy = (card: Pick<Card, 'deck'>, pausedDecks: readonly string[]): boolean =>
-  card.deck === undefined || !pausedDecks.includes(card.deck)
+/** Whether the card may bring new cards: own cards always, an imported deck only while it is in daily study. */
+export const cardInDailyStudy = (card: Pick<Card, 'deck'>, studyDecks: readonly string[]): boolean =>
+  card.deck === undefined || studyDecks.includes(card.deck)

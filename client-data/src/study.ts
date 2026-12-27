@@ -99,11 +99,11 @@ function servableStates(ctx: Pick<StudyContext, 'corpus' | 'learner'>): Readonly
 
 /**
  * The live cards in daily study that the learner has not started and has not set aside, in serve order (S1): the
- * planner's personal-card source. A card of a paused deck brings no new card, but keeps its reviews. A card with review state is the schedule's now; a deleted card is not in `ctx.cards`.
+ * planner's personal-card source. A card of a deck not in daily study brings no new card, but keeps its reviews. A card with review state is the schedule's now; a deleted card is not in `ctx.cards`.
  */
 export function newCardWords(ctx: Pick<StudyContext, 'cards' | 'learner' | 'flags' | 'settings'>): WordId[] {
   return [...(ctx.cards ?? [])]
-    .filter(([wordId, card]) => !ctx.learner.states.has(wordId) && !ctx.flags.has(wordId) && cardInDailyStudy(card, ctx.settings.pausedDecks))
+    .filter(([wordId, card]) => !ctx.learner.states.has(wordId) && !ctx.flags.has(wordId) && cardInDailyStudy(card, ctx.settings.studyDecks))
     .map(([wordId]) => wordId)
 }
 

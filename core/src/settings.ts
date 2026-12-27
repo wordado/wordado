@@ -20,8 +20,8 @@ export interface Settings {
   readonly newWordLimit: number
   /** New personal cards a day, apart from `newWordLimit`. */
   readonly newCardLimit: number
-  /** Imported decks (`card.deck`) that bring no new cards; a deck not listed is in daily study. Own cards have no deck and are always in. A name with no cards left is ignored. */
-  readonly pausedDecks: readonly string[]
+  /** Imported decks (`card.deck`) in daily study: a deck brings new cards only while listed. Own cards have no deck and are always in. A name with no cards left is ignored. */
+  readonly studyDecks: readonly string[]
   readonly reviewCap: number
   readonly retention: RetentionSetting
   /** Answers per day; null for no goal. */
@@ -45,14 +45,14 @@ export interface Settings {
 }
 
 export const MAX_REVIEW_CAP = 1000
-/** Most decks that may be paused at once; far below the document size limit. */
-export const MAX_PAUSED_DECKS = 100
+/** Most decks that may be in daily study at once; far below the document size limit. */
+export const MAX_STUDY_DECKS = 100
 
 export const DEFAULT_SETTINGS: Settings = {
   declaredLevel: 'A1',
   newWordLimit: DEFAULT_NEW_WORD_LIMIT,
   newCardLimit: DEFAULT_NEW_CARD_LIMIT,
-  pausedDecks: [],
+  studyDecks: [],
   reviewCap: DEFAULT_REVIEW_CAP,
   retention: 'standard',
   dailyGoal: null,
@@ -73,7 +73,7 @@ const isInt = (v: unknown, min: number, max: number): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
 
 const isDeckList = (v: unknown): v is string[] =>
-  Array.isArray(v) && v.length <= MAX_PAUSED_DECKS && v.every(isCardDeck) && new Set(v).size === v.length
+  Array.isArray(v) && v.length <= MAX_STUDY_DECKS && v.every(isCardDeck) && new Set(v).size === v.length
 
 /** A calendar date as the website writes one: `YYYY-MM-DD`. Such dates compare as text. */
 const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
@@ -94,7 +94,7 @@ export function validateSettingsPatch(patch: Record<string, unknown>): SettingsV
           ? isInt(value, 0, MAX_NEW_WORD_LIMIT)
           : key === 'newCardLimit'
             ? isInt(value, 0, MAX_NEW_CARD_LIMIT)
-            : key === 'pausedDecks'
+            : key === 'studyDecks'
               ? isDeckList(value)
               : key === 'reviewCap'
             ? isInt(value, 0, MAX_REVIEW_CAP)

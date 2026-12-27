@@ -2506,12 +2506,14 @@ a.unit-marker:hover {
 }
 
 /* A theme's name leads to its page of words: a link that reads as the heading it is. */
-.theme-text h3 a {
+.theme-text h3 a,
+.theme-text h4 a {
   color: inherit;
   text-decoration: none;
 }
 
-.theme-text h3 a:hover {
+.theme-text h3 a:hover,
+.theme-text h4 a:hover {
   text-decoration: underline;
 }
 
@@ -2757,6 +2759,12 @@ li:not(:has(> .play-word)) > .word-where {
   font: 600 var(--step-0) / 1.3 var(--font-ui);
 }
 
+.theme-subgroup {
+  margin: var(--space-3) 0 var(--space-2) var(--space-1);
+  font: 600 var(--step--1) / 1.3 var(--font-ui);
+  color: var(--ink-soft);
+}
+
 .theme-group.is-ruled {
   padding-top: 1.75rem;
   border-top: 1px solid var(--rule);
@@ -2864,7 +2872,8 @@ li:not(:has(> .play-word)) > .word-where {
 
 /* A trial's cards (h2) stand right under the page title; a course's (h3) under a group's. */
 .theme-text h2,
-.theme-text h3 {
+.theme-text h3,
+.theme-text h4 {
   margin: 0;
   font: 600 var(--step-1) / 1.2 var(--font-entry);
 }
@@ -2955,7 +2964,8 @@ li:not(:has(> .play-word)) > .word-where {
 }
 
 /* The title takes focus when its card moves to another group; the move itself is announced. */
-.theme-text h3:focus {
+.theme-text h3:focus,
+.theme-text h4:focus {
   outline: none;
 }
 

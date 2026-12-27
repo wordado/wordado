@@ -14,7 +14,7 @@ export type Route =
   | { readonly name: 'study'; readonly mode: Mode | null }
   | { readonly name: 'practice'; readonly unit?: string | undefined; readonly theme?: string | undefined }
   /** `cards` keeps the run to the learner's own cards (`?scope=cards`); a unit or a theme, when named, wins over it. */
-  | { readonly name: 'practice-words'; readonly mode: Mode | null; readonly unit?: string | undefined; readonly theme?: string | undefined; readonly cards?: true | undefined; readonly mistakes?: true | undefined; readonly topic?: string | undefined; readonly deck?: string | undefined }
+  | { readonly name: 'practice-words'; readonly mode: Mode | null; readonly unit?: string | undefined; readonly theme?: string | undefined; readonly cards?: true | undefined; readonly mistakes?: true | undefined; readonly topic?: string | undefined; readonly deck?: string | undefined; readonly own?: true | undefined }
   | { readonly name: 'matching'; readonly unit?: string | undefined; readonly theme?: string | undefined }
   /** The level path; `unit` is the unit it opens at (`?unit=<unitId>`), as a search result links to it. */
   | { readonly name: 'path'; readonly unit?: string | undefined }
@@ -97,7 +97,7 @@ export function parseRoute(pathname: string, search: string): Route {
       const deck = sp.get('deck')
       const topic = sp.get('topic')
       const topicLength = topic === null ? 0 : cardTopicKey(topic).length
-      return { name: 'practice-words', mode: modeParam(search), ...scope, ...(cards ? { cards: true as const } : {}), ...(cards && isCardDeck(deck) ? { deck } : {}), ...(cards && topic !== null && topicLength > 0 && topicLength <= 40 ? { topic: cardTopicKey(topic) } : {}), ...(mistakes ? { mistakes: true as const } : {}) }
+      return { name: 'practice-words', mode: modeParam(search), ...scope, ...(cards ? { cards: true as const } : {}), ...(cards && isCardDeck(deck) ? { deck } : {}), ...(cards && !isCardDeck(deck) && sp.get('group') === OWN_CARDS_GROUP ? { own: true as const } : {}), ...(cards && topic !== null && topicLength > 0 && topicLength <= 40 ? { topic: cardTopicKey(topic) } : {}), ...(mistakes ? { mistakes: true as const } : {}) }
     }
     case '/practice/matching':
       return { name: 'matching', ...scopeParam(search) }
@@ -154,13 +154,14 @@ export function parseRoute(pathname: string, search: string): Route {
 }
 
 /** A path with its query: the unit or the theme first, then the mode, each only when there is one. */
-function withQuery(path: string, query: { readonly unit?: string | undefined; readonly theme?: string | undefined; readonly cards?: true | undefined; readonly mistakes?: true | undefined; readonly topic?: string | undefined; readonly deck?: string | undefined; readonly mode?: Mode | null }): string {
+function withQuery(path: string, query: { readonly unit?: string | undefined; readonly theme?: string | undefined; readonly cards?: true | undefined; readonly mistakes?: true | undefined; readonly topic?: string | undefined; readonly deck?: string | undefined; readonly own?: true | undefined; readonly mode?: Mode | null }): string {
   const params = new URLSearchParams()
   if (query.unit) params.set('unit', query.unit)
   else if (query.theme) params.set('theme', query.theme)
   else if (query.cards) {
     params.set('scope', 'cards')
     if (query.deck) params.set('deck', query.deck)
+    else if (query.own) params.set('group', OWN_CARDS_GROUP)
     if (query.topic) params.set('topic', query.topic)
   }
   else if (query.mistakes) params.set('scope', 'mistakes')

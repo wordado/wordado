@@ -57,9 +57,9 @@ describe('cardStats', () => {
     const [d, cd] = phrase(4)
     const inDeck = (card: Card, deck: string): Card => ({ ...card, deck }) as unknown as Card
     const cards: [WordId, Card][] = [[a, inDeck(ca, 'b-deck')], [b, inDeck(cb, 'b-deck')], [c, inDeck(cc, 'A-deck')], [d, cd]]
-    const stats = cardStats(snap(cards, plan({ reviews: [a], newWords: [c] }), [[a, state(a)], [b, state(b)]]), TODAY)
+    const stats = cardStats(snap(cards, plan({ reviews: [a], newWords: [c] }), [[a, state(a)], [b, state(b)]], [], { studyDecks: ['b-deck'] }), TODAY)
     expect(stats.decks).toEqual([
-      { deck: 'A-deck', total: 1, started: 0, due: 1, inDailyStudy: true },
+      { deck: 'A-deck', total: 1, started: 0, due: 1, inDailyStudy: false },
       { deck: 'b-deck', total: 2, started: 2, due: 1, inDailyStudy: true },
     ])
   })
@@ -97,15 +97,19 @@ describe('cardStats', () => {
     expect(cardStats(snap([[a, ca]], plan()), TODAY).notServed).toBeNull()
   })
 
-  it('stays silent when every waiting card sits in a paused deck, and marks which decks are in daily study', () => {
+  it('stays silent when every waiting card sits in a deck not in study', () => {
     const basics = inDeck(phrase(1), 'basics')
     const travel = inDeck(phrase(2), 'travel')
-    const paused = { newCardLimit: 0, pausedDecks: ['basics', 'travel'] }
-    expect(cardStats(snap([basics, travel], plan(), [], [], paused), TODAY).notServed).toBeNull()
-    const some = cardStats(snap([basics, travel], plan(), [], [], { newCardLimit: 0, pausedDecks: ['basics'] }), TODAY)
+    expect(cardStats(snap([basics, travel], plan(), [], [], { newCardLimit: 0 }), TODAY).notServed).toBeNull()
+  })
+
+  it('says limit when a listed deck waits, and marks which decks are in daily study', () => {
+    const basics = inDeck(phrase(1), 'basics')
+    const travel = inDeck(phrase(2), 'travel')
+    const some = cardStats(snap([basics, travel], plan(), [], [], { newCardLimit: 0, studyDecks: ['travel'] }), TODAY)
     expect(some.notServed).toBe('limit')
     expect(some.decks.map((d) => [d.deck, d.inDailyStudy])).toEqual([['basics', false], ['travel', true]])
-    expect(cardStats(snap([basics], plan()), TODAY).decks[0]!.inDailyStudy).toBe(true)
+    expect(cardStats(snap([basics], plan()), TODAY).decks[0]!.inDailyStudy).toBe(false)
   })
 
   it('says nothing once a card was introduced today, or when the plan serves one, or with no cards, or when every card is started', () => {

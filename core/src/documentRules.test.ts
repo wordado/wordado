@@ -45,7 +45,7 @@ describe('checkDocumentWrite', () => {
     ['an out-of-range setting', write('settings', '', { newWordLimit: 99 })],
     ['an unknown setting', write('settings', '', { theme: 'dark' })],
     ['a card limit out of range', write('settings', '', { newCardLimit: 21 })],
-    ['a paused deck that is not a deck name', write('settings', '', { pausedDecks: ['Basics'] })],
+    ['a study deck that is not a deck name', write('settings', '', { studyDecks: ['Basics'] })],
     ['a flag on something that is not a word', write('word_flag', 'hello', { flag: 'known' })],
     ['an unknown flag', write('word_flag', 'c:hello-1', { flag: 'easy' })],
     ['an unknown flag field', write('word_flag', 'c:hello-1', { flag: 'known', note: 'x' })],
@@ -90,9 +90,9 @@ describe('checkDocumentWrite', () => {
 
 describe('the card settings', () => {
   it('accepts the new settings and names an out-of-range one', () => {
-    expect(checkDocumentWrite(write('settings', '', { newCardLimit: 3, pausedDecks: ['basics'] }))).toMatchObject({ ok: true })
+    expect(checkDocumentWrite(write('settings', '', { newCardLimit: 3, studyDecks: ['basics'] }))).toMatchObject({ ok: true })
     expect(checkDocumentWrite(write('settings', '', { newCardLimit: 21 }))).toMatchObject({ ok: false, errors: ['invalid setting newCardLimit'] })
-    expect(checkDocumentWrite(write('settings', '', { pausedDecks: 'basics' }))).toMatchObject({ ok: false, errors: ['invalid setting pausedDecks'] })
+    expect(checkDocumentWrite(write('settings', '', { studyDecks: 'basics' }))).toMatchObject({ ok: false, errors: ['invalid setting studyDecks'] })
   })
 })
 

@@ -4,12 +4,10 @@ import { Layers, Lock, NotebookPen, Pencil, Search, TriangleAlert } from 'lucide
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { errorMessageKey } from '../errors'
 import { localized, useT, type MessageKey } from '../i18n/i18n'
-import { TierBar } from '../app/TierBar'
-import { TIER_LABEL } from '../labels'
 import { Link, OWN_CARDS_GROUP } from '../router'
 import { Translation } from '../study/Headword'
 import { ThemeIcon } from '../themes/icons'
-import { useCardStats } from './cardStats'
+import { useCardStats, type CardStats, type DeckProgress } from './cardStats'
 import { scopeWords } from './practiceScope'
 
 /** Where a theme stands for the learner: the one chosen, one with a started word, or one not started. */
@@ -38,6 +36,9 @@ export function Themes() {
   const [announcement, setAnnouncement] = useState('')
   // The theme whose card moved and takes the focus its button had.
   const [moved, setMoved] = useState<string | null>(null)
+  const stats = useCardStats()
+  // Deck toggles run one after another, each reading the list as the last save left it, so two quick clicks both stay.
+  const queue = useRef<Promise<void>>(Promise.resolve())
   const [query, setQuery] = useState('')
   const index = useMemo(() => (corpus ? searchIndex(corpus) : null), [corpus])
   if (!corpus || !index) return null
@@ -63,29 +64,79 @@ export function Themes() {
   // Within a group the themes keep the pack's order.
   const inGroup = (group: ThemeGroup) => offered.filter((theme) => groupOf(theme) === group)
 
-  const section = (group: ThemeGroup, opts: { ruled?: boolean } = {}) => {
+  // The decks that still have cards, so a name left by deleted cards is dropped on the way (the list stays short).
+  const toggleDeck = (deck: string, study: boolean) => {
+    const run = async () => {
+      const current = client.snapshot.settings.studyDecks
+      const others = stats.decks.filter((d) => d.deck !== deck && current.includes(d.deck)).map((d) => d.deck)
+      try {
+        await client.updateSettings({ studyDecks: study ? [...others, deck] : others })
+        setAnnouncement(t(study ? 'cards.deckStudySaid' : 'cards.deckStoppedSaid', { deck }))
+        setMoved(`deck:${deck}`)
+      } catch (err) {
+        setAnnouncement(t('settings.saveFailed', { message: t(errorMessageKey(err)) }))
+      }
+    }
+    queue.current = queue.current.then(run)
+    return queue.current
+  }
+  const deckCard = (deck: DeckProgress, inStudy: boolean) => (
+    <DeckCard key={deck.deck} deck={deck} inStudy={inStudy} focus={moved === `deck:${deck.deck}`} onFocused={() => setMoved(null)} onToggle={() => void toggleDeck(deck.deck, !inStudy)} />
+  )
+
+  const themeCards = (themes: readonly Theme[], group: ThemeGroup, heading?: 'h4') =>
+    themes.map((theme) => (
+      <ThemeCard
+        key={theme.themeId}
+        theme={theme}
+        group={group}
+        {...(heading ? { heading } : {})}
+        focus={moved === theme.themeId}
+        onFocused={() => setMoved(null)}
+        onChoose={() => choose(theme, theme.themeId)}
+        onClear={() => choose(null, theme.themeId)}
+      />
+    ))
+
+  const section = (group: ThemeGroup, opts: { ruled?: boolean; decks?: boolean } = {}) => {
     const themes = inGroup(group)
     // The first group is always there, to say when no theme is chosen; the others only with themes in them.
+    const decks = group === 'now' && opts.decks ? stats.decks.filter((d) => d.inDailyStudy) : []
     if (themes.length === 0 && group !== 'now') return null
     return (
       <section className={`theme-group theme-group-${group}${opts.ruled ? ' is-ruled' : ''}`} aria-labelledby={`themes-${group}`}>
         <h2 id={`themes-${group}`}>{t(GROUP_TITLE[group])}</h2>
-        {themes.length === 0 ? (
-          <p className="note theme-none-chosen">{t('themes.noneChosen')}</p>
-        ) : (
+        {themes.length === 0 && <p className="note theme-none-chosen">{t('themes.noneChosen')}</p>}
+        {(themes.length > 0 || decks.length > 0) && (
           <ul className="theme-grid">
-            {themes.map((theme) => (
-              <ThemeCard
-                key={theme.themeId}
-                theme={theme}
-                group={group}
-                focus={moved === theme.themeId}
-                onFocused={() => setMoved(null)}
-                onChoose={() => choose(theme, theme.themeId)}
-                onClear={() => choose(null, theme.themeId)}
-              />
-            ))}
+            {themeCards(themes, group)}
+            {decks.map((deck) => deckCard(deck, true))}
           </ul>
+        )}
+      </section>
+    )
+  }
+
+  const words = (studied: readonly Theme[], fresh: readonly Theme[]) => {
+    if (studied.length === 0 && fresh.length === 0) return null
+    return (
+      <section className="theme-group theme-group-words is-ruled" aria-labelledby="themes-words">
+        <h2 id="themes-words">{t('themes.words')}</h2>
+        {studied.length > 0 && (
+          <>
+            <h3 className="theme-subgroup" id="themes-studied">
+              {t('themes.groupStudied')}
+            </h3>
+            <ul className="theme-grid">{themeCards(studied, 'studied', 'h4')}</ul>
+          </>
+        )}
+        {fresh.length > 0 && (
+          <>
+            <h3 className="theme-subgroup" id="themes-new">
+              {t('themes.groupNew')}
+            </h3>
+            <ul className="theme-grid">{themeCards(fresh, 'new', 'h4')}</ul>
+          </>
         )}
       </section>
     )
@@ -137,7 +188,7 @@ export function Themes() {
           {t('themes.clear')}
         </button>
       )}
-      {trial && <TrialCardsTeaser />}
+      {trial && offered.length === 0 && <TrialCardsTeaser />}
       {offered.length === 0 ? (
         trial ? (
           <TrialClosedThemes corpus={corpus} />
@@ -147,6 +198,7 @@ export function Themes() {
       ) : trial ? (
         <>
           {section('now')}
+          <TrialCardsTeaser />
           {section('studied')}
           {section('new')}
           <TrialClosedThemes corpus={corpus} titled />
@@ -192,12 +244,19 @@ export function Themes() {
           )}
         </section>
       ) : (
-        <>
-          <MyCardsGroup announce={setAnnouncement} />
-          {section('now', { ruled: true })}
-          {section('studied')}
-          {section('new')}
-        </>
+        stats.total === 0 ? (
+          <>
+            {section('now', { ruled: true })}
+            {section('studied')}
+            {section('new')}
+          </>
+        ) : (
+          <>
+            {section('now', { decks: true })}
+            <MyDecksGroup stats={stats} deckCards={(inStudy) => stats.decks.filter((d) => d.inDailyStudy === inStudy).map((d) => deckCard(d, inStudy))} />
+            {words(inGroup('studied'), inGroup('new'))}
+          </>
+        )
       )}
     </section>
   )
@@ -220,32 +279,9 @@ function CardsInvite() {
   )
 }
 
-/** The learner's cards as a group of theme cards: all of them, the mistakes, the cards of their own, one per deck. */
-function MyCardsGroup(props: { announce: (message: string) => void }) {
-  const { t } = useT()
-  const client = useClient()
-  const stats = useCardStats()
-  // Toggles run one after another, each reading the list as the last save left it, so two quick clicks both stay.
-  const queue = useRef<Promise<void>>(Promise.resolve())
-  if (stats.total === 0) return null
-  // The decks that still have cards, so a name left by deleted cards is dropped on the way (the list stays short).
-  const toggleDeck = (deck: string, pause: boolean) => {
-    const run = async () => {
-      const paused = client.snapshot.settings.pausedDecks
-      const others = stats.decks.filter((d) => d.deck !== deck && paused.includes(d.deck)).map((d) => d.deck)
-      try {
-        await client.updateSettings({ pausedDecks: pause ? [...others, deck] : others })
-        props.announce(t(pause ? 'cards.deckPausedSaid' : 'cards.deckResumedSaid', { deck }))
-      } catch (err) {
-        props.announce(t('settings.saveFailed', { message: t(errorMessageKey(err)) }))
-      }
-    }
-    queue.current = queue.current.then(run)
-    return queue.current
-  }
-  const title = t('cards.title')
-  const meta = (count: number, due: number) => [t('cards.count', { count }), ...(due > 0 ? [t('cards.dueToday', { count: due })] : [])].join(' · ')
-  const bar = (name: string, caption: string, started: number, total: number) => (
+function StartedBar(props: { readonly name: string; readonly caption: string; readonly started: number; readonly total: number }) {
+  const { name, caption, started, total } = props
+  return (
     <div className="theme-progress">
       <div className="bar" role="progressbar" aria-label={`${name}: ${caption}`} aria-valuemin={0} aria-valuemax={total} aria-valuenow={started}>
         <span style={{ width: `${total > 0 ? (100 * started) / total : 0}%` }} />
@@ -253,12 +289,18 @@ function MyCardsGroup(props: { announce: (message: string) => void }) {
       <p className="note">{caption}</p>
     </div>
   )
-  const stageText = (['new', 'learning', 'young', 'mature'] as const).map((tier) => t('cards.stageCount', { count: stats.stages[tier], stage: t(TIER_LABEL[tier]) })).join(' · ')
+}
+
+/** My cards, the mistakes, the cards of the learner's own, and the decks not in daily study: plain cards, all of them. */
+function MyDecksGroup(props: { readonly stats: CardStats; readonly deckCards: (inStudy: boolean) => React.ReactNode }) {
+  const { t } = useT()
+  const { stats } = props
   const own = stats.own
-  const mistakeCaption = t('cards.mistakesStarted', { started: stats.mistakesStarted, count: stats.mistakes })
+  const title = t('cards.title')
+  const meta = (count: number, due: number) => [t('cards.count', { count }), ...(due > 0 ? [t('cards.dueToday', { count: due })] : [])].join(' · ')
   return (
-    <section className="theme-group theme-group-mine" aria-labelledby="themes-mine">
-      <h2 id="themes-mine">{title}</h2>
+    <section className="theme-group theme-group-mine is-ruled" aria-labelledby="themes-mine">
+      <h2 id="themes-mine">{t('themes.myDecks')}</h2>
       <ul className="theme-grid">
         <li className="panel theme-card is-studied">
           <span className="theme-icon" aria-hidden="true">
@@ -270,12 +312,12 @@ function MyCardsGroup(props: { announce: (message: string) => void }) {
             </h3>
             <p className="note">{meta(stats.total, stats.due)}</p>
           </div>
-          <div className="theme-progress">
-            <TierBar tiers={stats.stages} hidden />
-            <p className="note">{stageText}</p>
-          </div>
+          <StartedBar name={title} caption={t('cards.started', { started: stats.started, count: stats.total })} started={stats.started} total={stats.total} />
           <div className="theme-actions">
-            <Link className="button theme-practise" to={{ name: 'cards' }}>
+            <Link className="button theme-practise" to={{ name: 'practice-words', mode: null, cards: true }} aria-label={t('cards.practiseNamed', { name: title })}>
+              {t('cards.practiseMistakes')}
+            </Link>
+            <Link className="button theme-next is-quiet" to={{ name: 'cards' }}>
               {t('cards.open')}
             </Link>
           </div>
@@ -289,7 +331,7 @@ function MyCardsGroup(props: { announce: (message: string) => void }) {
               <h3>{t('cards.mistakeHunt')}</h3>
               <p className="note">{[t('cards.mistakesCount', { count: stats.mistakes }), ...(stats.mistakesDue > 0 ? [t('cards.dueToday', { count: stats.mistakesDue })] : [])].join(' · ')}</p>
             </div>
-            {bar(t('cards.mistakeHunt'), mistakeCaption, stats.mistakesStarted, stats.mistakes)}
+            <StartedBar name={t('cards.mistakeHunt')} caption={t('cards.mistakesStarted', { started: stats.mistakesStarted, count: stats.mistakes })} started={stats.mistakesStarted} total={stats.mistakes} />
             <div className="theme-actions">
               <Link className="button theme-practise" to={{ name: 'practice-words', mode: null, mistakes: true }} aria-label={t('cards.practiseNamed', { name: t('cards.mistakeHunt') })}>
                 {t('cards.practiseMistakes')}
@@ -307,52 +349,74 @@ function MyCardsGroup(props: { announce: (message: string) => void }) {
                 <Link to={{ name: 'cards', group: OWN_CARDS_GROUP }}>{t('cards.ownCards')}</Link>
               </h3>
               <p className="note">{`${t('cards.count', { count: own.total })} · ${t('cards.addedByYou')}`}</p>
+              <p className="note">{t('cards.alwaysInStudy')}</p>
             </div>
-            {bar(t('cards.ownCards'), t('cards.started', { started: own.started, count: own.total }), own.started, own.total)}
+            <StartedBar name={t('cards.ownCards')} caption={t('cards.started', { started: own.started, count: own.total })} started={own.started} total={own.total} />
             <div className="theme-actions">
-              <Link className="button theme-practise" to={{ name: 'cards', group: OWN_CARDS_GROUP }} aria-label={t('cards.openNamed', { name: t('cards.ownCards') })}>
+              <Link className="button theme-practise" to={{ name: 'practice-words', mode: null, cards: true, own: true }} aria-label={t('cards.practiseNamed', { name: t('cards.ownCards') })}>
+                {t('cards.practiseMistakes')}
+              </Link>
+              <Link className="button theme-next is-quiet" to={{ name: 'cards', group: OWN_CARDS_GROUP }} aria-label={t('cards.openNamed', { name: t('cards.ownCards') })}>
                 {t('cards.openGroup')}
               </Link>
             </div>
           </li>
         )}
-        {stats.decks.map((deck) => (
-          <li key={deck.deck} className="panel theme-card is-studied">
-            <span className="theme-icon" aria-hidden="true">
-              <Layers size={24} />
-            </span>
-            <div className="theme-text">
-              {deck.inDailyStudy ? (
-                <p className="theme-active">
-                  <span aria-hidden="true">✓ </span>
-                  {t('cards.deckInStudy')}
-                </p>
-              ) : (
-                <p className="note theme-paused">{t('cards.deckPaused')}</p>
-              )}
-              <h3>
-                <Link to={{ name: 'cards', group: { deck: deck.deck } }}>{deck.deck}</Link>
-              </h3>
-              <p className="note">{`${t('cards.count', { count: deck.total })} · ${t('cards.imported')}`}</p>
-            </div>
-            {bar(deck.deck, t('cards.started', { started: deck.started, count: deck.total }), deck.started, deck.total)}
-            <div className="theme-actions">
-              <Link className="button theme-practise" to={{ name: 'practice-words', mode: null, cards: true, deck: deck.deck }} aria-label={t('cards.practiseDeckNamed', { name: deck.deck })}>
-                {t('cards.practiseDeckShort')}
-              </Link>
-              <button
-                type="button"
-                className={deck.inDailyStudy ? 'button theme-clear' : 'button'}
-                aria-label={t(deck.inDailyStudy ? 'cards.deckPauseNamed' : 'cards.deckResumeNamed', { deck: deck.deck })}
-                onClick={() => void toggleDeck(deck.deck, deck.inDailyStudy)}
-              >
-                {t(deck.inDailyStudy ? 'cards.deckPause' : 'cards.deckResume')}
-              </button>
-            </div>
-          </li>
-        ))}
+        {props.deckCards(false)}
       </ul>
     </section>
+  )
+}
+
+/** An imported deck: in daily study it brings new cards and stands under Studying now; otherwise it waits in My decks. */
+function DeckCard(props: { readonly deck: DeckProgress; readonly inStudy: boolean; readonly focus: boolean; onFocused(): void; onToggle(): void }) {
+  const { t } = useT()
+  const { deck, inStudy, focus, onFocused } = props
+  const title = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (!focus) return
+    title.current?.focus()
+    onFocused()
+  }, [focus, onFocused])
+  const practise = (quiet: boolean) => (
+    <Link className={`button ${quiet ? 'theme-next is-quiet' : 'theme-practise'}`} to={{ name: 'practice-words', mode: null, cards: true, deck: deck.deck }} aria-label={t('cards.practiseDeckNamed', { name: deck.deck })}>
+      {t('cards.practiseDeckShort')}
+    </Link>
+  )
+  return (
+    <li className={`panel theme-card is-${inStudy ? 'active' : 'studied'}`}>
+      <span className="theme-icon" aria-hidden="true">
+        <Layers size={24} />
+      </span>
+      <div className="theme-text">
+        {inStudy && (
+          <p className="theme-active">
+            <span aria-hidden="true">✓ </span>
+            {t('themes.active')}
+          </p>
+        )}
+        <h3 ref={title} tabIndex={-1}>
+          <Link to={{ name: 'cards', group: { deck: deck.deck } }}>{deck.deck}</Link>
+        </h3>
+        <p className="note">{`${t('cards.count', { count: deck.total })} · ${t('cards.imported')}`}</p>
+      </div>
+      <StartedBar name={deck.deck} caption={t('cards.started', { started: deck.started, count: deck.total })} started={deck.started} total={deck.total} />
+      <div className="theme-actions">
+        {inStudy ? practise(false) : null}
+        {inStudy ? (
+          <button type="button" className="button theme-next is-quiet" aria-label={t('cards.deckStopNamed', { deck: deck.deck })} onClick={props.onToggle}>
+            {t('cards.deckStop')}
+          </button>
+        ) : (
+          <>
+            <button type="button" className="button theme-practise" aria-label={t('cards.deckStudyNamed', { deck: deck.deck })} onClick={props.onToggle}>
+              {t('cards.deckStudy')}
+            </button>
+            {practise(true)}
+          </>
+        )}
+      </div>
+    </li>
   )
 }
 
@@ -439,6 +503,8 @@ function MatchedWord(props: { readonly entry: CorpusEntry; readonly lang: string
 function ThemeCard(props: {
   readonly theme: Theme
   readonly group: ThemeGroup
+  /** The level of the theme's name: h3 under a group, h4 under a subgroup of Words. */
+  readonly heading?: 'h3' | 'h4'
   /** In a search: the theme's words that matched (none when its name did). The card then says which group it is of. */
   readonly matches?: readonly CorpusEntry[]
   /** The search that found them, carried to the theme's page by "+N more". */
@@ -453,6 +519,7 @@ function ThemeCard(props: {
   const { corpus, settings, states, flags } = useClientSnapshot()
   const { theme, group, matches, focus, onFocused } = props
   const title = useRef<HTMLHeadingElement>(null)
+  const Heading = props.heading ?? 'h3'
   useEffect(() => {
     if (!focus) return
     title.current?.focus()
@@ -485,10 +552,10 @@ function ThemeCard(props: {
         )}
         {/* Without the group headings of the full list, the card says where the theme stands. */}
         {matches && group !== 'now' && <p className="theme-state">{t(GROUP_TITLE[group])}</p>}
-        <h3 ref={title} tabIndex={-1}>
+        <Heading ref={title} tabIndex={-1}>
           {/* The theme's own page lists its words. */}
           <Link to={{ name: 'theme', themeId: theme.themeId }}>{name}</Link>
-        </h3>
+        </Heading>
         <p className="note">{localized(theme.description, locale, corpus!.l1)}</p>
         {aboveLevel && <p className="note">{t('themes.aboveLevel')}</p>}
         {matches && matches.length > 0 && (

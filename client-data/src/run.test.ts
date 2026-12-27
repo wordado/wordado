@@ -928,15 +928,24 @@ describe('StudyRun with personal cards (S1, S8)', () => {
     expect(ids('deck:wiki:a1|topic:travel')).toEqual([mine[0]!.wordId])
   })
 
-  it('practising a paused deck still offers its cards', async () => {
+  it('practising a deck not in daily study still offers its cards', async () => {
     const env = testEnv()
     const client = await openSampleClient(env)
     const mine = [{ ...card(1), deck: 'basics' }, card(2)]
     holding(client, mine)
-    await client.updateSettings({ pausedDecks: ['basics'] })
     const run = await StudyRun.start(client, env, options({ kind: 'practice', mode: null, scope: { kind: 'cards', id: 'deck:basics' } }))
     expect(run.snapshot.remaining).toBe(1)
     expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine[0]!.wordId })
+  })
+
+  it('an own-cards practice run serves only cards with no deck', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const mine = [{ ...card(1), deck: 'basics' }, card(2)]
+    holding(client, mine)
+    const run = await StudyRun.start(client, env, options({ kind: 'practice', mode: null, scope: { kind: 'cards', id: 'own' } }))
+    expect(run.snapshot.remaining).toBe(1)
+    expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine[1]!.wordId })
   })
 
   it('a topic practice run draws only that topic\'s cards, flashcards only (S6)', async () => {

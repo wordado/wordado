@@ -15,7 +15,7 @@ export interface CardGroupProgress {
 
 export interface DeckProgress extends CardGroupProgress {
   readonly deck: string
-  /** False while the learner has paused the deck: it brings no new cards. */
+  /** True while the learner studies the deck: only then does it bring new cards. */
   readonly inDailyStudy: boolean
 }
 
@@ -36,7 +36,7 @@ export interface CardStats {
   /** The same, for mistake cards only. */
   readonly mistakesDue: number
   readonly stages: Readonly<Record<MasteryTier, number>>
-  /** Why none of the cards came up today: New cards a day is 0, or new words are paused. Cards of a paused deck are not waited for. */
+  /** Why none of the cards came up today: New cards a day is 0, or new words are paused. Cards of a deck not in daily study are not waited for. */
   readonly notServed: 'limit' | 'paused' | null
 }
 
@@ -79,12 +79,12 @@ export function cardStats(snapshot: Pick<ClientSnapshot, 'cards' | 'states' | 'f
     group.total += 1
     if (isStarted) group.started += 1
     if (isDue) group.due += 1
-    if (!state && !flags.has(wordId) && cardInDailyStudy(card, settings.pausedDecks)) waiting = true
+    if (!state && !flags.has(wordId) && cardInDailyStudy(card, settings.studyDecks)) waiting = true
     if (state?.introducedDay === today) introducedToday = true
   }
   const total = cards.size
   const silent = plan === null || total === 0 || !waiting || due > 0 || introducedToday
-  const decks = [...byDeck].map(([deck, g]) => ({ deck, ...g, inDailyStudy: !settings.pausedDecks.includes(deck) })).sort((a, b) => cardCollator.compare(a.deck, b.deck))
+  const decks = [...byDeck].map(([deck, g]) => ({ deck, ...g, inDailyStudy: settings.studyDecks.includes(deck) })).sort((a, b) => cardCollator.compare(a.deck, b.deck))
   return {
     total,
     phrases,

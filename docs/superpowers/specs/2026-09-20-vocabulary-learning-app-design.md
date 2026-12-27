@@ -776,8 +776,8 @@ seen. `core` composes each session as follows.
    reviews.
    Personal cards (the personal-cards design, 2026-12-23 §5.4) have their own
    daily limit, `newCardLimit` (default 5, 0–20), and do not draw on this one;
-   the settings document also holds `pausedDecks`, the imported decks that
-   bring no new cards.
+   the settings document also holds `studyDecks`, the imported decks in
+   daily study (none until the learner chooses).
 3. **Backlog protection.** Reviews shown per day are capped (default 100). When
    the backlog exceeds the cap — typically after an absence — new words pause
    until it clears, and the home screen shows the day's capped figure with the
