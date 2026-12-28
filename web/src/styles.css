@@ -2838,6 +2838,12 @@ li:not(:has(> .play-word)) > .word-where {
   background: var(--leaf-soft);
 }
 
+/* Imported decks are grey; the learner's own cards are rose. */
+.theme-icon.is-neutral {
+  color: var(--ink-soft);
+  background: var(--rule);
+}
+
 .themes-cards-empty {
   display: flex;
   align-items: center;
@@ -2858,6 +2864,7 @@ li:not(:has(> .play-word)) > .word-where {
 .theme-text h3,
 .theme-text h4 {
   margin: 0;
+  overflow-wrap: anywhere;
   font: 600 var(--step-1) / 1.2 var(--font-entry);
 }
 

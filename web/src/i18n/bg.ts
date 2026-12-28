@@ -498,6 +498,8 @@ export const bg: Messages = {
   'themes.searchMore': 'и още {count}',
   'themes.searchNoTheme': 'В курса, но извън темите:',
   'themes.myDecks': 'Моите колоди',
+  'themes.yourCards': 'Вашите карти',
+  'themes.importedDecks': 'Внесени колоди',
   'themes.words': 'Думи',
   'theme.find': 'Намерете дума в тази тема',
   'theme.findFound': { one: 'Намерена е {count} дума', other: 'Намерени са {count} думи' },

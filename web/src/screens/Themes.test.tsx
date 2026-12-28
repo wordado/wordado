@@ -13,10 +13,14 @@ const themesIn = (name: string) =>
   within(group(name))
     .queryAllByRole('heading', { level: 3 })
     .map((h) => h.textContent)
-const card = (title: string) => screen.getByRole('heading', { level: 3, name: title }).closest('li')!
+const card = (title: string) =>
+  screen
+    .getAllByRole('heading', { name: title })
+    .map((h) => h.closest('li'))
+    .find((li) => li !== null)!
 const status = () => screen.getByRole('status').textContent
 /** A card's links and buttons, without its title (a link to the theme's page). */
-const cardActions = (title: string) => [...card(title).querySelectorAll('a, button')].filter((el) => !el.closest('h3'))
+const cardActions = (title: string) => [...card(title).querySelectorAll('a, button')].filter((el) => !el.closest('h3, h4'))
 
 describe('Themes', () => {
   it('lists only the themes big enough to offer, with their size', async () => {
@@ -538,7 +542,7 @@ describe('Themes: the My decks group', () => {
     const ctx = await setup()
     await addCard(ctx, { type: 'phrase', text: 'break the ice', meaning: 'start a conversation' })
     renderWith(<Themes />, ctx)
-    expect(screen.queryByRole('heading', { level: 3, name: 'Mistake hunt' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Mistake hunt' })).toBeNull()
     cleanup()
     renderWith(<Themes />, await withCards())
     const link = within(card('Mistake hunt')).getByRole('link', { name: 'Practise: Mistake hunt' })
@@ -658,6 +662,78 @@ describe('Themes: the My decks group', () => {
     expect([...words.querySelectorAll('h4')].map((h) => h.textContent)).toEqual(['Daily life'])
     expect(words.querySelector('li h3')).toBeNull()
   })
+
+  it('the heading levels under My decks', async () => {
+    renderWith(<Themes />, await withCards())
+    const mine = group('My decks')
+    expect(mine.querySelector('h2')!.textContent).toBe('My decks')
+    const subs = [...mine.querySelectorAll('h3.theme-subgroup')]
+    expect(subs.map((h) => h.textContent)).toEqual(['Your cards', 'Imported decks'])
+    expect([...mine.querySelectorAll('h4')].map((h) => h.textContent)).toEqual(['My cards', 'Mistake hunt', 'Own cards', 'Basics'])
+    expect(mine.querySelector('li h3')).toBeNull()
+    expect(mine.querySelectorAll('ul.theme-grid')).toHaveLength(2)
+    const basics = within(mine).getByRole('heading', { level: 4, name: 'Basics' })
+    const own = within(mine).getByRole('heading', { level: 4, name: 'Own cards' })
+    expect(subs[1]!.compareDocumentPosition(basics) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(subs[1]!.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  })
+
+  it('leaves out Imported decks when every deck is in daily study', async () => {
+    const ctx = await withCards()
+    await ctx.client.updateSettings({ studyDecks: ['basics'] })
+    renderWith(<Themes />, ctx)
+    const mine = group('My decks')
+    expect([...mine.querySelectorAll('h3.theme-subgroup')].map((h) => h.textContent)).toEqual(['Your cards'])
+    expect(screen.getByRole('heading', { level: 3, name: 'Basics' })).toBeTruthy()
+  })
+
+  it('leaves out Imported decks with no imported deck', async () => {
+    const ctx = await setup()
+    await addCard(ctx, { type: 'phrase', text: 'break the ice', meaning: 'start a conversation' })
+    await addCard(ctx, { type: 'error', prompt: 'He go to school.', answer: 'He goes to school.', mistake: 'He go' })
+    renderWith(<Themes />, ctx)
+    const mine = group('My decks')
+    expect([...mine.querySelectorAll('h3.theme-subgroup')].map((h) => h.textContent)).toEqual(['Your cards'])
+    expect(mine.querySelectorAll('ul.theme-grid')).toHaveLength(1)
+  })
+
+  it('Imported decks shows readable names', async () => {
+    const ctx = await setup()
+    await importDeck(ctx, 'deck:collocations-a2', ['make a decision'])
+    renderWith(<Themes />, ctx)
+    const mine = group('My decks')
+    const sub = within(mine).getByRole('heading', { level: 3, name: 'Imported decks' })
+    const h4 = within(mine).getByRole('heading', { level: 4, name: 'Collocations A2' })
+    expect(sub.compareDocumentPosition(h4) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('My decks stays one region, named by its h2', async () => {
+    renderWith(<Themes />, await withCards())
+    const mine = group('My decks')
+    expect(mine.getAttribute('aria-labelledby')).toBe(mine.querySelector('h2')!.id)
+    expect(screen.queryByRole('region', { name: 'Your cards' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Imported decks' })).toBeNull()
+    const ids = [...document.querySelectorAll('[id]')].map((el) => el.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('imported decks have a neutral icon, your cards keep theirs', async () => {
+    const ctx = await withCards()
+    const icon = (title: string) => card(title).querySelector('.theme-icon')!
+    renderWith(<Themes />, ctx)
+    expect(icon('Basics').classList.contains('is-neutral')).toBe(true)
+    for (const title of ['My cards', 'Own cards']) {
+      expect(icon(title).classList.contains('is-neutral')).toBe(false)
+      expect(icon(title).classList.contains('is-amber')).toBe(false)
+    }
+    expect(icon('Mistake hunt').classList.contains('is-amber')).toBe(true)
+    expect(icon('Mistake hunt').classList.contains('is-neutral')).toBe(false)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Study Basics now' })))
+    expect(document.querySelector('.theme-group-now')!.contains(icon('Basics'))).toBe(true)
+    expect(icon('Basics').classList.contains('is-neutral')).toBe(true)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Study this next: Daily life' })))
+    expect(icon('Daily life').classList.contains('is-neutral')).toBe(false)
+  })
 })
 
 describe('Themes: opt-in decks', () => {
@@ -684,6 +760,14 @@ describe('Themes: opt-in decks', () => {
     expect(deck.getByRole('link', { name: 'Practise this deck: Basics' })).toBeTruthy()
     expect(deck.getByRole('button', { name: 'Stop studying Basics' }).textContent).toBe('Stop studying')
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3, name: 'Basics' })))
+  })
+
+  it('Stop studying moves focus to the deck title in My decks', async () => {
+    const ctx = await withCards()
+    await ctx.client.updateSettings({ studyDecks: ['basics'] })
+    renderWith(<Themes />, ctx)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Stop studying Basics' })))
+    await waitFor(() => expect(document.activeElement).toBe(within(group('My decks')).getByRole('heading', { level: 4, name: 'Basics' })))
   })
 
   it('Stop studying removes it and moves it back to My decks', async () => {

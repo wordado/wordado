@@ -504,6 +504,8 @@ export const en = {
   'themes.searchMore': '+{count} more',
   'themes.searchNoTheme': 'Also in the course, in no theme:',
   'themes.myDecks': 'My decks',
+  'themes.yourCards': 'Your cards',
+  'themes.importedDecks': 'Imported decks',
   'themes.words': 'Words',
   'theme.find': 'Find a word in this theme',
   'theme.findFound': { one: '{count} word found', other: '{count} words found' },

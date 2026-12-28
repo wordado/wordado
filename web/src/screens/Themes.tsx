@@ -81,7 +81,7 @@ export function Themes() {
     return queue.current
   }
   const deckCard = (deck: DeckProgress, inStudy: boolean) => (
-    <DeckCard key={deck.deck} deck={deck} inStudy={inStudy} focus={moved === `deck:${deck.deck}`} onFocused={() => setMoved(null)} onToggle={() => void toggleDeck(deck.deck, !inStudy)} />
+    <DeckCard key={deck.deck} deck={deck} inStudy={inStudy} {...(inStudy ? {} : { heading: 'h4' as const })} focus={moved === `deck:${deck.deck}`} onFocused={() => setMoved(null)} onToggle={() => void toggleDeck(deck.deck, !inStudy)} />
   )
 
   const themeCards = (themes: readonly Theme[], group: ThemeGroup, heading?: 'h4') =>
@@ -253,7 +253,7 @@ export function Themes() {
         ) : (
           <>
             {section('now', { decks: true })}
-            <MyDecksGroup stats={stats} deckCards={(inStudy) => stats.decks.filter((d) => d.inDailyStudy === inStudy).map((d) => deckCard(d, inStudy))} />
+            <MyDecksGroup stats={stats} restingDecks={stats.decks.filter((d) => !d.inDailyStudy).map((d) => deckCard(d, false))} />
             {words(inGroup('studied'), inGroup('new'))}
           </>
         )
@@ -291,8 +291,8 @@ function StartedBar(props: { readonly name: string; readonly caption: string; re
   )
 }
 
-/** My cards, the mistakes, the cards of the learner's own, and the decks not in daily study: plain cards, all of them. */
-function MyDecksGroup(props: { readonly stats: CardStats; readonly deckCards: (inStudy: boolean) => React.ReactNode }) {
+/** Under My decks, "Your cards" (My cards, the mistakes, the learner's own) and "Imported decks" (the decks not in daily study): plain cards, all of them. */
+function MyDecksGroup(props: { readonly stats: CardStats; readonly restingDecks: readonly React.ReactElement[] }) {
   const { t } = useT()
   const { stats } = props
   const own = stats.own
@@ -301,15 +301,18 @@ function MyDecksGroup(props: { readonly stats: CardStats; readonly deckCards: (i
   return (
     <section className="theme-group theme-group-mine is-ruled" aria-labelledby="themes-mine">
       <h2 id="themes-mine">{t('themes.myDecks')}</h2>
+      <h3 className="theme-subgroup" id="themes-yours">
+        {t('themes.yourCards')}
+      </h3>
       <ul className="theme-grid">
         <li className="panel theme-card is-studied">
           <span className="theme-icon" aria-hidden="true">
             <NotebookPen size={24} />
           </span>
           <div className="theme-text">
-            <h3>
+            <h4>
               <Link to={{ name: 'cards' }}>{title}</Link>
-            </h3>
+            </h4>
             <p className="note">{meta(stats.total, stats.due)}</p>
           </div>
           <StartedBar name={title} caption={t('cards.started', { started: stats.started, count: stats.total })} started={stats.started} total={stats.total} />
@@ -328,7 +331,7 @@ function MyDecksGroup(props: { readonly stats: CardStats; readonly deckCards: (i
               <TriangleAlert size={24} />
             </span>
             <div className="theme-text">
-              <h3>{t('cards.mistakeHunt')}</h3>
+              <h4>{t('cards.mistakeHunt')}</h4>
               <p className="note">{[t('cards.mistakesCount', { count: stats.mistakes }), ...(stats.mistakesDue > 0 ? [t('cards.dueToday', { count: stats.mistakesDue })] : [])].join(' · ')}</p>
             </div>
             <StartedBar name={t('cards.mistakeHunt')} caption={t('cards.mistakesStarted', { started: stats.mistakesStarted, count: stats.mistakes })} started={stats.mistakesStarted} total={stats.mistakes} />
@@ -345,9 +348,9 @@ function MyDecksGroup(props: { readonly stats: CardStats; readonly deckCards: (i
               <Pencil size={24} />
             </span>
             <div className="theme-text">
-              <h3>
+              <h4>
                 <Link to={{ name: 'cards', group: OWN_CARDS_GROUP }}>{t('cards.ownCards')}</Link>
-              </h3>
+              </h4>
               <p className="note">{`${t('cards.count', { count: own.total })} · ${t('cards.addedByYou')}`}</p>
               <p className="note">{t('cards.alwaysInStudy')}</p>
             </div>
@@ -362,17 +365,25 @@ function MyDecksGroup(props: { readonly stats: CardStats; readonly deckCards: (i
             </div>
           </li>
         )}
-        {props.deckCards(false)}
       </ul>
+      {props.restingDecks.length > 0 && (
+        <>
+          <h3 className="theme-subgroup" id="themes-imported">
+            {t('themes.importedDecks')}
+          </h3>
+          <ul className="theme-grid">{props.restingDecks}</ul>
+        </>
+      )}
     </section>
   )
 }
 
 /** An imported deck: in daily study it brings new cards and stands under Studying now; otherwise it waits in My decks. */
-function DeckCard(props: { readonly deck: DeckProgress; readonly inStudy: boolean; readonly focus: boolean; onFocused(): void; onToggle(): void }) {
+function DeckCard(props: { readonly deck: DeckProgress; readonly inStudy: boolean; readonly heading?: 'h3' | 'h4'; readonly focus: boolean; onFocused(): void; onToggle(): void }) {
   const { t } = useT()
   const { deck, inStudy, focus, onFocused } = props
   const name = deckLabel(deck.deck)
+  const Heading = props.heading ?? 'h3'
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (!focus) return
@@ -386,7 +397,7 @@ function DeckCard(props: { readonly deck: DeckProgress; readonly inStudy: boolea
   )
   return (
     <li className={`panel theme-card is-${inStudy ? 'active' : 'studied'}`}>
-      <span className="theme-icon" aria-hidden="true">
+      <span className="theme-icon is-neutral" aria-hidden="true">
         <Layers size={24} />
       </span>
       <div className="theme-text">
@@ -396,9 +407,9 @@ function DeckCard(props: { readonly deck: DeckProgress; readonly inStudy: boolea
             {t('themes.active')}
           </p>
         )}
-        <h3 ref={title} tabIndex={-1}>
+        <Heading ref={title} tabIndex={-1}>
           <Link to={{ name: 'cards', group: { deck: deck.deck } }}>{name}</Link>
-        </h3>
+        </Heading>
         <p className="note">{`${t('cards.count', { count: deck.total })} · ${t('cards.imported')}`}</p>
       </div>
       <StartedBar name={name} caption={t('cards.started', { started: deck.started, count: deck.total })} started={deck.started} total={deck.total} />

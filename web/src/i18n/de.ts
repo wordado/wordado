@@ -518,6 +518,8 @@ export const de: Messages = {
   'themes.searchMore': '+{count} weitere',
   'themes.searchNoTheme': 'Auch im Kurs, aber in keinem Thema:',
   'themes.myDecks': 'Meine Stapel',
+  'themes.yourCards': 'Deine Karten',
+  'themes.importedDecks': 'Importierte Stapel',
   'themes.words': 'Wörter',
   'theme.find': 'Wort in diesem Thema suchen',
   'theme.findFound': { one: '{count} Wort gefunden', other: '{count} Wörter gefunden' },

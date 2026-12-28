@@ -516,6 +516,8 @@ export const es: Messages = {
   'themes.searchMore': '+{count} más',
   'themes.searchNoTheme': 'También en el curso, sin tema:',
   'themes.myDecks': 'Mis mazos',
+  'themes.yourCards': 'Tus tarjetas',
+  'themes.importedDecks': 'Mazos importados',
   'themes.words': 'Palabras',
   'theme.find': 'Buscar una palabra en este tema',
   'theme.findFound': { one: '{count} palabra encontrada', other: '{count} palabras encontradas' },
