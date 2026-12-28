@@ -449,8 +449,8 @@ test('a card added on one device is studied offline and on another, and both agr
   // A new account has no cards: Themes offers the quiet row, which leads to the form.
   await a.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Themes' }).click()
   await a.getByRole('link', { name: 'Add your own phrases and mistakes' }).click()
-  await a.getByLabel('Phrase', { exact: true }).fill(PHRASE)
-  await a.getByLabel('Meaning', { exact: true }).fill(MEANING)
+  await a.getByRole('textbox', { name: 'Phrase', exact: true }).fill(PHRASE)
+  await a.getByRole('textbox', { name: 'Meaning', exact: true }).fill(MEANING)
   await a.getByRole('button', { name: 'Save card' }).click()
   await expect(heading(a)).toHaveText('My cards')
   await openGroups(a)

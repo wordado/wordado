@@ -7,6 +7,8 @@ test-results/
 playwright-report/
 .vitest/
 coverage/
+# TypeScript build caches
+*.tsbuildinfo
 .DS_Store
 .env
 .env.*
