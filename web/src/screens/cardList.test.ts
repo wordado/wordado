@@ -63,7 +63,14 @@ describe('groupCards', () => {
     const options = cardOptions(mapOf(cards))
     expect(options.decks).toEqual([{ deck: 'alpha', count: 1 }, { deck: 'zeta', count: 1 }])
     expect(options.ownCards).toBe(1)
-    expect(groupCards(cards, 'deck', options).map((g) => g.label)).toEqual([null, 'alpha', 'zeta'])
+    expect(groupCards(cards, 'deck', options).map((g) => g.label)).toEqual([null, 'Alpha', 'Zeta'])
+  })
+
+  it('orders deck groups by the label, keeps the raw key', () => {
+    const cards = [card('a'), card('b', { deck: 'deck:zeta' }), card('c', { deck: 'coach' }), card('d', { deck: 'deck:basics' })]
+    const groups = groupCards(cards, 'deck', cardOptions(mapOf(cards)))
+    expect(groups.map((g) => g.label)).toEqual([null, 'Basics', 'Coach', 'Zeta'])
+    expect(groups.map((g) => g.key)).toEqual([NO_GROUP_KEY, 'deck:basics', 'coach', 'deck:zeta'])
   })
 })
 

@@ -454,6 +454,13 @@ describe('cardsProgress', () => {
     expect(rows[2]).toMatchObject({ kind: 'deck', deck: 'A deck', total: 2 })
   })
 
+  it('orders deck rows by the label people see', async () => {
+    const { ctx } = await setup()
+    const cards = cardMap(inDeck(1, 'deck:zeta'), inDeck(2, 'coach'), inDeck(3, 'deck:basics'), phraseCard(4), errorCard(5))
+    const rows = cardsProgress(ctx({ cards }))!.decks
+    expect(rows.map((r) => (r.kind === 'deck' ? r.deck : r.kind))).toEqual(['own', 'mistakes', 'deck:basics', 'coach', 'deck:zeta'])
+  })
+
   it('leaves out rows that would be empty and marks a deck in studyDecks', async () => {
     const { ctx } = await setup()
     const view = cardsProgress(ctx({ cards: cardMap(inDeck(1, 'basics'), inDeck(2, 'travel')), settings: { ...DEFAULT_SETTINGS, studyDecks: ['basics'] } }))!

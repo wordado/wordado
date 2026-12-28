@@ -1,5 +1,5 @@
 import { useClient, useClientSnapshot } from '@wordado/client-data'
-import { corpusWordId, levelIndex, offeredThemes, searchIndex, searchThemes, themeEntries, trialThemes, type Corpus, type CorpusEntry, type Theme, type ThemeSearch } from '@wordado/core'
+import { corpusWordId, deckLabel, levelIndex, offeredThemes, searchIndex, searchThemes, themeEntries, trialThemes, type Corpus, type CorpusEntry, type Theme, type ThemeSearch } from '@wordado/core'
 import { Layers, Lock, NotebookPen, Pencil, Search, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { errorMessageKey } from '../errors'
@@ -71,7 +71,7 @@ export function Themes() {
       const others = stats.decks.filter((d) => d.deck !== deck && current.includes(d.deck)).map((d) => d.deck)
       try {
         await client.updateSettings({ studyDecks: study ? [...others, deck] : others })
-        setAnnouncement(t(study ? 'cards.deckStudySaid' : 'cards.deckStoppedSaid', { deck }))
+        setAnnouncement(t(study ? 'cards.deckStudySaid' : 'cards.deckStoppedSaid', { deck: deckLabel(deck) }))
         setMoved(`deck:${deck}`)
       } catch (err) {
         setAnnouncement(t('settings.saveFailed', { message: t(errorMessageKey(err)) }))
@@ -372,6 +372,7 @@ function MyDecksGroup(props: { readonly stats: CardStats; readonly deckCards: (i
 function DeckCard(props: { readonly deck: DeckProgress; readonly inStudy: boolean; readonly focus: boolean; onFocused(): void; onToggle(): void }) {
   const { t } = useT()
   const { deck, inStudy, focus, onFocused } = props
+  const name = deckLabel(deck.deck)
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (!focus) return
@@ -379,7 +380,7 @@ function DeckCard(props: { readonly deck: DeckProgress; readonly inStudy: boolea
     onFocused()
   }, [focus, onFocused])
   const practise = (quiet: boolean) => (
-    <Link className={`button ${quiet ? 'theme-next is-quiet' : 'theme-practise'}`} to={{ name: 'practice-words', mode: null, cards: true, deck: deck.deck }} aria-label={t('cards.practiseDeckNamed', { name: deck.deck })}>
+    <Link className={`button ${quiet ? 'theme-next is-quiet' : 'theme-practise'}`} to={{ name: 'practice-words', mode: null, cards: true, deck: deck.deck }} aria-label={t('cards.practiseDeckNamed', { name })}>
       {t('cards.practiseDeckShort')}
     </Link>
   )
@@ -396,20 +397,20 @@ function DeckCard(props: { readonly deck: DeckProgress; readonly inStudy: boolea
           </p>
         )}
         <h3 ref={title} tabIndex={-1}>
-          <Link to={{ name: 'cards', group: { deck: deck.deck } }}>{deck.deck}</Link>
+          <Link to={{ name: 'cards', group: { deck: deck.deck } }}>{name}</Link>
         </h3>
         <p className="note">{`${t('cards.count', { count: deck.total })} · ${t('cards.imported')}`}</p>
       </div>
-      <StartedBar name={deck.deck} caption={t('cards.started', { started: deck.started, count: deck.total })} started={deck.started} total={deck.total} />
+      <StartedBar name={name} caption={t('cards.started', { started: deck.started, count: deck.total })} started={deck.started} total={deck.total} />
       <div className="theme-actions">
         {inStudy ? practise(false) : null}
         {inStudy ? (
-          <button type="button" className="button theme-next is-quiet" aria-label={t('cards.deckStopNamed', { deck: deck.deck })} onClick={props.onToggle}>
+          <button type="button" className="button theme-next is-quiet" aria-label={t('cards.deckStopNamed', { deck: name })} onClick={props.onToggle}>
             {t('cards.deckStop')}
           </button>
         ) : (
           <>
-            <button type="button" className="button theme-practise" aria-label={t('cards.deckStudyNamed', { deck: deck.deck })} onClick={props.onToggle}>
+            <button type="button" className="button theme-practise" aria-label={t('cards.deckStudyNamed', { deck: name })} onClick={props.onToggle}>
               {t('cards.deckStudy')}
             </button>
             {practise(true)}

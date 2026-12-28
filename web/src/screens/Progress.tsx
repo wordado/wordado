@@ -1,6 +1,6 @@
 import { useClientSnapshot } from '@wordado/client-data'
 import type { CardDeckRow } from '@wordado/client-data'
-import type { MasteryTier } from '@wordado/core'
+import { deckLabel, type MasteryTier } from '@wordado/core'
 import { Layers, Pencil, TriangleAlert } from 'lucide-react'
 import { TierBar } from '../app/TierBar'
 import { useT } from '../i18n/i18n'
@@ -96,7 +96,7 @@ export function Progress() {
             <h2 id="decks">{t('progress.decks')}</h2>
             <ul className="levels">
               {cards.decks.map((row) => {
-                const name = row.kind === 'own' ? t('cards.ownCards') : row.kind === 'mistakes' ? t('cards.mistakeHunt') : row.deck
+                const name = row.kind === 'own' ? t('cards.ownCards') : row.kind === 'mistakes' ? t('cards.mistakeHunt') : deckLabel(row.deck)
                 const summary = t('progress.deckProgress', { mature: row.mature, total: row.total })
                 return (
                   <li key={rowKey(row)} className="level-row deck-row">

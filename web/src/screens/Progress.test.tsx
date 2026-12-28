@@ -101,7 +101,7 @@ describe('Progress with personal cards', () => {
     expect(within(cards).getByText('New').nextElementSibling?.textContent).toBe('4')
 
     const rows = [...document.querySelectorAll<HTMLElement>('.progress-decks li.level-row')]
-    expect(rows.map((r) => r.querySelector('h3')?.textContent)).toEqual(['Own cards', 'Mistake hunt', 'basics', 'travel'])
+    expect(rows.map((r) => r.querySelector('h3')?.textContent)).toEqual(['Own cards', 'Mistake hunt', 'Basics', 'Travel'])
     expect(rows[1]!.querySelector('.theme-icon.is-amber')).not.toBeNull()
     const bars = rows.map((r) => r.querySelector('[role="progressbar"]')!)
     expect(bars.map((b) => [b.getAttribute('aria-valuenow'), b.getAttribute('aria-valuemax')])).toEqual([['0', '2'], ['0', '1'], ['0', '1'], ['0', '1']])

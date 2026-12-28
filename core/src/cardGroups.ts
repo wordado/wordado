@@ -61,3 +61,27 @@ export const cardInDailyStudy = (card: Pick<Card, 'deck'>, studyDecks: readonly 
 
 /** The one deck and group order of the learner's cards: case-blind, numbers by value. */
 export const cardCollator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
+
+const DECK_PREFIX = 'deck:'
+
+/**
+ * The name a learner sees for a deck key: `deck:collocations-a2` reads "Collocations A2".
+ * For display only: data, routes, keys and settings keep the raw key.
+ */
+export const deckLabel = (deck: string): string => {
+  const rest = deck.startsWith(DECK_PREFIX) ? deck.slice(DECK_PREFIX.length) : deck
+  if (rest === '') return deck
+  if (!/^[a-z0-9_-]+$/.test(rest)) return rest
+  const words = rest.split(/[-_]+/).filter((word) => word !== '')
+  if (words.length === 0) return rest
+  return words
+    .map((word, i) => (/^[a-c][1-2]$/.test(word) ? word.toUpperCase() : i === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word))
+    .join(' ')
+}
+
+/** Orders deck keys by the label people see; a label tie is decided by the raw keys. */
+export const compareDecks = (a: string, b: string): number => {
+  const byLabel = cardCollator.compare(deckLabel(a), deckLabel(b))
+  if (byLabel !== 0) return byLabel
+  return a < b ? -1 : a > b ? 1 : 0
+}

@@ -1,8 +1,7 @@
 import { useClientSnapshot, type ClientSnapshot } from '@wordado/client-data'
-import { cardInDailyStudy, localDay, masteryTier, type MasteryTier, type WordId } from '@wordado/core'
+import { cardInDailyStudy, compareDecks, localDay, masteryTier, type MasteryTier, type WordId } from '@wordado/core'
 import { useMemo } from 'react'
 import { useApp } from '../app/context'
-import { cardCollator } from './cardList'
 
 /** Counts for one group of cards: the learner's own cards, or one deck. */
 export interface CardGroupProgress {
@@ -84,7 +83,7 @@ export function cardStats(snapshot: Pick<ClientSnapshot, 'cards' | 'states' | 'f
   }
   const total = cards.size
   const silent = plan === null || total === 0 || !waiting || due > 0 || introducedToday
-  const decks = [...byDeck].map(([deck, g]) => ({ deck, ...g, inDailyStudy: settings.studyDecks.includes(deck) })).sort((a, b) => cardCollator.compare(a.deck, b.deck))
+  const decks = [...byDeck].map(([deck, g]) => ({ deck, ...g, inDailyStudy: settings.studyDecks.includes(deck) })).sort((a, b) => compareDecks(a.deck, b.deck))
   return {
     total,
     phrases,

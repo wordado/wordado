@@ -525,7 +525,8 @@ test('the Add menu and the filter popover keep focus by keyboard', async ({ brow
 })
 
 test('the Progress page with cards fits a phone (360, 320)', async ({ browser }) => {
-  const longDeck = 'a-very-long-deck-name-'.repeat(3).slice(0, 64)
+  const longDeck = 'a'.repeat(64)
+  const longDeckName = 'A' + 'a'.repeat(63)
   const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
   for (const viewport of [{ width: 360, height: 720 }, { width: 320, height: 640 }]) {
     const ctx = await context(browser, undefined, viewport)
@@ -542,7 +543,7 @@ test('the Progress page with cards fits a phone (360, 320)', async ({ browser })
     await page.goto('/progress')
     await expect(page.getByRole('heading', { name: 'Decks' })).toBeVisible()
     expect(await noOverflow(page)).toBe(true)
-    const row = await page.locator('.deck-row', { hasText: longDeck }).boundingBox()
+    const row = await page.locator('.deck-row', { hasText: longDeckName }).boundingBox()
     expect(row!.x).toBeGreaterThanOrEqual(0)
     expect(row!.x + row!.width).toBeLessThanOrEqual(viewport.width)
     await ctx.close()
@@ -550,7 +551,8 @@ test('the Progress page with cards fits a phone (360, 320)', async ({ browser })
 })
 
 test('the library top fits a phone (360, 320)', async ({ browser }) => {
-  const longDeck = 'a-very-long-deck-name-'.repeat(3).slice(0, 64)
+  const longDeck = 'a'.repeat(64)
+  const longDeckName = 'A' + 'a'.repeat(63)
   const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
   for (const viewport of [{ width: 360, height: 720 }, { width: 320, height: 640 }]) {
     const ctx = await context(browser, undefined, viewport)
@@ -579,11 +581,11 @@ test('the library top fits a phone (360, 320)', async ({ browser }) => {
     expect(box!.width).toBeLessThanOrEqual(3.5 * 16)
     expect(await noOverflow(page)).toBe(true)
     // The long deck's fold header stays inside the viewport.
-    const header = await page.locator('.level-toggle', { hasText: longDeck }).boundingBox()
+    const header = await page.locator('.level-toggle', { hasText: longDeckName }).boundingBox()
     expect(header!.x).toBeGreaterThanOrEqual(0)
     expect(header!.x + header!.width).toBeLessThanOrEqual(viewport.width)
     // Icon left of the name; the summary sits under the name.
-    const fold = page.locator('.level-toggle', { hasText: longDeck })
+    const fold = page.locator('.level-toggle', { hasText: longDeckName })
     const icon = await fold.locator('.theme-icon').boundingBox()
     const name = await fold.locator('.fold-name').boundingBox()
     const summary = await fold.locator('.level-summary').boundingBox()
@@ -602,7 +604,7 @@ test('the library top fits a phone (360, 320)', async ({ browser }) => {
     await expect(cardRow(page)).toBeVisible()
     expect(await noOverflow(page)).toBe(true)
     // A tile with a register and a long topic: its meta line stays left of the menu button.
-    await page.locator('.level-toggle', { hasText: longDeck }).click()
+    await page.locator('.level-toggle', { hasText: longDeckName }).click()
     const tile = page.locator('.card-tile', { hasText: 'long deck phrase' })
     const meta = await tile.locator('.card-tile-meta').boundingBox()
     const menu = await tile.locator('.word-menu-button').boundingBox()
@@ -635,7 +637,7 @@ test('the add form at desktop and phone', async ({ browser }) => {
 })
 
 test('the import preview fits a phone', async ({ browser }) => {
-  const longDeck = 'a-very-long-deck-name-'.repeat(3).slice(0, 64)
+  const longDeck = 'a'.repeat(64)
   const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
   const long = 'a-translation-that-goes-on-and-on '.repeat(4).trim()
   const file = JSON.stringify({

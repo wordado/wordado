@@ -1,4 +1,4 @@
-import { cardTopicKey, type CardFileParse, type CardImportStatus, type ImportPreview, type ParsedCard, type PreviewRow, type WordId } from '@wordado/core'
+import { cardTopicKey, compareDecks, deckLabel, type CardFileParse, type CardImportStatus, type ImportPreview, type ParsedCard, type PreviewRow, type WordId } from '@wordado/core'
 import { cardCollator } from './cardList'
 
 type Parsed = Extract<CardFileParse, { ok: true }>
@@ -73,7 +73,7 @@ export function importView(
     let label: string | null = null
     if (by === 'deck') {
       key = item.card.deck ?? ''
-      label = item.card.deck ?? null
+      label = item.card.deck !== undefined ? deckLabel(item.card.deck) : null
     } else if (by === 'topic') {
       const topic = topicOf(item.card)
       if (topic !== undefined) {
@@ -90,7 +90,7 @@ export function importView(
     for (const { row } of group.rows) counts[row.status] = (counts[row.status] ?? 0) + 1
     return { key, label: group.label, rows: group.rows, counts }
   })
-  list.sort((a, b) => (a.label === null ? 1 : 0) - (b.label === null ? 1 : 0) || cardCollator.compare(a.label ?? '', b.label ?? ''))
+  list.sort((a, b) => (a.label === null ? 1 : 0) - (b.label === null ? 1 : 0) || (by === 'deck' ? compareDecks(a.key, b.key) : cardCollator.compare(a.label ?? '', b.label ?? '')))
 
   const action = summary.added > 0 ? { kind: 'add' as const, count: summary.added } : summary.updated > 0 ? { kind: 'update' as const, count: summary.updated } : null
   return { by, groups: list, skipped, summary, action }

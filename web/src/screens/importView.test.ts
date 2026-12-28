@@ -35,11 +35,17 @@ describe('importView', () => {
     const v = importView(parseOf(cards), previewOf(cards.map((c) => row(c.id, 'new'))), none)
     expect(v.by).toBe('deck')
     expect(v.groups.map((g) => [g.key, g.label, g.rows.map((r) => r.card.id)])).toEqual([
-      ['a-deck', 'a-deck', ['c']],
-      ['b-deck', 'b-deck', ['a', 'd']],
+      ['a-deck', 'A deck', ['c']],
+      ['b-deck', 'B deck', ['a', 'd']],
       ['', null, ['b']],
     ])
     expect(v.groups[1]!.counts).toEqual({ new: 2 })
+  })
+
+  it('orders deck folds by the label', () => {
+    const cards = [pc('a', { deck: 'coach' }), pc('b'), pc('c', { deck: 'deck:basics' })]
+    const v = importView(parseOf(cards), previewOf(cards.map((c) => row(c.id, 'new'))), none)
+    expect(v.groups.map((g) => g.key)).toEqual(['deck:basics', 'coach', ''])
   })
 
   it('groups by topic within one deck, merging case variants, no topic last', () => {

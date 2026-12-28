@@ -2,7 +2,7 @@ import {
   cardInDailyStudy,
   composeSession,
   computeUnlocks, earnedUnlocks,
-  cardCollator,
+  compareDecks,
   corpusWordId,
   currentUnit,
   dueDay,
@@ -229,7 +229,7 @@ export function cardsProgress(ctx: Pick<StudyContext, 'corpus' | 'learner' | 'fl
   const decks: CardDeckRow[] = []
   if (own.total > 0) decks.push({ kind: 'own', ...own })
   if (mistakes.total > 0) decks.push({ kind: 'mistakes', ...mistakes })
-  const named = [...byDeck].sort((a, b) => cardCollator.compare(a[0], b[0]))
+  const named = [...byDeck].sort((a, b) => compareDecks(a[0], b[0]))
   for (const [deck, row] of named) decks.push({ kind: 'deck', deck, inDailyStudy: ctx.settings.studyDecks.includes(deck), ...row })
   return { tiers, decks }
 }

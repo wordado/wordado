@@ -64,6 +64,15 @@ describe('cardStats', () => {
     ])
   })
 
+  it('orders decks by their label', () => {
+    const inDeck = (n: number, deck: string): [WordId, Card] => {
+      const [id, c] = phrase(n)
+      return [id, { ...c, deck } as unknown as Card]
+    }
+    const cards = [inDeck(1, 'deck:zeta'), inDeck(2, 'coach'), inDeck(3, 'deck:basics')]
+    expect(cardStats(snap(cards, plan()), TODAY).decks.map((d) => d.deck)).toEqual(['deck:basics', 'coach', 'deck:zeta'])
+  })
+
   it('counts own cards (no deck) apart from decks', () => {
     const [a, ca] = phrase(1)
     const [b, cb] = phrase(2)

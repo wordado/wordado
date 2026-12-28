@@ -563,13 +563,13 @@ describe('Themes: the My decks group', () => {
 
   it('a deck not in study stands in My decks with Study now and Practise this deck', async () => {
     renderWith(<Themes />, await withCards())
-    const el = card('basics')
+    const el = card('Basics')
     expect(group('My decks').contains(el)).toBe(true)
     expect(el.className).toBe('panel theme-card is-studied')
     const deck = within(el)
-    expect(deck.getByRole('link', { name: 'basics' }).getAttribute('href')).toBe('/cards?deck=basics')
-    expect(deck.getByRole('button', { name: 'Study basics now' }).textContent).toBe('Study now')
-    expect(deck.getByRole('link', { name: 'Practise this deck: basics' }).getAttribute('href')).toBe('/practice/words?scope=cards&deck=basics')
+    expect(deck.getByRole('link', { name: 'Basics' }).getAttribute('href')).toBe('/cards?deck=basics')
+    expect(deck.getByRole('button', { name: 'Study Basics now' }).textContent).toBe('Study now')
+    expect(deck.getByRole('link', { name: 'Practise this deck: Basics' }).getAttribute('href')).toBe('/practice/words?scope=cards&deck=basics')
     expect(deck.getByText('0 of 1 card started')).toBeTruthy()
     expect(deck.queryByText(/Studying now/)).toBeNull()
   })
@@ -640,7 +640,7 @@ describe('Themes: the My decks group', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'daily' } })
     expect(screen.queryByRole('region', { name: 'My decks' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Words' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'basics' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Basics' })).toBeNull()
   })
 
   it('every card of My decks is a plain theme-card', async () => {
@@ -661,14 +661,14 @@ describe('Themes: the My decks group', () => {
 })
 
 describe('Themes: opt-in decks', () => {
-  const study = () => screen.getByRole('button', { name: 'Study basics now' })
+  const study = () => screen.getByRole('button', { name: 'Study Basics now' })
 
   it('has no deck in daily study by default', async () => {
     const ctx = await withCards()
     renderWith(<Themes />, ctx)
     expect(ctx.client.snapshot.settings.studyDecks).toEqual([])
-    expect(group('My decks').contains(card('basics'))).toBe(true)
-    expect(within(card('basics')).getByText('Study now')).toBeTruthy()
+    expect(group('My decks').contains(card('Basics'))).toBe(true)
+    expect(within(card('Basics')).getByText('Study now')).toBeTruthy()
   })
 
   it('Study now adds the deck and moves it to Studying now', async () => {
@@ -676,23 +676,23 @@ describe('Themes: opt-in decks', () => {
     renderWith(<Themes />, ctx)
     await act(async () => fireEvent.click(study()))
     expect(ctx.client.snapshot.settings.studyDecks).toEqual(['basics'])
-    const el = card('basics')
+    const el = card('Basics')
     expect(document.querySelector('.theme-group-now')!.contains(el)).toBe(true)
     expect(el.classList.contains('is-active')).toBe(true)
     const deck = within(el)
     expect(deck.getByText('Studying now').textContent).toBe('✓ Studying now')
-    expect(deck.getByRole('link', { name: 'Practise this deck: basics' })).toBeTruthy()
-    expect(deck.getByRole('button', { name: 'Stop studying basics' }).textContent).toBe('Stop studying')
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3, name: 'basics' })))
+    expect(deck.getByRole('link', { name: 'Practise this deck: Basics' })).toBeTruthy()
+    expect(deck.getByRole('button', { name: 'Stop studying Basics' }).textContent).toBe('Stop studying')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3, name: 'Basics' })))
   })
 
   it('Stop studying removes it and moves it back to My decks', async () => {
     const ctx = await withCards()
     await ctx.client.updateSettings({ studyDecks: ['basics'] })
     renderWith(<Themes />, ctx)
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Stop studying basics' })))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Stop studying Basics' })))
     expect(ctx.client.snapshot.settings.studyDecks).toEqual([])
-    expect(group('My decks').contains(card('basics'))).toBe(true)
+    expect(group('My decks').contains(card('Basics'))).toBe(true)
   })
 
   it('a stale name is dropped on the next toggle', async () => {
@@ -707,8 +707,8 @@ describe('Themes: opt-in decks', () => {
     const ctx = await withCards()
     await importDeck(ctx, 'travel', ['at the airport'], 100)
     renderWith(<Themes />, ctx)
-    const first = screen.getByRole('button', { name: 'Study basics now' })
-    const second = screen.getByRole('button', { name: 'Study travel now' })
+    const first = screen.getByRole('button', { name: 'Study Basics now' })
+    const second = screen.getByRole('button', { name: 'Study Travel now' })
     await act(async () => {
       fireEvent.click(first)
       fireEvent.click(second)
@@ -716,12 +716,25 @@ describe('Themes: opt-in decks', () => {
     await waitFor(() => expect(ctx.client.snapshot.settings.studyDecks.slice().sort()).toEqual(['basics', 'travel']))
   })
 
+  it('a starter deck shows its readable name and keeps the raw key in links and settings', async () => {
+    const ctx = await setup()
+    await importDeck(ctx, 'deck:collocations-a2', ['make a decision'])
+    renderWith(<Themes />, ctx)
+    const el = card('Collocations A2')
+    const deck = within(el)
+    const href = deck.getByRole('link', { name: 'Practise this deck: Collocations A2' }).getAttribute('href')!
+    expect(new URLSearchParams(href.split('?')[1]).get('deck')).toBe('deck:collocations-a2')
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Study Collocations A2 now' })))
+    expect(ctx.client.snapshot.settings.studyDecks).toEqual(['deck:collocations-a2'])
+    expect(status()).toBe('Collocations A2 is in daily study.')
+  })
+
   it("says the deck's new state in the status line", async () => {
     renderWith(<Themes />, await withCards())
     await act(async () => fireEvent.click(study()))
-    expect(status()).toBe('basics is in daily study.')
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Stop studying basics' })))
-    expect(status()).toBe('basics left daily study: it brings no new cards.')
+    expect(status()).toBe('Basics is in daily study.')
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Stop studying Basics' })))
+    expect(status()).toBe('Basics left daily study: it brings no new cards.')
   })
 
   it('says why a deck could not be studied', async () => {

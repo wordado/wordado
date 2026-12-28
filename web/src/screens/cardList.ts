@@ -1,4 +1,4 @@
-import { cardCollator, cardTopic, cardTopicKey, dueDay, masteryTier, searchCards, type Card, type CardType, type MasteryTier, type ReviewState, type WordId } from '@wordado/core'
+import { cardCollator, cardTopic, cardTopicKey, compareDecks, deckLabel, dueDay, masteryTier, searchCards, type Card, type CardType, type MasteryTier, type ReviewState, type WordId } from '@wordado/core'
 
 export type CardSort = 'due' | 'newest' | 'az'
 export const DEFAULT_CARD_SORT: CardSort = 'due'
@@ -78,7 +78,7 @@ export function cardOptions(cards: ReadonlyMap<WordId, Card>): CardOptions {
         return { key, label: ranked[0]![0], count: [...spellings.values()].reduce((sum, n) => sum + n, 0) }
       })
       .sort((a, b) => cardCollator.compare(a.label, b.label)),
-    decks: [...decks].map(([deck, count]) => ({ deck, count })).sort((a, b) => cardCollator.compare(a.deck, b.deck)),
+    decks: [...decks].map(([deck, count]) => ({ deck, count })).sort((a, b) => compareDecks(a.deck, b.deck)),
     untopiced,
     ownCards,
   }
@@ -150,13 +150,13 @@ export function groupCards(list: readonly Card[], by: CardGrouping, options: Car
     if (members) members.push(card)
     else groups.set(key, [card])
   }
-  const labelOf = (key: string): string => (by === 'topic' ? (labels.get(key) ?? key) : key)
+  const labelOf = (key: string): string => (by === 'topic' ? (labels.get(key) ?? key) : deckLabel(key))
   return [...groups]
     .map(([key, cards]): CardGroup => ({ key, label: key === NO_GROUP_KEY ? null : labelOf(key), cards }))
     .sort((a, b) => {
       if (a.label === null) return by === 'deck' ? -1 : 1
       if (b.label === null) return by === 'deck' ? 1 : -1
-      return cardCollator.compare(a.label, b.label)
+      return by === 'deck' ? compareDecks(a.key, b.key) : cardCollator.compare(a.label, b.label)
     })
 }
 

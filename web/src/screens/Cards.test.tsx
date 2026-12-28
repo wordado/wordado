@@ -362,7 +362,7 @@ describe('Cards at scale', () => {
     renderWith(<Cards {...noop} />, ctx)
     openAll()
     const toggles = () => Array.from(document.querySelectorAll('.level-toggle')) as HTMLElement[]
-    expect(toggles().map((b) => b.textContent)).toEqual(['Own cards3 cards · 0 started', 'basics1 card · 0 started'])
+    expect(toggles().map((b) => b.textContent)).toEqual(['Own cards3 cards · 0 started', 'Basics1 card · 0 started'])
     const basics = toggles()[1]!
     expect(basics.getAttribute('aria-expanded')).toBe('true')
     expect(document.getElementById(basics.getAttribute('aria-controls')!)).not.toBeNull()
@@ -453,7 +453,7 @@ describe('Cards library page', () => {
     await importDeck(ctx, 'basics', ['from a deck'])
     renderWith(<Cards {...noop} />, ctx)
     const toggles = Array.from(document.querySelectorAll('.level-toggle')) as HTMLElement[]
-    expect(toggles.map((b) => b.textContent)).toEqual(['Own cards3 cards · 0 started', 'basics1 card · 0 started'])
+    expect(toggles.map((b) => b.textContent)).toEqual(['Own cards3 cards · 0 started', 'Basics1 card · 0 started'])
     expect(toggles.map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false'])
     expect(rows()).toHaveLength(0)
     const sections = Array.from(document.querySelectorAll('section.cards-group'))
@@ -546,8 +546,8 @@ describe('Cards library page', () => {
       renderWith(<Cards {...noop} group={{ deck: 'basics' }} />, ctx)
       expect(heads()).toEqual(['from a deck'])
       expect(screen.queryByRole('group', { name: 'Active filters' })).toBeNull()
-      expect(scroll.mock.contexts[0]).toBe(screen.getByRole('button', { name: /^basics/ }).closest('section'))
-      fireEvent.click(screen.getByRole('button', { name: /^basics/ }))
+      expect(scroll.mock.contexts[0]).toBe(screen.getByRole('button', { name: /^Basics/ }).closest('section'))
+      fireEvent.click(screen.getByRole('button', { name: /^Basics/ }))
       expect(rows()).toHaveLength(0)
     } finally {
       Element.prototype.scrollIntoView = original

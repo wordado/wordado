@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from './card'
-import { cardCollator, cardInDailyStudy, cardSubsetScopeId, cardTopic, cardTopicKey, inCardSubset, parseCardSubsetScopeId } from './cardGroups'
+import { cardCollator, cardInDailyStudy, cardSubsetScopeId, cardTopic, cardTopicKey, compareDecks, deckLabel, inCardSubset, parseCardSubsetScopeId } from './cardGroups'
 import { userWordId } from './wordId'
 
 const card = (topic?: string, deck?: string): Card => ({
@@ -72,5 +72,45 @@ describe('cardCollator', () => {
   it('orders deck names case-blind and numerically', () => {
     expect(['deck 10', 'Deck 2', 'b'].sort(cardCollator.compare)).toEqual(['b', 'Deck 2', 'deck 10'])
     expect(cardCollator.compare('a', 'A')).toBe(0)
+  })
+})
+
+describe('deckLabel', () => {
+  it.each([
+    ['deck:collocations-a2', 'Collocations A2'],
+    ['deck:phrasal-verbs-b1', 'Phrasal verbs B1'],
+    ['basics', 'Basics'],
+    ['b-deck', 'B deck'],
+    ['my_words-c2', 'My words C2'],
+    ['a1-starter', 'A1 starter'],
+    ['a3-x', 'A3 x'],
+    ['c22', 'C22'],
+    ['deck:10-words', '10 words'],
+    ['deck:Travel phrases A2', 'Travel phrases A2'],
+    ['wiki:a1', 'wiki:a1'],
+    ['deck:wiki:a1', 'wiki:a1'],
+    ['deck 10', 'deck 10'],
+    ['deck:deck:x', 'deck:x'],
+    ['deck:', 'deck:'],
+    ['deck:---', '---'],
+    ['a--b', 'A b'],
+  ])('%s -> %s', (key, label) => {
+    expect(deckLabel(key)).toBe(label)
+  })
+})
+
+describe('compareDecks', () => {
+  it('orders by the label, not the raw key', () => {
+    expect(['deck:zeta', 'coach', 'deck:basics'].sort(compareDecks)).toEqual(['deck:basics', 'coach', 'deck:zeta'])
+  })
+
+  it('orders numbers by value', () => {
+    expect(['deck:words-10', 'deck:words-2'].sort(compareDecks)).toEqual(['deck:words-2', 'deck:words-10'])
+  })
+
+  it('breaks a label tie on the raw key', () => {
+    expect(compareDecks('basics', 'deck:basics')).toBeLessThan(0)
+    expect(['deck:basics', 'basics'].sort(compareDecks)).toEqual(['basics', 'deck:basics'])
+    expect(['basics', 'deck:basics'].sort(compareDecks)).toEqual(['basics', 'deck:basics'])
   })
 })
