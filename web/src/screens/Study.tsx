@@ -19,6 +19,8 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
   const { env, audio } = useApp()
   const [run, setRun] = useState<StudyRun | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // 'Practise more' on an own-cards run: the same address, so the run restarts by this count.
+  const [round, setRound] = useState(0)
   const { kind, mode } = props
   const scope = usePracticeScope(kind === 'practice' ? { unit: props.unit, theme: props.theme } : {})
   // The scope by its parts: the run restarts when the learner moves to another unit or theme, not on every answer.
@@ -53,7 +55,7 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
       live = false
     }
     // `courseKey` is a dependency on purpose: the run starts again in the new course.
-  }, [client, env, audio, kind, mode, scopeKind, scopeId, courseKey])
+  }, [client, env, audio, kind, mode, scopeKind, scopeId, courseKey, round])
 
   // Focus mode hides the navigation, so a run that cannot start offers the way back itself.
   if (error !== null)
@@ -73,5 +75,5 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
         <ProgressBar label={t('study.loading')} />
       </section>
     )
-  return <RunView key={`${courseKey}:${kind}:${mode ?? 'mixed'}:${scopeKind ?? ''}:${scopeId ?? ''}`} run={run} kind={kind} scope={scope} ownCards={own ? { again: { name: 'practice-words', mode, ...(own.id === 'mistakes' ? { mistakes: true } : { cards: true, ...(props.own === true ? { own: true } : {}), ...(props.topic !== undefined ? { topic: props.topic } : {}), ...(props.deck !== undefined ? { deck: props.deck } : {}) }) } } : undefined} />
+  return <RunView key={`${courseKey}:${kind}:${mode ?? 'mixed'}:${scopeKind ?? ''}:${scopeId ?? ''}:${round}`} run={run} kind={kind} scope={scope} onAgain={own ? () => setRound((n) => n + 1) : undefined} />
 }

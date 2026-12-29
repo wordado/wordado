@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AUTO_CONTINUE_KEY, AUTO_CONTINUE_MS } from './autoContinue'
 import type { AudioPort } from '../content/audio'
 import { ClipSuperseded } from '../content/audio'
-import type { Route } from '../router'
 import { fakeAudio, finishTrial, renderWith, setup, setupTrial } from '../test/fixtures'
 import { RunView } from './RunView'
 
@@ -943,12 +942,12 @@ describe('RunView: personal cards', () => {
   async function practiseCards(...contents: CardContent[]) {
     return practiseOwn(undefined, ...contents)
   }
-  async function practiseOwn(ownCards: { readonly again: Route } | undefined, ...contents: CardContent[]) {
+  async function practiseOwn(onAgain: (() => void) | undefined, ...contents: CardContent[]) {
     const audio = fakeAudio()
     const ctx = await setup({ audio })
     for (const content of contents) await ctx.client.addCard(content, 'manual', 'bg')
     const run = await StudyRun.start(ctx.client, ctx.env, { kind: 'practice', mode: 'flashcard', scope: { kind: 'cards', id: '' }, cachedClips: () => new Set(), online: () => false })
-    renderWith(<RunView run={run} kind="practice" ownCards={ownCards} />, ctx)
+    renderWith(<RunView run={run} kind="practice" onAgain={onAgain} />, ctx)
     return { ...ctx, run }
   }
   async function finishRun(env: { advance(ms: number): void }) {
@@ -960,18 +959,37 @@ describe('RunView: personal cards', () => {
     if (stop) await act(async () => fireEvent.click(stop))
   }
 
-  it('after practising my cards, leads back to My cards and practises them again', async () => {
-    const { env } = await practiseOwn({ again: { name: 'practice-words', mode: 'flashcard', cards: true } }, phrase)
+  const doneActions = () => [...document.querySelectorAll('.done-actions > *')].map((e) => [e.textContent, e.getAttribute('href'), e.classList.contains('primary')])
+
+  it('after practising my cards, Done leads home and Practise more asks for another run', async () => {
+    const onAgain = vi.fn()
+    const { env } = await practiseOwn(onAgain, phrase)
     await finishRun(env)
-    expect(screen.getByRole('link', { name: 'Back to My cards' }).getAttribute('href')).toBe('/cards')
-    expect(screen.getByRole('link', { name: 'Practise more' }).getAttribute('href')).toBe('/practice/words?scope=cards&mode=flashcard')
+    expect(doneActions()).toEqual([
+      ['Done', '/', true],
+      ['Practise more', null, false],
+    ])
+    expect(screen.getByRole('button', { name: 'Practise more' }).tagName).toBe('BUTTON')
+    fireEvent.click(screen.getByRole('button', { name: 'Practise more' }))
+    expect(onAgain).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps a mistakes run in the mistakes scope', async () => {
-    const { env } = await practiseOwn({ again: { name: 'practice-words', mode: 'flashcard', mistakes: true } }, mistake)
+  it('a mistakes run’s Done leads home too', async () => {
+    const onAgain = vi.fn()
+    const { env } = await practiseOwn(onAgain, mistake)
     await finishRun(env)
-    expect(screen.getByRole('link', { name: 'Back to My cards' }).getAttribute('href')).toBe('/cards')
-    expect(screen.getByRole('link', { name: 'Practise more' }).getAttribute('href')).toBe('/practice/words?scope=mistakes&mode=flashcard')
+    expect(doneActions()).toEqual([
+      ['Done', '/', true],
+      ['Practise more', null, false],
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Practise more' }))
+    expect(onAgain).toHaveBeenCalledTimes(1)
+  })
+
+  it('without onAgain, Practise more still links to practice', async () => {
+    const { env } = await practiseCards(phrase)
+    await finishRun(env)
+    expect(screen.getByRole('link', { name: 'Practise more' }).getAttribute('href')).toBe('/practice')
   })
   const phrase: CardContent = { type: 'phrase', text: 'break the ice', meaning: 'започвам разговор', note: 'A first meeting.' }
   const mistake: CardContent = { type: 'error', prompt: 'Say: I am agree', answer: 'I agree', mistake: 'I am agree' }

@@ -80,6 +80,58 @@ describe('Study', () => {
     expect(ctx.client.snapshot.states.has(id)).toBe(false)
   })
 
+  async function finishRun(env: { advance(ms: number): void }) {
+    env.advance(ITEM_SETTLE_MS)
+    await showAnswer()
+    env.advance(ITEM_SETTLE_MS)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /Again/ })))
+    const stop = screen.queryByRole('button', { name: 'Stop for now' })
+    if (stop) await act(async () => fireEvent.click(stop))
+  }
+
+  it('Practise more after an own-cards run starts a fresh run in the same scope at once', async () => {
+    const ctx = await setup()
+    await ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', ctx.client.l1)
+    renderWith(<Study kind="practice" mode="flashcard" cards />, ctx)
+    await screen.findByRole('progressbar', { name: 'Session progress' })
+    await finishRun(ctx.env)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Practice complete')
+    const primary = document.querySelector('.done-actions .primary')!
+    expect([primary.textContent, primary.getAttribute('href')]).toEqual(['Done', '/'])
+    const states = ctx.client.snapshot.states
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Practise more' })))
+    await screen.findByRole('button', { name: 'Show answer' })
+    expect(document.querySelector('.done')).toBeNull()
+    expect(screen.getByRole('progressbar', { name: 'Session progress' }).getAttribute('aria-valuemax')).toBe('1')
+    expect(document.body.textContent).toContain('start a conversation')
+    expect(ctx.client.snapshot.states).toEqual(states)
+  })
+
+  it('Practise more after a Mistake hunt run starts a fresh mistakes run', async () => {
+    const ctx = await setup()
+    await ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', ctx.client.l1)
+    await ctx.client.addCard({ type: 'error', prompt: 'He go to school.', answer: 'He goes to school.' }, 'manual', ctx.client.l1)
+    renderWith(<Study kind="practice" mode={null} mistakes />, ctx)
+    await screen.findByRole('progressbar', { name: 'Session progress' })
+    // A mixed run may open on a question: answer by whatever the screen offers until Done.
+    for (let i = 0; i < 6 && !document.querySelector('.done'); i += 1) {
+      ctx.env.advance(ITEM_SETTLE_MS)
+      const show = screen.queryByRole('button', { name: 'Show answer' })
+      if (show) {
+        await showAnswer()
+        ctx.env.advance(ITEM_SETTLE_MS)
+        await act(async () => fireEvent.click(screen.getByRole('button', { name: /Again/ })))
+      } else break
+    }
+    expect(document.querySelector('.done')).toBeTruthy()
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Practise more' })))
+    await screen.findByRole('progressbar', { name: 'Session progress' })
+    expect(document.querySelector('.done')).toBeNull()
+    expect(screen.getByRole('progressbar', { name: 'Session progress' }).getAttribute('aria-valuemax')).toBe('1')
+    expect(document.body.textContent).toContain('He go to school.')
+    expect(document.body.textContent).not.toContain('start a conversation')
+  })
+
   it('practises a unit of a skipped level from words never started, starts none, and ends as a unit’s practice does', async () => {
     const ctx = await setup()
     await ctx.client.updateSettings({ declaredLevel: 'A2' })
