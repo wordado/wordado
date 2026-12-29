@@ -1,5 +1,5 @@
 import { StudyRun, useClient, useClientSnapshot, type RunKind } from '@wordado/client-data'
-import type { Mode } from '@wordado/core'
+import type { Mode, WordId } from '@wordado/core'
 import { useEffect, useState } from 'react'
 import { useApp } from '../app/context'
 import { ProgressBar } from '../app/ProgressBar'
@@ -19,6 +19,10 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
   const { env, audio } = useApp()
   const [run, setRun] = useState<StudyRun | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // 'Practise more' on an own-cards run and 'Repeat' on every run: the same address, so the run restarts by this count.
+  const [round, setRound] = useState(0)
+  // 'Repeat': the words of the finished run, tied to the run (`runKey`) they came from.
+  const [repeat, setRepeat] = useState<{ readonly runKey: string; readonly words: readonly WordId[] } | null>(null)
   const { kind, mode } = props
   const scope = usePracticeScope(kind === 'practice' ? { unit: props.unit, theme: props.theme } : {})
   // The scope by its parts: the run restarts when the learner moves to another unit or theme, not on every answer.
@@ -30,14 +34,19 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
   // device's switch, installed by the watcher) ends this run and starts a fresh one in the new course (spec §5.1).
   const { course } = useClientSnapshot()
   const courseKey = `${course.target}:${course.l1}`
+  const runKey = `${courseKey}:${kind}:${mode ?? 'mixed'}:${scopeKind ?? ''}:${scopeId ?? ''}`
+  // A repeat is always practice, so it never touches the schedule, also after a session.
+  const words = repeat?.runKey === runKey ? repeat.words : undefined
+  const runKind: RunKind = words ? 'practice' : kind
 
   useEffect(() => {
     let live = true
     setRun(null)
     setError(null)
     void StudyRun.start(client, env, {
-      kind,
+      kind: runKind,
       mode,
+      ...(words && { words }),
       ...(scopeKind !== undefined && scopeId !== undefined && { scope: { kind: scopeKind, id: scopeId } }),
       cachedClips: () => audio.cachedClips(),
       online: () => audio.streamable(),
@@ -53,7 +62,7 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
       live = false
     }
     // `courseKey` is a dependency on purpose: the run starts again in the new course.
-  }, [client, env, audio, kind, mode, scopeKind, scopeId, courseKey])
+  }, [client, env, audio, runKind, words, mode, scopeKind, scopeId, courseKey, round])
 
   // Focus mode hides the navigation, so a run that cannot start offers the way back itself.
   if (error !== null)
@@ -73,5 +82,24 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
         <ProgressBar label={t('study.loading')} />
       </section>
     )
-  return <RunView key={`${courseKey}:${kind}:${mode ?? 'mixed'}:${scopeKind ?? ''}:${scopeId ?? ''}`} run={run} kind={kind} scope={scope} ownCards={own ? { again: { name: 'practice-words', mode, ...(own.id === 'mistakes' ? { mistakes: true } : { cards: true, ...(props.own === true ? { own: true } : {}), ...(props.topic !== undefined ? { topic: props.topic } : {}), ...(props.deck !== undefined ? { deck: props.deck } : {}) }) } } : undefined} />
+  return (
+    <RunView
+      key={`${runKey}:${round}`}
+      run={run}
+      kind={runKind}
+      scope={scope}
+      onAgain={
+        own
+          ? () => {
+              setRepeat(null)
+              setRound((n) => n + 1)
+            }
+          : undefined
+      }
+      onRepeat={(w) => {
+        setRepeat({ runKey, words: w })
+        setRound((n) => n + 1)
+      }}
+    />
+  )
 }

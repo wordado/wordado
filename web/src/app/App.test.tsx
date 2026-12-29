@@ -242,7 +242,7 @@ describe('My cards', () => {
     expect(here()).toBe('/practice/words?scope=cards&topic=work+emails')
   })
 
-  it('practises only the own cards from group=own, and "again" keeps the scope', async () => {
+  it('practises only the own cards from group=own, and "Practise more" keeps the scope', async () => {
     const ctx = await setup()
     const l1 = ctx.client.snapshot.corpus!.l1
     await act(() => ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', l1))
@@ -261,8 +261,11 @@ describe('My cards', () => {
     ctx.env.advance(ITEM_SETTLE_MS)
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /Good/ })))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Practice complete')
-    const again = document.querySelector('a.study-main:not(.primary)')!.getAttribute('href')!
-    expect(again).toContain('group=own')
+    expect(document.querySelector('a.study-main.primary')!.getAttribute('href')).toBe('/')
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Practise more' })))
+    expect(await screen.findByRole('button', { name: 'Show answer' })).toBeTruthy()
+    expect(document.body.textContent).toContain('start a conversation')
+    expect(screen.queryByText('from a deck')).toBeNull()
   })
 
   it('a successful import opens the library and announces the result once', async () => {

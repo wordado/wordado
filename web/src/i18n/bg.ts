@@ -394,6 +394,7 @@ export const bg: Messages = {
   'done.dayComplete': 'Днешният ден се брои към серията ви.',
   'done.unlocked': 'Отключен нов урок: {title}',
   'done.practiceMore': 'Упражнявайте се още',
+  'done.repeat': 'Повтори',
   'done.home': 'Готово',
   'done.nothing': 'В момента няма какво да учите.',
   'done.toLearn': { one: '{count} дума ще се появи в следващите ви сесии.', other: '{count} думи ще се появят в следващите ви сесии.' },

@@ -411,6 +411,7 @@ export const de: Messages = {
   'done.dayComplete': 'Heute zählt für deine Serie.',
   'done.unlocked': 'Neue Einheit freigeschaltet: {title}',
   'done.practiceMore': 'Mehr üben',
+  'done.repeat': 'Wiederholen',
   'done.home': 'Fertig',
   'done.nothing': 'Gerade gibt es nichts zu lernen.',
   'done.toLearn': { one: '{count} Wort kommt in deinen nächsten Sitzungen dran.', other: '{count} Wörter kommen in deinen nächsten Sitzungen dran.' },

@@ -80,6 +80,182 @@ describe('Study', () => {
     expect(ctx.client.snapshot.states.has(id)).toBe(false)
   })
 
+  async function finishRun(env: { advance(ms: number): void }) {
+    env.advance(ITEM_SETTLE_MS)
+    await showAnswer()
+    env.advance(ITEM_SETTLE_MS)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /Again/ })))
+    const stop = screen.queryByRole('button', { name: 'Stop for now' })
+    if (stop) await act(async () => fireEvent.click(stop))
+  }
+
+  it('Practise more after an own-cards run starts a fresh run in the same scope at once', async () => {
+    const ctx = await setup()
+    await ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', ctx.client.l1)
+    renderWith(<Study kind="practice" mode="flashcard" cards />, ctx)
+    await screen.findByRole('progressbar', { name: 'Session progress' })
+    await finishRun(ctx.env)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Practice complete')
+    const primary = document.querySelector('.done-actions .primary')!
+    expect([primary.textContent, primary.getAttribute('href')]).toEqual(['Done', '/'])
+    const states = ctx.client.snapshot.states
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Practise more' })))
+    await screen.findByRole('button', { name: 'Show answer' })
+    expect(document.querySelector('.done')).toBeNull()
+    expect(screen.getByRole('progressbar', { name: 'Session progress' }).getAttribute('aria-valuemax')).toBe('1')
+    expect(document.body.textContent).toContain('start a conversation')
+    expect(ctx.client.snapshot.states).toEqual(states)
+  })
+
+  it('Practise more after a Mistake hunt run starts a fresh mistakes run', async () => {
+    const ctx = await setup()
+    await ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', ctx.client.l1)
+    await ctx.client.addCard({ type: 'error', prompt: 'He go to school.', answer: 'He goes to school.' }, 'manual', ctx.client.l1)
+    renderWith(<Study kind="practice" mode={null} mistakes />, ctx)
+    await screen.findByRole('progressbar', { name: 'Session progress' })
+    // A mixed run may open on a question: answer by whatever the screen offers until Done.
+    for (let i = 0; i < 6 && !document.querySelector('.done'); i += 1) {
+      ctx.env.advance(ITEM_SETTLE_MS)
+      const show = screen.queryByRole('button', { name: 'Show answer' })
+      if (show) {
+        await showAnswer()
+        ctx.env.advance(ITEM_SETTLE_MS)
+        await act(async () => fireEvent.click(screen.getByRole('button', { name: /Again/ })))
+      } else break
+    }
+    expect(document.querySelector('.done')).toBeTruthy()
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Practise more' })))
+    await screen.findByRole('progressbar', { name: 'Session progress' })
+    expect(document.querySelector('.done')).toBeNull()
+    expect(screen.getByRole('progressbar', { name: 'Session progress' }).getAttribute('aria-valuemax')).toBe('1')
+    expect(document.body.textContent).toContain('He go to school.')
+    expect(document.body.textContent).not.toContain('start a conversation')
+  })
+
+  describe('Repeat on the Done screen (spec §7.4)', () => {
+    const progressMax = () => screen.getByRole('progressbar', { name: 'Session progress' }).getAttribute('aria-valuemax')
+    const repeat = async () => {
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Repeat' })))
+      await screen.findByRole('button', { name: 'Show answer' })
+    }
+    /** The word on the card: its English headword, or the whole face for a personal card. */
+    const onCard = () => (document.querySelector('.card [lang="en"]') ?? document.querySelector('.card'))!.textContent!
+    /** Answers `count` flashcards, noting each word on screen. A run still going is stopped, and the word then on screen counts as shown. */
+    async function play(ctx: Awaited<ReturnType<typeof setup>>, count: number): Promise<string[]> {
+      const seen: string[] = []
+      for (let i = 0; i < count; i += 1) {
+        seen.push(onCard())
+        ctx.env.advance(ITEM_SETTLE_MS)
+        await showAnswer()
+        ctx.env.advance(ITEM_SETTLE_MS)
+        await act(async () => fireEvent.click(screen.getByRole('button', { name: /Again/ })))
+      }
+      const stop = screen.queryByRole('button', { name: 'Stop for now' })
+      if (stop) {
+        seen.push(onCard())
+        await act(async () => fireEvent.click(stop))
+      }
+      return seen
+    }
+
+    it('after an own-cards run runs the same card again', async () => {
+      const ctx = await setup()
+      for (const text of ['break the ice', 'hit the road']) await ctx.client.addCard({ type: 'phrase', text, meaning: `meaning of ${text}` }, 'manual', ctx.client.l1)
+      renderWith(<Study kind="practice" mode="flashcard" cards />, ctx)
+      await screen.findByRole('progressbar', { name: 'Session progress' })
+      const first = await play(ctx, 2)
+      await repeat()
+      expect(document.querySelector('.done')).toBeNull()
+      expect(progressMax()).toBe('2')
+      expect(await play(ctx, 2)).toEqual(first)
+    })
+
+    it('after a Mistake hunt run runs the same mistakes only', async () => {
+      const ctx = await setup()
+      await ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', ctx.client.l1)
+      await ctx.client.addCard({ type: 'error', prompt: 'He go to school.', answer: 'He goes to school.' }, 'manual', ctx.client.l1)
+      renderWith(<Study kind="practice" mode={null} mistakes />, ctx)
+      await screen.findByRole('progressbar', { name: 'Session progress' })
+      for (let i = 0; i < 6 && !document.querySelector('.done'); i += 1) {
+        ctx.env.advance(ITEM_SETTLE_MS)
+        if (!screen.queryByRole('button', { name: 'Show answer' })) break
+        await showAnswer()
+        ctx.env.advance(ITEM_SETTLE_MS)
+        await act(async () => fireEvent.click(screen.getByRole('button', { name: /Again/ })))
+      }
+      await repeat()
+      expect(progressMax()).toBe('1')
+      expect(document.body.textContent).toContain('He go to school.')
+      expect(document.body.textContent).not.toContain('start a conversation')
+    })
+
+    it('after a theme practice runs the same words, keeps the way back, and leaves the schedule alone', async () => {
+      const ctx = await setup()
+      renderWith(<Study kind="practice" mode="flashcard" theme="daily-life" />, ctx)
+      await screen.findByRole('progressbar', { name: 'Session progress' })
+      const states = ctx.client.snapshot.states
+      const first = await play(ctx, 2)
+      expect(first).toHaveLength(3)
+      expect([...document.querySelectorAll('.done-actions > *')].map((el) => el.textContent)).toEqual(['Back to themes', 'Repeat', 'Practise more', 'Study this theme'])
+      await repeat()
+      expect(progressMax()).toBe('3')
+      expect(await play(ctx, 3)).toEqual(first)
+      expect(screen.getByRole('link', { name: 'Back to themes' })).toBeTruthy()
+      expect(ctx.client.snapshot.states).toEqual(states)
+    })
+
+    it('after a session runs those words as practice and leaves the schedule alone', async () => {
+      const ctx = await setup()
+      renderWith(<Study kind="session" mode="flashcard" />, ctx)
+      await screen.findByRole('progressbar', { name: 'Session progress' })
+      const first = await play(ctx, 10)
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Session complete')
+      const states = ctx.client.snapshot.states
+      await repeat()
+      expect(progressMax()).toBe('10')
+      expect(await play(ctx, 10)).toEqual(first)
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Practice complete')
+      expect(ctx.client.snapshot.states).toEqual(states)
+    })
+
+    it('Practise more after a Repeat draws afresh', async () => {
+      const ctx = await setup()
+      for (const text of ['break the ice', 'hit the road']) await ctx.client.addCard({ type: 'phrase', text, meaning: `meaning of ${text}` }, 'manual', ctx.client.l1)
+      renderWith(<Study kind="practice" mode="flashcard" cards />, ctx)
+      await screen.findByRole('progressbar', { name: 'Session progress' })
+      await play(ctx, 1)
+      await repeat()
+      expect(progressMax()).toBe('2')
+      await play(ctx, 2)
+      const start = vi.spyOn(StudyRun, 'start')
+      start.mockClear()
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Practise more' })))
+      await screen.findByRole('progressbar', { name: 'Session progress' })
+      expect(start.mock.calls[0]![2]).not.toHaveProperty('words')
+      expect(progressMax()).toBe('2')
+    })
+
+    it('does not carry its words into another course', async () => {
+      const ctx = await setup()
+      const german = await germanServing(ctx.env)
+      renderWith(<Study kind="practice" mode="flashcard" theme="daily-life" />, ctx)
+      await screen.findByRole('progressbar', { name: 'Session progress' })
+      await play(ctx, 1)
+      await repeat()
+      // An earlier test's spy is still installed: count only the starts after the course change.
+      const start = vi.spyOn(StudyRun, 'start')
+      start.mockClear()
+      await act(async () => {
+        await ctx.client.switchCourse('de')
+        await ctx.client.updateSettings({ l1: 'bg' })
+        expect(await ctx.client.changeCourse({ target: 'de', l1: 'bg' }, german.manifest, german.fetch)).toEqual({ ok: true })
+      })
+      await screen.findByRole('button', { name: 'Show answer' })
+      expect(start).toHaveBeenCalled()
+      expect(start.mock.calls.every((call) => !('words' in call[2]))).toBe(true)
+    })
+  })
+
   it('practises a unit of a skipped level from words never started, starts none, and ends as a unit’s practice does', async () => {
     const ctx = await setup()
     await ctx.client.updateSettings({ declaredLevel: 'A2' })
@@ -175,7 +351,7 @@ describe('Study', () => {
       const button = screen.getByRole('button', { name: 'Study this theme: Daily life' })
       expect(button.textContent).toBe('Study this theme')
       // After the two ways on that were always there.
-      expect([...document.querySelectorAll('.done-actions > *')].map((el) => el.textContent)).toEqual(['Back to themes', 'Practise more', 'Study this theme'])
+      expect([...document.querySelectorAll('.done-actions > *')].map((el) => el.textContent)).toEqual(['Back to themes', 'Repeat', 'Practise more', 'Study this theme'])
       expect(ctx.client.snapshot.settings.activeTheme).toBeNull()
       await act(async () => fireEvent.click(button))
       // Exactly what "Study this next" does: the theme is the study theme, and its words are the day's new words.
@@ -193,7 +369,7 @@ describe('Study', () => {
       expect(document.activeElement).toBe(line)
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Practice complete')
       expect(screen.getByText('1 word will come up in your next sessions.')).toBeTruthy()
-      expect([...document.querySelectorAll('.done-actions > *')].map((el) => el.textContent)).toEqual(['Back to themes', 'Practise more'])
+      expect([...document.querySelectorAll('.done-actions > *')].map((el) => el.textContent)).toEqual(['Back to themes', 'Repeat', 'Practise more'])
     })
 
     it('says so when the choice cannot be saved, keeps the offer, and takes the theme up on the next try', async () => {
