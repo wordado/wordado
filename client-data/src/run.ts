@@ -26,6 +26,11 @@ export interface RunOptions {
   readonly mode: Mode | null
   /** Practice of one unit or theme (spec §7.4): the run keeps to its words. Ignored by a session, and when the corpus holds no such unit or theme. */
   readonly scope?: PracticeScope
+  /**
+   * A repeat (spec §7.4): practise exactly these words, in this order, once each; nothing is drawn and the visit is
+   * neither read nor written. Ignored by a session. A word that is neither in the corpus nor a live card is skipped.
+   */
+  readonly words?: readonly WordId[]
   /** Asked per item, so a clip cached mid-run counts (spec §9.3). */
   cachedClips(): ReadonlySet<string>
   online(): boolean
@@ -128,7 +133,9 @@ const messageOf = (err: unknown): string => (err instanceof Error ? err.message 
  * serves unless nothing else is left. A theme, and a unit of a skipped level,
  * is practised whole: its words need not be started, and practising them
  * starts none. Within one visit a scope's runs take the words not yet shown
- * first (`PracticeVisit`), so they cover it before any word repeats.
+ * first (`PracticeVisit`), so they cover it before any word repeats. A repeat
+ * (`words`) practises a finished run's words again, touching neither the
+ * schedule nor the visit.
  */
 export class StudyRun {
   readonly store: Store<RunSnapshot> = createStore(INITIAL)
@@ -163,7 +170,9 @@ export class StudyRun {
   static async start(client: Client, env: RunEnv, options: RunOptions): Promise<StudyRun> {
     await client.startSession()
     const run = new StudyRun(client, env, options)
-    if (options.kind === 'practice') {
+    if (options.kind === 'practice' && options.words !== undefined) {
+      run.practiceQueue = [...new Set(options.words)]
+    } else if (options.kind === 'practice') {
       const input = practiceInput(client.snapshot, options.scope)
       run.visitScope = input.within ? options.scope : undefined
       const shown = run.visitScope && client.practiceVisit.begin(run.visitScope, practicePool(input).candidates)
@@ -219,6 +228,11 @@ export class StudyRun {
       this.set({ phase: 'prompt', item, feedback: null, remaining: queue.length, toLearn: this.learnCount() })
       return
     }
+  }
+
+  /** The words this run showed, in the order first shown, without those set aside in it: what "Repeat" practises. */
+  repeatWords(): readonly WordId[] {
+    return [...this.shown].filter((wordId) => !this.skipped.has(wordId))
   }
 
   /** How many of the words shown so far are marked to learn now. */

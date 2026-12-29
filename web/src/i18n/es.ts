@@ -409,6 +409,7 @@ export const es: Messages = {
   'done.dayComplete': 'Hoy cuenta para tu racha.',
   'done.unlocked': 'Unidad desbloqueada: {title}',
   'done.practiceMore': 'Practicar más',
+  'done.repeat': 'Repetir',
   'done.home': 'Listo',
   'done.nothing': 'Ahora mismo no hay nada que estudiar.',
   'done.toLearn': { one: '{count} palabra aparecerá en tus próximas rondas.', other: '{count} palabras aparecerán en tus próximas rondas.' },

@@ -969,3 +969,129 @@ describe('StudyRun with personal cards (S1, S8)', () => {
     expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine[1]!.wordId })
   })
 })
+
+describe('Repeat: a run over the same words (spec §7.4)', () => {
+  const theme = { kind: 'theme', id: 'daily-life' } as const
+
+  /** Steps through a run, answering each word Good, and returns the words in the order shown. */
+  async function order(run: StudyRun, env: TestEnv): Promise<WordId[]> {
+    const seen: WordId[] = []
+    while (run.snapshot.item) {
+      seen.push(run.snapshot.item.wordId)
+      await playOne(run, env)
+    }
+    return seen
+  }
+
+  async function playOne(run: StudyRun, env: TestEnv): Promise<void> {
+    env.advance(ITEM_SETTLE_MS)
+    run.reveal()
+    env.advance(ITEM_SETTLE_MS)
+    await run.rate(Grade.Good)
+  }
+
+  it('repeats exactly the shown words minus the set-aside ones, in the order shown', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const first = await StudyRun.start(client, env, options({ kind: 'practice', mode: 'flashcard', scope: theme }))
+    const aside = first.snapshot.item!.wordId
+    await first.setAside('known')
+    const rest = await order(first, env)
+    expect(rest).toHaveLength(PRACTICE_RUN_SIZE - 1)
+    expect(first.repeatWords()).toEqual(rest)
+    expect(first.repeatWords()).not.toBe(first.repeatWords())
+    const again = await StudyRun.start(client, env, options({ kind: 'practice', mode: 'flashcard', scope: theme, words: first.repeatWords() }))
+    expect(await order(again, env)).toEqual(rest)
+    expect(rest).not.toContain(aside)
+  })
+
+  it('a repeat of a session is practice: the schedule is untouched', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const session = await StudyRun.start(client, env, options({ mode: 'flashcard' }))
+    await playThrough(session, env)
+    const states = client.snapshot.states
+    const plan = client.snapshot.plan
+    const again = await StudyRun.start(client, env, options({ kind: 'practice', mode: 'flashcard', words: session.repeatWords() }))
+    expect(again.snapshot.remaining).toBe(10)
+    await playThrough(again, env, Grade.Again)
+    expect(again.snapshot).toMatchObject({ phase: 'done', answered: 10 })
+    expect(client.snapshot.states).toEqual(states)
+    expect(client.snapshot.plan).toEqual(plan)
+  })
+
+  it('a repeat neither reads nor writes the visit', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const first = await StudyRun.start(client, env, options({ kind: 'practice', mode: 'flashcard', scope: theme }))
+    const shown = await order(first, env)
+    const before = visitProgress(client, theme)
+    const repeat = await StudyRun.start(client, env, options({ kind: 'practice', mode: 'flashcard', scope: theme, words: first.repeatWords() }))
+    expect(await order(repeat, env)).toEqual(shown)
+    expect(visitProgress(client, theme)).toEqual(before)
+    const next = await StudyRun.start(client, env, options({ kind: 'practice', mode: 'flashcard', scope: theme }))
+    expect((await order(next, env)).some((w) => shown.includes(w))).toBe(false)
+  })
+
+  it('skips a word that is no longer a live card', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const [a, b] = [1, 2].map((n): Card => ({
+      wordId: userWordId(`00000000-0000-4000-8000-00000000000${n}`),
+      content: { type: 'phrase', text: `phrase ${n}`, meaning: `meaning ${n}` },
+      source: 'manual',
+      l1: 'bg',
+      revision: 1,
+      editedFields: [],
+    }))
+    const live = Object.getOwnPropertyDescriptor(Client.prototype, 'snapshot')!.get!
+    let cards = new Map([a!, b!].map((c) => [c.wordId, c]))
+    vi.spyOn(client, 'snapshot', 'get').mockImplementation(() => ({ ...live.call(client), cards }))
+    const words = [a!.wordId, b!.wordId]
+    cards = new Map([[b!.wordId, b!]])
+    const run = await StudyRun.start(client, env, options({ kind: 'practice', mode: null, words }))
+    expect(await order(run, env)).toEqual([b!.wordId])
+  })
+
+  it('dedupes the list and keeps the mode', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const [x, y] = client.snapshot.plan!.newWords as [WordId, WordId]
+    const run = await StudyRun.start(client, env, options({ kind: 'practice', mode: 'flashcard', words: [x, y, x] }))
+    expect(run.snapshot.remaining).toBe(2)
+    expect(run.snapshot.item?.mode).toBe('flashcard')
+    await playOne(run, env)
+    expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: y })
+  })
+
+  it('ignores words in a session', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const planned = client.snapshot.plan!.newWords
+    const run = await StudyRun.start(client, env, options({ words: [planned[3]!] }))
+    expect(run.snapshot.remaining).toBe(10)
+    expect(run.snapshot.item?.wordId).toBe(planned[0])
+  })
+
+  it('keeps the word on screen when the run is stopped, and drops one set aside after an earlier showing', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const stopped = await StudyRun.start(client, env, options({ kind: 'practice', mode: 'flashcard', scope: theme }))
+    const one = stopped.snapshot.item!.wordId
+    await playOne(stopped, env)
+    const onScreen = stopped.snapshot.item!.wordId
+    stopped.finish()
+    expect(stopped.repeatWords()).toEqual([one, onScreen])
+
+    await client.updateSettings({ newWordLimit: 1 })
+    const session = await StudyRun.start(client, env, options({ mode: 'flashcard' }))
+    const word = session.snapshot.item!.wordId
+    await playThrough(session, env, Grade.Again)
+    expect(session.repeatWords()).toEqual([word])
+    env.advance(RELEARN_DELAY_MS)
+    const back = await StudyRun.start(client, env, options({ mode: 'flashcard' }))
+    expect(back.snapshot.item?.wordId).toBe(word)
+    await back.setAside('known')
+    expect(back.repeatWords()).toEqual([])
+  })
+})

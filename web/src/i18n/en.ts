@@ -400,6 +400,7 @@ export const en = {
   'done.dayComplete': 'Today counts toward your streak.',
   'done.unlocked': 'New unit open: {title}',
   'done.practiceMore': 'Practise more',
+  'done.repeat': 'Repeat',
   'done.home': 'Done',
   'done.nothing': 'Nothing to study right now.',
   'done.toLearn': { one: '{count} word will come up in your next sessions.', other: '{count} words will come up in your next sessions.' },

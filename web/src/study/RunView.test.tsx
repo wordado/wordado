@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { ITEM_SETTLE_MS, StudyRun, type RunOptions } from '@wordado/client-data'
-import { Grade, type CardContent, type CorpusEntry, type StudyItem } from '@wordado/core'
+import { Grade, type CardContent, type CorpusEntry, type StudyItem, type WordId } from '@wordado/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AUTO_CONTINUE_KEY, AUTO_CONTINUE_MS } from './autoContinue'
 import type { AudioPort } from '../content/audio'
@@ -943,11 +943,14 @@ describe('RunView: personal cards', () => {
     return practiseOwn(undefined, ...contents)
   }
   async function practiseOwn(onAgain: (() => void) | undefined, ...contents: CardContent[]) {
+    return practiseWith({ onAgain }, ...contents)
+  }
+  async function practiseWith(handlers: { onAgain?: (() => void) | undefined; onRepeat?: ((words: readonly WordId[]) => void) | undefined }, ...contents: CardContent[]) {
     const audio = fakeAudio()
     const ctx = await setup({ audio })
     for (const content of contents) await ctx.client.addCard(content, 'manual', 'bg')
     const run = await StudyRun.start(ctx.client, ctx.env, { kind: 'practice', mode: 'flashcard', scope: { kind: 'cards', id: '' }, cachedClips: () => new Set(), online: () => false })
-    renderWith(<RunView run={run} kind="practice" onAgain={onAgain} />, ctx)
+    renderWith(<RunView run={run} kind="practice" onAgain={handlers.onAgain} onRepeat={handlers.onRepeat} />, ctx)
     return { ...ctx, run }
   }
   async function finishRun(env: { advance(ms: number): void }) {
@@ -972,6 +975,29 @@ describe('RunView: personal cards', () => {
     expect(screen.getByRole('button', { name: 'Practise more' }).tagName).toBe('BUTTON')
     fireEvent.click(screen.getByRole('button', { name: 'Practise more' }))
     expect(onAgain).toHaveBeenCalledTimes(1)
+  })
+
+  it('Repeat sits between Done and Practise more and asks for the run’s words again', async () => {
+    const onRepeat = vi.fn()
+    const { env, run } = await practiseWith({ onAgain: vi.fn(), onRepeat }, phrase)
+    await finishRun(env)
+    expect(doneActions()).toEqual([
+      ['Done', '/', true],
+      ['Repeat', null, false],
+      ['Practise more', null, false],
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Repeat' }))
+    expect(onRepeat).toHaveBeenCalledTimes(1)
+    expect(onRepeat).toHaveBeenCalledWith(run.repeatWords())
+    expect(run.repeatWords()).toHaveLength(1)
+  })
+
+  it('offers no Repeat when every shown word was set aside', async () => {
+    await practiseWith({ onRepeat: vi.fn() }, phrase)
+    more()
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'I know this word' })))
+    expect(document.querySelector('.done')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Repeat' })).toBeNull()
   })
 
   it('a mistakes run’s Done leads home too', async () => {
