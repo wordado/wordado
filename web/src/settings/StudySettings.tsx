@@ -1,5 +1,5 @@
 import { placementAvailable, useClient, useClientSnapshot } from '@wordado/client-data'
-import { CEFR_LEVELS, MAX_NEW_WORD_LIMIT, MAX_REVIEW_CAP, RETENTION_TARGETS, type CefrLevel, type Corpus, type RetentionSetting, type Settings } from '@wordado/core'
+import { CEFR_LEVELS, MAX_NEW_CARD_LIMIT, MAX_NEW_WORD_LIMIT, MAX_REVIEW_CAP, RETENTION_TARGETS, type CefrLevel, type Corpus, type RetentionSetting, type Settings } from '@wordado/core'
 import { useId, useState } from 'react'
 import { errorMessageKey } from '../errors'
 import { useT, type MessageKey } from '../i18n/i18n'
@@ -90,6 +90,17 @@ export function StudySettings() {
         max={MAX_NEW_WORD_LIMIT}
         onSave={(newWordLimit) => save({ newWordLimit })}
       />
+      {corpus?.trial == null ? (
+        <NumberSetting
+          label={t('settings.newCards')}
+          hint={t('settings.newCardsHint', { max: MAX_NEW_CARD_LIMIT })}
+          invalid={t('settings.newCardsInvalid', { max: MAX_NEW_CARD_LIMIT })}
+          value={settings.newCardLimit}
+          min={0}
+          max={MAX_NEW_CARD_LIMIT}
+          onSave={(newCardLimit) => save({ newCardLimit })}
+        />
+      ) : null}
       <NumberSetting
         label={t('settings.reviewCap')}
         hint={t('settings.reviewCapHint', { max: MAX_REVIEW_CAP })}

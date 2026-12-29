@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { loadCorpus, MIN_THEME_SIZE } from './corpus'
 import type { Pack, PackEntry } from './pack'
-import { foldText, searchEntries, searchIndex, searchThemes, searchWordIndex, searchWords, wordIndex } from './search'
+import type { Card, CardContent } from './card'
+import { foldText, searchCards, searchEntries, searchIndex, searchThemes, searchWordIndex, searchWords, wordIndex } from './search'
 
 function entry(over: Partial<PackEntry> & Pick<PackEntry, 'entry_id'>): PackEntry {
   return {
@@ -231,5 +232,67 @@ describe('searchWordIndex', () => {
     expect(find(entries, 'ru+n')).toEqual([])
     expect(find(entries, '(run)')).toEqual(['run-1'])
     expect(find(entries, '%&?')).toBeNull()
+  })
+})
+
+describe('searchCards', () => {
+  const card = (id: string, content: CardContent): Card => ({ wordId: `u:${id}`, content, source: 'manual', l1: 'bg', revision: 1, editedFields: [] })
+  const phrase = (id: string, text: string, meaning: string) => card(id, { type: 'phrase', text, meaning })
+  const mistake = (id: string, prompt: string, answer: string) => card(id, { type: 'error', prompt, answer })
+  const find = (cards: Card[], query: string) => searchCards(new Map(cards.map((c) => [c.wordId, c])), query)
+
+  it('finds a phrase by its text and by its meaning, whatever the accents and the case', () => {
+    const cards = [phrase('a', 'Break a leg', 'good luck'), phrase('b', 'Déjà vu', 'already seen')]
+    expect(find(cards, 'BREAK')).toEqual(['u:a'])
+    expect(find(cards, 'luck')).toEqual(['u:a'])
+    expect(find(cards, 'deja')).toEqual(['u:b'])
+  })
+
+  it('finds an error card by its prompt and by its answer', () => {
+    const cards = [mistake('e', 'She go to school', 'She goes to school')]
+    expect(find(cards, 'school')).toEqual(['u:e'])
+    expect(find(cards, 'goes')).toEqual(['u:e'])
+  })
+
+  it('does not search the fields that are not the text, meaning, prompt or answer', () => {
+    const cards = [card('n', { type: 'phrase', text: 'Hold on', meaning: 'wait', note: 'telephone', example: 'Hold on a sec' })]
+    expect(find(cards, 'telephone')).toEqual([])
+    expect(find(cards, 'sec')).toEqual([])
+  })
+
+  it('wants every word of the query, each at the start of a word', () => {
+    const cards = [phrase('a', 'ice cream', 'frozen dessert'), phrase('b', 'scream', 'shout')]
+    expect(find(cards, 'ice cr')).toEqual(['u:a'])
+    expect(find(cards, 'cream')).toEqual(['u:a'])
+    expect(find(cards, 'ice shout')).toEqual([])
+  })
+
+  it('finds a query word in one field and another in the other', () => {
+    expect(find([phrase('a', 'Break a leg', 'good luck')], 'break luck')).toEqual(['u:a'])
+  })
+
+  it('returns an empty list when nothing matches', () => {
+    expect(find([phrase('a', 'Break a leg', 'good luck')], 'zebra')).toEqual([])
+  })
+
+  it('takes an empty or blank query as no query', () => {
+    const cards = [phrase('a', 'Break a leg', 'good luck')]
+    expect(find(cards, '')).toEqual([])
+    expect(find(cards, '   ')).toEqual([])
+  })
+
+  it('puts the exact text first, then a match in the text or prompt, then a match in the meaning or answer', () => {
+    const cards = [
+      phrase('a', 'wish well', 'to run a race'),
+      mistake('b', 'I like run', 'I like running'),
+      phrase('c', 'run', 'move fast'),
+      phrase('d', 'runway', 'a strip for planes'),
+    ]
+    expect(find(cards, 'run')).toEqual(['u:c', 'u:b', 'u:d', 'u:a'])
+  })
+
+  it('keeps ties in word id order', () => {
+    const cards = [phrase('c', 'tea time', 'x'), phrase('a', 'tea party', 'y'), phrase('b', 'tea break', 'z')]
+    expect(find(cards, 'tea')).toEqual(['u:a', 'u:b', 'u:c'])
   })
 })

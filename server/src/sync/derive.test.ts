@@ -227,6 +227,29 @@ describe('derivation (spec §4.3, §4.4)', () => {
     expect(await stored(db, userId)).toEqual(derived([mine, corpus, again], aliases))
   })
 
+  it("schedules a personal card's answers as the client's replay does, and as it would a corpus word's (INV10)", async () => {
+    const db = testDb()
+    const userId = await createTestUser(db)
+    const answers = [Grade.Good, Grade.Again, Grade.Good, Grade.Easy, Grade.Hard].map((grade, i) => ({ grade, ts: T0 + i * 2 * DAY }))
+    const log = (wordId: WordId, deviceId: string) =>
+      answers.map((a, i) => stamped(rawEvent(deviceId, i + 1, a.ts, { wordId, grade: a.grade })))
+    const card = log('u:card-1', 'dev-a')
+    const corpus = log('c:word-1', 'dev-b')
+    // Batches, as pushes bring them.
+    await ingest(userId, card.slice(0, 2))
+    await ingest(userId, [...card.slice(2), ...corpus])
+    const got = await stored(db, userId)
+    // The client's replay of the same events, on its own.
+    const clientSide = replay(card).get('u:card-1')
+    expect(clientSide?.reps).toBe(answers.length)
+    expect(got.states.get('u:card-1')).toEqual(clientSide)
+    // The scheduler does not read the word ID: the same answers give the same schedule.
+    const { wordId: cardId, ...cardSchedule } = got.states.get('u:card-1')!
+    const { wordId: corpusId, ...corpusSchedule } = got.states.get('c:word-1')!
+    expect([cardId, corpusId]).toEqual(['u:card-1', 'c:word-1'])
+    expect(cardSchedule).toEqual(corpusSchedule)
+  })
+
   it('rebuilds everything from the log and records the scheduler version', async () => {
     const db = testDb()
     const userId = await createTestUser(db)

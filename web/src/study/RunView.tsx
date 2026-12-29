@@ -1,5 +1,6 @@
 import { useClient, useClientSnapshot, type RunKind, type RunSnapshot, type StudyRun } from '@wordado/client-data'
-import { entryClips, Grade, headwordForm, isAboveLevel, type ChoiceItem, type CorpusEntry, type StudyItem } from '@wordado/core'
+import { promptFollowsMistake } from './mistakePrompt'
+import { entryClips, Grade, headwordForm, isAboveLevel, type CardContent, type ChoiceItem, type CorpusEntry, type StudyItem } from '@wordado/core'
 import { BookPlus, Check, Clock, Ellipsis, Flag, Flame, LockOpen, Play, Volume2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '../app/context'
@@ -9,19 +10,18 @@ import { ClipSuperseded } from '../content/audio'
 import { refusedByBrowser } from '../content/player'
 import { errorMessageKey } from '../errors'
 import { languageInSentence, localized, useT } from '../i18n/i18n'
-import { GRADE_LABEL } from '../labels'
-import { Link } from '../router'
+import { Link, type Route } from '../router'
 import type { PracticeScopeView } from '../screens/practiceScope'
 import { useStore } from '../useStore'
 import { AUTO_CONTINUE_MS, readAutoContinue } from './autoContinue'
+import { CardRatings } from './CardRatings'
 import { Headword, Translation } from './Headword'
 import { keyAction } from './keys'
+import { PersonalCardFace } from './PersonalCardFace'
 import { ReportDialog } from './ReportDialog'
 
-const GRADES: readonly Grade[] = [Grade.Again, Grade.Hard, Grade.Good, Grade.Easy]
-
 /** Renders a StudyRun and forwards the learner's input to it (spec §8.1, §11.1). */
-export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind; /** The unit or theme a practice run keeps to, if any. */ readonly scope?: PracticeScopeView | null }) {
+export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind; /** The unit or theme a practice run keeps to, if any. */ readonly scope?: PracticeScopeView | null; /** Set when the run practises the learner's own cards or mistakes: Done leads back to My cards, and "Practise more" stays in that scope. */ readonly ownCards?: OwnCardsBack | undefined }) {
   const { run } = props
   const { t } = useT()
   const snapshot = useStore(run.store)
@@ -71,14 +71,17 @@ export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind;
     else run.resume()
   }, [reporting, run])
 
-  if (snapshot.phase === 'done') return <Done snapshot={snapshot} kind={props.kind} scope={props.scope ?? null} />
+  if (snapshot.phase === 'done') return <Done snapshot={snapshot} kind={props.kind} scope={props.scope ?? null} ownCards={props.ownCards} />
   if (!item) return null
 
   const total = snapshot.answered + snapshot.remaining
   const settingAside = snapshot.phase === 'prompt' || snapshot.phase === 'revealed'
   // A practised word that was never started (a theme, or a unit of a skipped level, spec §7.4): the card says so.
   const newToLearner = props.kind === 'practice' && !states.has(item.wordId)
-  const aboveLevel = isAboveLevel(item.entry.level, settings.declaredLevel)
+  // A personal card has no corpus entry: everything that reads one (level, headword, report) is behind this.
+  const personal = 'card' in item ? item : null
+  const corpusItem = 'card' in item ? null : item
+  const aboveLevel = corpusItem !== null && isAboveLevel(corpusItem.entry.level, settings.declaredLevel)
   // "Learn this word": on such a word, once its answer is on screen.
   const canLearn = newToLearner && (snapshot.phase === 'feedback' || snapshot.phase === 'revealed')
   /** The card: the prompt's frame, with its ⋯ menu; each mode fills it and adds its actions below. */
@@ -88,18 +91,19 @@ export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind;
         onOpen={() => setHeld(item)}
         onKnown={settingAside ? () => void run.setAside('known') : null}
         onNotNow={settingAside ? () => void run.setAside('suspended') : null}
-        onReport={() => setReporting(true)}
+        onReport={corpusItem ? () => setReporting(true) : undefined}
       />
-      {(newToLearner || aboveLevel) && (
+      {(newToLearner || aboveLevel || personal) && (
         <div className="card-labels">
+          {personal && <p className="note my-card">{t('study.myCard')}</p>}
           {newToLearner && <p className="note new-to-you">{t('study.newToYou')}</p>}
-          {aboveLevel && <p className="note above-level">{t('study.aboveLevel', { level: item.entry.level })}</p>}
+          {aboveLevel && corpusItem && <p className="note above-level">{t('study.aboveLevel', { level: corpusItem.entry.level })}</p>}
         </div>
       )}
       {children}
       {canLearn && (
         <LearnToggle
-          headword={item.entry.headword}
+          headword={corpusItem ? corpusItem.entry.headword : personal ? cardHeadword(personal.card.content) : ''}
           on={toLearn.includes(item.wordId)}
           onChange={(on) => {
             // Pressed while a right answer waits to move on: the card stays, so the learner sees what the button says now.
@@ -133,12 +137,21 @@ export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind;
           {snapshot.answered} / {total}
         </p>
       </div>
-      {item.mode === 'flashcard' ? <Flashcard run={run} snapshot={snapshot} entry={item.entry} frame={frame} /> : <Choice run={run} snapshot={snapshot} item={item} frame={frame} stays={held === item} />}
+      {personal ? (
+        <PersonalCardFace run={run} snapshot={snapshot} item={personal} frame={frame} />
+      ) : corpusItem?.mode === 'flashcard' ? (
+        <Flashcard run={run} snapshot={snapshot} entry={corpusItem.entry} frame={frame} />
+      ) : (
+        corpusItem && <Choice run={run} snapshot={snapshot} item={corpusItem} frame={frame} stays={held === item} />
+      )}
       <p className="note keys-hint">{t('study.keysHint')}</p>
-      {reporting && <ReportDialog wordId={item.wordId} entry={item.entry} onClose={() => setReporting(false)} />}
+      {reporting && corpusItem && <ReportDialog wordId={item.wordId} entry={corpusItem.entry} onClose={() => setReporting(false)} />}
     </section>
   )
 }
+
+/** What names a personal card to a screen reader where a corpus word has its headword. */
+const cardHeadword = (content: CardContent): string => (content.type === 'phrase' ? content.text : promptFollowsMistake(content) ? content.answer : content.prompt)
 
 /**
  * "Learn this word" (spec §7.4): a button on the card, beside the word's other controls. Pressed, it reads "Will
@@ -162,7 +175,7 @@ function LearnToggle(props: { readonly headword: string; readonly on: boolean; o
 }
 
 /** Setting the word aside and reporting it: rarer than answering, so behind the card's ⋯ button. */
-function MoreMenu(props: { readonly onOpen: () => void; readonly onKnown: (() => void) | null; readonly onNotNow: (() => void) | null; readonly onReport: () => void }) {
+function MoreMenu(props: { readonly onOpen: () => void; readonly onKnown: (() => void) | null; readonly onNotNow: (() => void) | null; /** Absent on a personal card: there is nothing in the corpus to report (M3). */ readonly onReport?: (() => void) | undefined }) {
   const { t } = useT()
   const { open, close, root, trigger, onKeyDown, triggerProps, panelId } = usePopover()
   const choose = (action: () => void) => () => {
@@ -202,12 +215,14 @@ function MoreMenu(props: { readonly onOpen: () => void; readonly onKnown: (() =>
               </button>
             </li>
           )}
-          <li className="menu-separated">
-            <button type="button" onClick={choose(props.onReport)}>
-              <Flag aria-hidden="true" size={18} />
-              {t('report.open')}
-            </button>
-          </li>
+          {props.onReport && (
+            <li className="menu-separated">
+              <button type="button" onClick={choose(props.onReport)}>
+                <Flag aria-hidden="true" size={18} />
+                {t('report.open')}
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>
@@ -248,11 +263,9 @@ export function PlayWord(props: { readonly entry: CorpusEntry; readonly inList?:
 }
 
 function Flashcard(props: { readonly run: StudyRun; readonly snapshot: RunSnapshot; readonly entry: CorpusEntry; readonly frame: (children: ReactNode) => ReactNode }) {
-  const { t } = useT()
   const { corpus } = useClientSnapshot()
   const { entry, snapshot, run } = props
   const answerId = useId()
-  const rateLabelId = useId()
   const answer = useRef<HTMLDivElement>(null)
   // The "Show answer" button that had focus unmounts on reveal; the answer takes focus instead, so a screen reader reads it (spec §11.1).
   useEffect(() => {
@@ -280,25 +293,7 @@ function Flashcard(props: { readonly run: StudyRun; readonly snapshot: RunSnapsh
           )}
         </>,
       )}
-      <div className="study-actions">
-        {snapshot.phase === 'prompt' ? (
-          <button type="button" className="button primary study-main" onClick={() => run.reveal()}>
-            {t('study.reveal')}
-          </button>
-        ) : (
-          <div className="ratings" role="group" aria-labelledby={rateLabelId}>
-            <p id={rateLabelId}>{t('study.rateLabel')}</p>
-            {GRADES.map((grade) => (
-              <button key={grade} type="button" className={`rating rating-${grade}`} onClick={() => void run.rate(grade)}>
-                <span className="option-key" aria-hidden="true">
-                  {grade}
-                </span>{' '}
-                {t(GRADE_LABEL[grade])}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <CardRatings run={run} snapshot={snapshot} />
     </>
   )
 }
@@ -465,7 +460,9 @@ function Choice(props: {
   )
 }
 
-function Done(props: { readonly snapshot: RunSnapshot; readonly kind: RunKind; readonly scope: PracticeScopeView | null }) {
+type OwnCardsBack = { readonly again: Route }
+
+function Done(props: { readonly snapshot: RunSnapshot; readonly kind: RunKind; readonly scope: PracticeScopeView | null; readonly ownCards?: OwnCardsBack | undefined }) {
   const { t, locale } = useT()
   const { afterRun } = useApp()
   const client = useClient()
@@ -547,12 +544,16 @@ function Done(props: { readonly snapshot: RunSnapshot; readonly kind: RunKind; r
           <Link className="button primary study-main" to={scope.back}>
             {t(scope.backLabel)}
           </Link>
+        ) : props.ownCards ? (
+          <Link className="button primary study-main" to={{ name: 'cards' }}>
+            {t('cards.backToCards')}
+          </Link>
         ) : (
           <Link className="button primary study-main" to={{ name: 'home' }}>
             {t('done.home')}
           </Link>
         )}
-        <Link className="button study-main" to={{ name: 'practice', ...scope?.params }}>
+        <Link className="button study-main" to={!scope && props.ownCards ? props.ownCards.again : { name: 'practice', ...scope?.params }}>
           {t('done.practiceMore')}
         </Link>
         {/* The same choice as "Study this next" on the themes screen; the learner stays here, and a line says it is done. */}

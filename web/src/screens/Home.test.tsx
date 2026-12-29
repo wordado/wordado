@@ -195,6 +195,14 @@ describe('Home: listening follows the connection and the audio setting (spec §9
       expect(line.compareDocumentPosition(screen.getByRole('list', { name: 'With an account' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
+    it('shows no My cards or Mistake hunt tile even with cards in the store', async () => {
+      const ctx = await setupTrial()
+      await act(() => ctx.client.addCard({ type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }, 'manual', ctx.client.snapshot.corpus!.l1))
+      renderWith(<Home />, ctx)
+      expect(screen.queryByRole('link', { name: /My cards/ })).toBeNull()
+      expect(screen.queryByRole('link', { name: /Mistake hunt/ })).toBeNull()
+    })
+
     it('does not point to it when the demo has no open theme', async () => {
       const ctx = await setupTrial()
       await finishTrial(ctx.client, ctx.env)
@@ -211,6 +219,74 @@ describe('Home: listening follows the connection and the audio setting (spec §9
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('3 words to review')
       expect(screen.getByRole('link', { name: 'Start studying' })).toBeTruthy()
       expect(screen.getByRole('link', { name: 'Create an account' })).toBeTruthy()
+    })
+  })
+
+  describe('your cards', () => {
+    const l1 = (ctx: Awaited<ReturnType<typeof setup>>) => ctx.client.snapshot.corpus!.l1
+    const phrase = (ctx: Awaited<ReturnType<typeof setup>>, text: string) => act(() => ctx.client.addCard({ type: 'phrase', text, meaning: 'm' }, 'manual', l1(ctx)))
+    const mistake = (ctx: Awaited<ReturnType<typeof setup>>) => act(() => ctx.client.addCard({ type: 'error', prompt: 'p', answer: 'a' }, 'manual', l1(ctx)))
+
+    it('card tiles are the last tiles of Study one way', async () => {
+      const ctx = await setup()
+      await phrase(ctx, 'one')
+      await phrase(ctx, 'two')
+      await mistake(ctx)
+      renderWith(<Home />, ctx)
+      const links = within(screen.getByRole('navigation', { name: 'Study one way' })).getAllByRole('link')
+      expect(links.slice(-2).map((l) => l.getAttribute('aria-label'))).toEqual(['My cards', 'Mistake hunt'])
+      const mine = screen.getByRole('link', { name: 'My cards' })
+      expect(mine.getAttribute('href')).toBe('/practice/words?scope=cards')
+      expect(document.getElementById(mine.getAttribute('aria-describedby')!)?.textContent).toBe('3 due · 3 cards')
+      expect(screen.queryByRole('region', { name: 'Your cards' })).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'Your cards' })).toBeNull()
+    })
+
+    it('the card tiles start their own row in the one list', async () => {
+      const ctx = await setup()
+      await phrase(ctx, 'one')
+      await mistake(ctx)
+      renderWith(<Home />, ctx)
+      const nav = screen.getByRole('navigation', { name: 'Study one way' })
+      expect(nav.querySelectorAll('ul')).toHaveLength(1)
+      const marked = Array.from(nav.querySelectorAll('li')).filter((li) => li.classList.contains('one-way-cards'))
+      expect(marked).toHaveLength(1)
+      expect(within(marked[0]!).getByRole('link', { name: 'My cards' })).toBeTruthy()
+    })
+
+    it('no card tiles without cards', async () => {
+      const ctx = await setup()
+      renderWith(<Home />, ctx)
+      expect(screen.queryByRole('link', { name: 'My cards' })).toBeNull()
+      expect(screen.queryByText('Add your first card')).toBeNull()
+    })
+
+    it('Mistake hunt only with a mistake card', async () => {
+      const ctx = await setup()
+      await phrase(ctx, 'one')
+      renderWith(<Home />, ctx)
+      expect(screen.queryByText('Mistake hunt')).toBeNull()
+      await mistake(ctx)
+      const link = screen.getByRole('link', { name: 'Mistake hunt' })
+      expect(link.getAttribute('href')).toBe('/practice/words?scope=mistakes')
+      expect(document.getElementById(link.getAttribute('aria-describedby')!)?.textContent).toContain('1 mistake')
+    })
+
+    it('says once, kindly, that no card came up today, with a way to practise them', async () => {
+      const ctx = await setup()
+      await ctx.client.updateSettings({ newCardLimit: 0 })
+      await phrase(ctx, 'one')
+      renderWith(<Home />, ctx)
+      expect(document.querySelector('.cards-not-served')?.textContent).toContain('None of your cards came up today: New cards a day is set to 0.')
+      expect(screen.getByRole('link', { name: 'Practise them now' }).getAttribute('href')).toBe('/practice/words?scope=cards')
+    })
+
+    it('My cards stays on a finished day', async () => {
+      const ctx = await setup()
+      await phrase(ctx, 'one')
+      await ctx.client.updateSettings({ newWordLimit: 0 })
+      renderWith(<Home />, ctx)
+      expect(screen.getByRole('link', { name: 'My cards' })).toBeTruthy()
     })
   })
 })

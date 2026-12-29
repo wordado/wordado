@@ -1,5 +1,6 @@
+import { isCardDeck } from './cardDeck'
 import { RETENTION_TARGETS, type RetentionSetting } from './scheduler'
-import { DEFAULT_NEW_WORD_LIMIT, DEFAULT_REVIEW_CAP, MAX_NEW_WORD_LIMIT } from './session'
+import { DEFAULT_NEW_CARD_LIMIT, DEFAULT_NEW_WORD_LIMIT, DEFAULT_REVIEW_CAP, MAX_NEW_CARD_LIMIT, MAX_NEW_WORD_LIMIT } from './session'
 import { isTarget, type Target } from './target'
 import { CEFR_LEVELS, type CefrLevel } from './types'
 
@@ -17,6 +18,10 @@ export const isCourseL1 = (target: string, l1: unknown): l1 is L1 =>
 export interface Settings {
   readonly declaredLevel: CefrLevel
   readonly newWordLimit: number
+  /** New personal cards a day, apart from `newWordLimit`. */
+  readonly newCardLimit: number
+  /** Imported decks (`card.deck`) in daily study: a deck brings new cards only while listed. Own cards have no deck and are always in. A name with no cards left is ignored. */
+  readonly studyDecks: readonly string[]
   readonly reviewCap: number
   readonly retention: RetentionSetting
   /** Answers per day; null for no goal. */
@@ -40,10 +45,14 @@ export interface Settings {
 }
 
 export const MAX_REVIEW_CAP = 1000
+/** Most decks that may be in daily study at once; far below the document size limit. */
+export const MAX_STUDY_DECKS = 100
 
 export const DEFAULT_SETTINGS: Settings = {
   declaredLevel: 'A1',
   newWordLimit: DEFAULT_NEW_WORD_LIMIT,
+  newCardLimit: DEFAULT_NEW_CARD_LIMIT,
+  studyDecks: [],
   reviewCap: DEFAULT_REVIEW_CAP,
   retention: 'standard',
   dailyGoal: null,
@@ -63,6 +72,9 @@ export type SettingsValidation =
 const isInt = (v: unknown, min: number, max: number): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
 
+const isDeckList = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.length <= MAX_STUDY_DECKS && v.every(isCardDeck) && new Set(v).size === v.length
+
 /** A calendar date as the website writes one: `YYYY-MM-DD`. Such dates compare as text. */
 const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
 
@@ -80,7 +92,11 @@ export function validateSettingsPatch(patch: Record<string, unknown>): SettingsV
         ? typeof value === 'string' && (CEFR_LEVELS as readonly string[]).includes(value)
         : key === 'newWordLimit'
           ? isInt(value, 0, MAX_NEW_WORD_LIMIT)
-          : key === 'reviewCap'
+          : key === 'newCardLimit'
+            ? isInt(value, 0, MAX_NEW_CARD_LIMIT)
+            : key === 'studyDecks'
+              ? isDeckList(value)
+              : key === 'reviewCap'
             ? isInt(value, 0, MAX_REVIEW_CAP)
             : key === 'retention'
               ? typeof value === 'string' && value in RETENTION_TARGETS

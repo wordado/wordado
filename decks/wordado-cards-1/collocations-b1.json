@@ -1,0 +1,908 @@
+{
+  "format": "wordado-cards-1",
+  "exportedAt": "2026-12-26T00:00:00Z",
+  "target": "en",
+  "l1": "bg",
+  "cards": [
+    {
+      "id": "207e2f5c-c944-4241-86be-3aa84692b57d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "make a decision",
+      "meaning": "вземам решение",
+      "example": "We need to make a decision today.",
+      "collocations": [
+        "make an important decision",
+        "make a quick decision"
+      ],
+      "topic": "work",
+      "note": "to choose what to do"
+    },
+    {
+      "id": "312ef436-66a8-4803-b55a-ad2fcc208d4c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "meet a deadline",
+      "meaning": "спазвам краен срок",
+      "example": "She worked hard to meet the deadline.",
+      "collocations": [
+        "meet a tight deadline",
+        "miss a deadline"
+      ],
+      "topic": "work",
+      "note": "to finish something on time"
+    },
+    {
+      "id": "8a651699-24db-497c-ade0-7f4a32a368ff",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "pay attention",
+      "meaning": "обръщам внимание",
+      "example": "Please pay attention to the instructions.",
+      "collocations": [
+        "pay close attention",
+        "pay attention in class"
+      ],
+      "topic": "study",
+      "note": "to listen or look carefully"
+    },
+    {
+      "id": "6ef633dd-a830-410a-96e6-95eae3cfab58",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "book a room",
+      "meaning": "резервирам стая",
+      "example": "I booked a room for three nights.",
+      "collocations": [
+        "book a double room",
+        "book a room online"
+      ],
+      "topic": "travel",
+      "note": "to reserve a room in a hotel"
+    },
+    {
+      "id": "10e5a95d-2688-4b59-bc41-72bee360a512",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "make an effort",
+      "meaning": "полагам усилия",
+      "example": "He made an effort to learn the names.",
+      "collocations": [
+        "make a real effort",
+        "make an effort to help"
+      ],
+      "topic": "work",
+      "note": "to try hard"
+    },
+    {
+      "id": "b92a44ee-6b01-446d-9334-54d9dcbe7273",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "take a chance",
+      "meaning": "рискувам",
+      "example": "I decided to take a chance and apply.",
+      "collocations": [
+        "take a big chance",
+        "take a chance on someone"
+      ],
+      "topic": "problems",
+      "note": "to risk something that may fail"
+    },
+    {
+      "id": "5cad0228-832d-471b-bfcf-e0d11fd609f5",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "make progress",
+      "meaning": "напредвам",
+      "example": "She is making good progress in English.",
+      "collocations": [
+        "make good progress",
+        "make slow progress"
+      ],
+      "topic": "study",
+      "note": "to improve or move forward"
+    },
+    {
+      "id": "59b6f4fd-b2df-43c3-ab0d-66ae48f8d6a0",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "take part in",
+      "meaning": "участвам в",
+      "example": "Many people took part in the race.",
+      "collocations": [
+        "take part in a discussion",
+        "take part in a competition"
+      ],
+      "topic": "free time",
+      "note": "to be one of the people doing something"
+    },
+    {
+      "id": "79f98d62-55f0-470c-95ac-9e3040e9ffa2",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "give advice",
+      "meaning": "давам съвет",
+      "example": "My teacher gave me good advice.",
+      "collocations": [
+        "give good advice",
+        "give advice to a friend"
+      ],
+      "topic": "communication",
+      "note": "to tell someone what they should do"
+    },
+    {
+      "id": "5a062e63-8a5a-432d-860f-44e01f6a0766",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "follow instructions",
+      "meaning": "следвам указания",
+      "example": "Follow the instructions on the box.",
+      "collocations": [
+        "follow the instructions carefully",
+        "follow the rules"
+      ],
+      "topic": "work",
+      "note": "to do what you are told to do"
+    },
+    {
+      "id": "9eda8f95-f62e-48be-a66d-abc3c385786e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "do research",
+      "meaning": "правя проучване",
+      "example": "We did some research before the trip.",
+      "collocations": [
+        "do research online",
+        "do research for a project"
+      ],
+      "topic": "study",
+      "note": "to look for information about a subject"
+    },
+    {
+      "id": "35bbf644-a7d3-4358-bb2d-f4ca3ba3a42e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "earn a living",
+      "meaning": "изкарвам си прехраната",
+      "example": "He earns a living as a driver.",
+      "collocations": [
+        "earn a good living",
+        "earn a living by writing"
+      ],
+      "topic": "money",
+      "note": "to get money from your work"
+    },
+    {
+      "id": "a37b066d-b424-41ca-83b4-a4c741e42630",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "run a business",
+      "meaning": "ръководя бизнес",
+      "example": "She runs a small business in town.",
+      "collocations": [
+        "run a family business",
+        "run a business from home"
+      ],
+      "topic": "work",
+      "note": "to manage a company"
+    },
+    {
+      "id": "c96a306d-7d64-44e0-aae2-4ab030989ff2",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "hold a meeting",
+      "meaning": "провеждам среща",
+      "example": "We hold a meeting every Monday.",
+      "collocations": [
+        "hold a weekly meeting",
+        "hold a meeting online"
+      ],
+      "topic": "work",
+      "note": "to organise a meeting"
+    },
+    {
+      "id": "2a4cf531-821e-449a-b1bb-90d5b5a685b4",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "take notes",
+      "meaning": "водя бележки",
+      "example": "I take notes in every lesson.",
+      "collocations": [
+        "take notes in class",
+        "take notes quickly"
+      ],
+      "topic": "study",
+      "note": "to write down key points"
+    },
+    {
+      "id": "ace1b8dc-4614-4bb6-b684-dbf60979105a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "miss the point",
+      "meaning": "не схващам смисъла",
+      "example": "You are missing the point of my story.",
+      "collocations": [
+        "completely miss the point",
+        "miss the point of a joke"
+      ],
+      "topic": "communication",
+      "note": "to not understand what is important"
+    },
+    {
+      "id": "44a38114-7738-46e9-9363-feb588784fab",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "lose weight",
+      "meaning": "отслабвам",
+      "example": "He wants to lose weight before summer.",
+      "collocations": [
+        "lose weight quickly",
+        "try to lose weight"
+      ],
+      "topic": "health",
+      "note": "to become lighter in body"
+    },
+    {
+      "id": "b0a8d93f-c1c9-44ba-9760-efddd69bc9d9",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "gain experience",
+      "meaning": "трупам опит",
+      "example": "You can gain experience by working abroad.",
+      "collocations": [
+        "gain useful experience",
+        "gain work experience"
+      ],
+      "topic": "work",
+      "note": "to learn by doing something"
+    },
+    {
+      "id": "fffd0599-8de5-4a91-8ded-8d8ae4aefc69",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "keep in touch",
+      "meaning": "поддържам връзка",
+      "example": "Let's keep in touch after the course.",
+      "collocations": [
+        "keep in touch with friends",
+        "stay in touch by email"
+      ],
+      "topic": "people",
+      "note": "to continue to talk or write to someone"
+    },
+    {
+      "id": "d2aae51d-82dc-4e16-a0f3-181c60ce9a1e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "break a promise",
+      "meaning": "нарушавам обещание",
+      "example": "He never breaks a promise.",
+      "collocations": [
+        "break a promise to a friend",
+        "keep a promise"
+      ],
+      "topic": "people",
+      "note": "to not do what you said you would do"
+    },
+    {
+      "id": "1170917e-16f4-481a-8635-ac0ad520c557",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "tell the truth",
+      "meaning": "казвам истината",
+      "example": "Please tell the truth about what happened.",
+      "collocations": [
+        "tell the whole truth",
+        "always tell the truth"
+      ],
+      "topic": "communication",
+      "note": "to say what is real"
+    },
+    {
+      "id": "60f3c83b-ced8-4b78-9a57-ca09d256c614",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "tell a lie",
+      "meaning": "казвам лъжа",
+      "example": "I don't like to tell a lie.",
+      "collocations": [
+        "tell a lie to a friend",
+        "tell a small lie"
+      ],
+      "topic": "communication",
+      "note": "to say something that is not true"
+    },
+    {
+      "id": "136453ed-5fcb-40cc-8103-0c62af634cb6",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "change your mind",
+      "meaning": "променям решението си",
+      "example": "She changed her mind at the last minute.",
+      "collocations": [
+        "change your mind about something",
+        "change your mind again"
+      ],
+      "topic": "opinions",
+      "note": "to decide differently"
+    },
+    {
+      "id": "3543dffb-fd0e-40fa-b32c-34e0075dfc2a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "reach a goal",
+      "meaning": "постигам цел",
+      "example": "He worked to reach his goal.",
+      "collocations": [
+        "reach an important goal",
+        "reach a goal slowly"
+      ],
+      "topic": "work",
+      "note": "to achieve what you wanted"
+    },
+    {
+      "id": "06f2cea6-a69e-4054-9eff-16e0532bb729",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "set a goal",
+      "meaning": "поставям си цел",
+      "example": "I set a goal to run every day.",
+      "collocations": [
+        "set a clear goal",
+        "set a new goal"
+      ],
+      "topic": "work",
+      "note": "to decide what you want to achieve"
+    },
+    {
+      "id": "fe277a53-72cd-4c61-b79b-7a1f547cc362",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "solve a problem",
+      "meaning": "решавам проблем",
+      "example": "We solved the problem together.",
+      "collocations": [
+        "solve a difficult problem",
+        "solve a problem quickly"
+      ],
+      "topic": "problems",
+      "note": "to find an answer to a difficulty"
+    },
+    {
+      "id": "ae49cab7-dc45-4b53-8552-05254f5e052c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "cause trouble",
+      "meaning": "създавам проблеми",
+      "example": "The noisy dog causes trouble for neighbours.",
+      "collocations": [
+        "cause a lot of trouble",
+        "cause trouble at school"
+      ],
+      "topic": "problems",
+      "note": "to make a difficult situation"
+    },
+    {
+      "id": "2bb57769-a4c1-42c3-9642-3e292b47b941",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "raise a child",
+      "meaning": "отглеждам дете",
+      "example": "They raised three children in a small flat.",
+      "collocations": [
+        "raise a family",
+        "raise a child alone"
+      ],
+      "topic": "people",
+      "note": "to look after a child until they grow up"
+    },
+    {
+      "id": "5f70d67b-78fc-484d-a140-52a1a3178d59",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "fall in love",
+      "meaning": "влюбвам се",
+      "example": "They fell in love in the summer.",
+      "collocations": [
+        "fall in love with someone",
+        "fall in love at first sight"
+      ],
+      "topic": "feelings",
+      "note": "to start to love someone"
+    },
+    {
+      "id": "dca4b33e-34a2-426e-baa3-a847f9b43c06",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "fall asleep",
+      "meaning": "заспивам",
+      "example": "I fell asleep on the sofa.",
+      "collocations": [
+        "fall asleep quickly",
+        "fall asleep in class"
+      ],
+      "topic": "health",
+      "note": "to begin sleeping"
+    },
+    {
+      "id": "baaa0970-2228-457d-8c74-7b7fad2c1cd7",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "lose your temper",
+      "meaning": "изпускам си нервите",
+      "example": "He lost his temper in the traffic.",
+      "collocations": [
+        "lose your temper easily",
+        "never lose your temper"
+      ],
+      "topic": "feelings",
+      "note": "to become very angry"
+    },
+    {
+      "id": "3e5b9fad-28fa-41e1-bf82-3e01daf42e0a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "burst into tears",
+      "meaning": "избухвам в плач",
+      "example": "She burst into tears at the news.",
+      "collocations": [
+        "nearly burst into tears",
+        "burst into tears of joy"
+      ],
+      "topic": "feelings",
+      "note": "to suddenly start crying"
+    },
+    {
+      "id": "8458db6a-36e7-4fb3-a127-c72919d755ba",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "make a complaint",
+      "meaning": "подавам оплакване",
+      "example": "I want to make a complaint about the food.",
+      "collocations": [
+        "make a formal complaint",
+        "make a complaint to the manager"
+      ],
+      "topic": "shopping",
+      "note": "to say that you are not satisfied"
+    },
+    {
+      "id": "226b49d5-0144-4127-880c-cf5a9c36ad3b",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "get a refund",
+      "meaning": "получавам парите си обратно",
+      "example": "I got a refund for the broken shoes.",
+      "collocations": [
+        "get a full refund",
+        "get a refund online"
+      ],
+      "topic": "shopping",
+      "note": "to receive your money back"
+    },
+    {
+      "id": "7f8635a2-a91a-4e97-8ce9-09bfc4277ee7",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "reduce costs",
+      "meaning": "намалявам разходите",
+      "example": "The firm wants to reduce costs.",
+      "collocations": [
+        "reduce costs quickly",
+        "reduce costs by half"
+      ],
+      "topic": "money",
+      "note": "to make the money spent lower"
+    },
+    {
+      "id": "e8c050bd-85f6-4138-9302-b6083ccba4d5",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "open a bank account",
+      "meaning": "откривам банкова сметка",
+      "example": "I opened a bank account last week.",
+      "collocations": [
+        "open a savings account",
+        "open an account online"
+      ],
+      "topic": "money",
+      "note": "to start keeping your money at a bank"
+    },
+    {
+      "id": "36943e2b-5ed5-4e24-8733-c0a6c883d9a9",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "take a risk",
+      "meaning": "поемам риск",
+      "example": "Starting a business means taking a risk.",
+      "collocations": [
+        "take a big risk",
+        "take a risk with money"
+      ],
+      "topic": "problems",
+      "note": "to do something that may go badly"
+    },
+    {
+      "id": "10d54e0d-0861-4d8a-b2ca-45ac0b393948",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "have a point",
+      "meaning": "имам право",
+      "example": "You have a point about the price.",
+      "collocations": [
+        "have a good point",
+        "have a fair point"
+      ],
+      "topic": "opinions",
+      "note": "to say something reasonable"
+    },
+    {
+      "id": "fe8b0296-d78c-4944-83ea-a9c1c571a535",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "reach a decision",
+      "meaning": "стигам до решение",
+      "example": "The group reached a decision after an hour.",
+      "collocations": [
+        "reach a final decision",
+        "reach a decision together"
+      ],
+      "topic": "work",
+      "note": "to finally decide"
+    },
+    {
+      "id": "3874ef1e-689f-41f6-92c8-48177161f519",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "take place",
+      "meaning": "провежда се",
+      "example": "The concert takes place on Saturday.",
+      "collocations": [
+        "an event takes place",
+        "take place every year"
+      ],
+      "topic": "time",
+      "note": "to happen at a planned time"
+    },
+    {
+      "id": "e6fb16f6-0008-4e90-bfb7-139ef5b3f66a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "make a mess",
+      "meaning": "правя бъркотия",
+      "example": "The children made a mess in the kitchen.",
+      "collocations": [
+        "make a big mess",
+        "make a mess of the room"
+      ],
+      "topic": "home",
+      "note": "to make a place dirty or untidy"
+    },
+    {
+      "id": "5214c9b6-e580-4966-afe7-be60d6d64ba2",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "play a role",
+      "meaning": "играя роля",
+      "example": "Sport plays a big role in his life.",
+      "collocations": [
+        "play an important role",
+        "play a role in a decision"
+      ],
+      "topic": "work",
+      "note": "to have a part in something"
+    },
+    {
+      "id": "8f98839a-0b6c-45ee-9c91-2bc367de41a7",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "spread the news",
+      "meaning": "разпространявам новината",
+      "example": "They spread the news quickly.",
+      "collocations": [
+        "spread the news online",
+        "spread the news to friends"
+      ],
+      "topic": "communication",
+      "note": "to tell many people something"
+    },
+    {
+      "id": "53d75fd4-d359-46f3-b6ea-9b9e9e37b4f1",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "catch fire",
+      "meaning": "запалвам се",
+      "example": "The old shed caught fire.",
+      "collocations": [
+        "catch fire quickly",
+        "catch fire easily"
+      ],
+      "topic": "problems",
+      "note": "to begin to burn"
+    },
+    {
+      "id": "e12085c3-873c-4714-b696-8b844993af24",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "keep a diary",
+      "meaning": "водя дневник",
+      "example": "She keeps a diary every night.",
+      "collocations": [
+        "keep a diary for years",
+        "keep a travel diary"
+      ],
+      "topic": "free time",
+      "note": "to write regularly about your days"
+    },
+    {
+      "id": "33748340-daa7-4323-85e9-cf5e285fa84f",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "make a profit",
+      "meaning": "реализирам печалба",
+      "example": "The shop made a profit this year.",
+      "collocations": [
+        "make a small profit",
+        "make a good profit"
+      ],
+      "topic": "money",
+      "note": "to earn more than you spend"
+    },
+    {
+      "id": "ae2efc5b-a3d2-46aa-bef5-61fd1d7e9731",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "feel under pressure",
+      "meaning": "чувствам се под напрежение",
+      "example": "I feel under pressure at work.",
+      "collocations": [
+        "feel under pressure to win",
+        "feel under a lot of pressure"
+      ],
+      "topic": "feelings",
+      "note": "to feel stress because of demands"
+    },
+    {
+      "id": "9cbaee97-7358-4bfb-96d3-aa39b5d8776d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "close friend",
+      "meaning": "близък приятел",
+      "example": "He is a close friend from school.",
+      "collocations": [
+        "a close friend of mine",
+        "a very close friend"
+      ],
+      "topic": "people",
+      "note": "a friend you know very well"
+    },
+    {
+      "id": "e9e8d0ff-cd27-4684-abfe-65a8fda1854e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "heavy traffic",
+      "meaning": "интензивен трафик",
+      "example": "We were late because of heavy traffic.",
+      "collocations": [
+        "heavy traffic in the city",
+        "heavy traffic at rush hour"
+      ],
+      "topic": "travel",
+      "note": "a lot of cars on the road"
+    },
+    {
+      "id": "f415dabf-79e1-4b0f-bdba-88c69a5aba15",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "balanced diet",
+      "meaning": "балансирано хранене",
+      "example": "A balanced diet helps you stay healthy.",
+      "collocations": [
+        "eat a balanced diet",
+        "follow a balanced diet"
+      ],
+      "topic": "food",
+      "note": "food with the right mix of what your body needs"
+    },
+    {
+      "id": "d809d878-80d4-4669-b56d-c6d77d68d398",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "public transport",
+      "meaning": "обществен транспорт",
+      "example": "I go to work by public transport.",
+      "collocations": [
+        "use public transport",
+        "public transport in the city"
+      ],
+      "topic": "travel",
+      "note": "buses and trains that everyone can use"
+    },
+    {
+      "id": "fac3219f-11e9-46fa-9a29-5d435ded1d13",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "do the cooking",
+      "meaning": "готвя",
+      "example": "He does the cooking at weekends.",
+      "collocations": [
+        "do the cooking for everyone",
+        "do the cooking and cleaning"
+      ],
+      "topic": "home",
+      "note": "to prepare the meals"
+    },
+    {
+      "id": "cc986dc3-6f5a-4a99-9c23-66df582f9b19",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "do someone a favour",
+      "meaning": "правя услуга",
+      "example": "Could you do me a favour?",
+      "collocations": [
+        "do a friend a favour",
+        "ask for a favour"
+      ],
+      "topic": "people",
+      "note": "to help someone as a kindness"
+    },
+    {
+      "id": "970b181d-59d4-435e-94a0-6f301e0893b2",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "give a speech",
+      "meaning": "произнасям реч",
+      "example": "He gave a speech at the wedding.",
+      "collocations": [
+        "give a short speech",
+        "give a speech in public"
+      ],
+      "topic": "communication",
+      "note": "to talk formally to a group"
+    },
+    {
+      "id": "cda6930f-fc65-4879-b885-e1062f2cf340",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "make an appointment",
+      "meaning": "записвам си час",
+      "example": "I made an appointment with the dentist.",
+      "collocations": [
+        "make an appointment for Monday",
+        "make an appointment by phone"
+      ],
+      "topic": "health",
+      "note": "to arrange a time to meet someone"
+    },
+    {
+      "id": "5aaae1c6-ca00-4678-beb9-42dd7510ea0b",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "have a look",
+      "meaning": "поглеждам",
+      "example": "Let me have a look at your essay.",
+      "collocations": [
+        "have a quick look",
+        "have a look around"
+      ],
+      "topic": "daily life",
+      "note": "to look at something for a short time"
+    },
+    {
+      "id": "eee04943-1b95-4557-8a4e-1616323d0cb5",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "get in touch",
+      "meaning": "свързвам се",
+      "example": "Please get in touch if you have a problem.",
+      "collocations": [
+        "get in touch by email",
+        "get in touch soon"
+      ],
+      "topic": "communication",
+      "note": "to contact someone"
+    },
+    {
+      "id": "3dd035bb-cd8f-470e-952d-ec37fceea288",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "take advantage of",
+      "meaning": "възползвам се от",
+      "example": "We took advantage of the cheap flights.",
+      "collocations": [
+        "take advantage of the offer",
+        "take full advantage of"
+      ],
+      "topic": "opinions",
+      "note": "to use a good chance well"
+    },
+    {
+      "id": "18c5b514-46ee-4718-bb71-eb0ceac7c860",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "make a reservation",
+      "meaning": "правя резервация",
+      "example": "I made a reservation at the hotel.",
+      "collocations": [
+        "make a hotel reservation",
+        "make a reservation online"
+      ],
+      "topic": "travel",
+      "note": "to arrange to have a room, seat or table kept for you"
+    },
+    {
+      "id": "9adbd8a2-66a3-40eb-9c0e-1a4a792622dd",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b1",
+      "text": "save time",
+      "meaning": "пестя време",
+      "example": "We took a taxi to save time.",
+      "collocations": [
+        "save a lot of time",
+        "save time and money"
+      ],
+      "topic": "time",
+      "note": "to need less time to do something"
+    }
+  ]
+}

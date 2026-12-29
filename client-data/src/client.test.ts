@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { canonicalJson, corpusWordId, Grade, themeEntries, type Pack, type PackDescriptor, type PackManifest } from '@wordado/core'
+import { canonicalJson, corpusWordId, Grade, MAX_PERSONAL_CARDS, parseCardFile, previewImport, themeEntries, userWordId, type CardContent, type ImportPreview, type Pack, type PackDescriptor, type PackManifest, type ParsedCard, type WordId } from '@wordado/core'
 import { describe, expect, it } from 'vitest'
-import { Client, ClientClosed } from './client'
+import { Client, ClientClosed, type ImportChoices } from './client'
 import { Database } from './database'
 import { DOC } from './documentTypes'
-import { writeLocalPatch } from './documents'
+import { getDocument, writeLocalPatch } from './documents'
 import type { SqlDriver } from './driver'
 import { nodeSqliteDriver } from './drivers/nodeSqlite'
 import type { AnswerInput } from './learner'
@@ -943,5 +943,263 @@ describe('accountIsEmpty (spec §8.6)', () => {
     const env = testEnv()
     const server = new FakeServer({ now: env.now, minProtocolVersion: 99 })
     await expect(accountIsEmpty(server, 'demo-device')).rejects.toBeInstanceOf(UpgradeRequiredError)
+  })
+})
+
+describe('personal cards', () => {
+  const PHRASE: CardContent = { type: 'phrase', text: 'break the ice', meaning: 'start a conversation' }
+  const ERROR: CardContent = { type: 'error', prompt: 'He go to school.', answer: 'He goes to school.' }
+  const fileId = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+  const fold = (s: string): string => s.toLowerCase()
+
+  /** A synced client whose server grants `plus`. */
+  async function plusClient(): Promise<{ client: Client; env: TestEnv; server: FakeServer }> {
+    const env = testEnv()
+    const server = new FakeServer({ now: () => env.now(), accountCreatedAt: env.now() - 60_000 })
+    server.setServerOwned('entitlement', '', { tier: 'plus', source: 'grant', expiresAt: null, quotas: { enrichmentPerDay: 20 } }, env.now() + 86_400_000)
+    const client = await openClient(env, server)
+    await client.sync()
+    return { client, env, server }
+  }
+
+  /** The preview and the choices of importing `cards`, as the import screen builds them. */
+  function importOf(client: Client, cards: readonly { id: string; revision?: number; source?: string; content: CardContent }[], pick: { keepBoth?: ReadonlySet<WordId>; restore?: ReadonlySet<WordId>; deleted?: ReadonlyMap<WordId, number> } = {}) {
+    const file = { format: 'wordado-cards-1', target: 'en', l1: client.l1, cards: cards.map((c) => ({ id: c.id, revision: c.revision ?? 1, ...(c.source !== undefined ? { source: c.source } : {}), ...c.content })) }
+    const parse = parseCardFile(file, { byteLength: 100, learnerL1: client.l1 })
+    if (!parse.ok) throw new Error(parse.reason)
+    const existing = new Map(
+      [...client.snapshot.cards].map(([wordId, c]) => [wordId, { revision: c.revision, deleted: false, text: c.content.type === 'phrase' ? c.content.text : c.content.prompt, type: c.content.type }]),
+    )
+    // The snapshot holds live cards only: what was deleted is known to the screen another way.
+    for (const [wordId, revision] of pick.deleted ?? []) existing.set(wordId, { revision, deleted: true, text: '', type: 'error' })
+    const keepBoth = pick.keepBoth ?? new Set<WordId>()
+    const restore = pick.restore ?? new Set<WordId>()
+    const preview = previewImport(parse, { existing, courseText: () => null, foldText: fold, keepBoth, restore })
+    const choices: ImportChoices = { cards: parse.valid, keepBoth, restore }
+    return { preview, choices }
+  }
+
+  it('adds, edits and deletes a card and publishes the cards in the snapshot', async () => {
+    const client = await openClient()
+    expect(client.snapshot.cards.size).toBe(0)
+    const id = await client.addCard(PHRASE, 'manual', client.l1)
+    expect(client.snapshot.cards.get(id)).toMatchObject({ content: PHRASE, source: 'manual', l1: 'bg', revision: 1 })
+    await client.editCard(id, { meaning: 'begin talking' })
+    expect(client.snapshot.cards.get(id)).toMatchObject({ content: { meaning: 'begin talking' }, revision: 2, editedFields: ['meaning'] })
+    await client.deleteCard(id)
+    expect(client.snapshot.cards.has(id)).toBe(false)
+    expect(await client.hasUnsynced()).toBe(true)
+  })
+
+  it('serves a new card in the session plan, so a card can be studied (design §6 point 2)', async () => {
+    const client = await openClient()
+    const id = await client.addCard(PHRASE, 'manual', client.l1)
+    expect(client.snapshot.plan?.newWords).toContain(id)
+    await client.deleteCard(id)
+    expect(client.snapshot.plan?.newWords).not.toContain(id)
+  })
+
+  it('works offline: a card added without a transport is a pending write for the next push', async () => {
+    const client = await openClient()
+    const id = await client.addCard(ERROR, 'manual', client.l1)
+    expect(await client.hasUnsynced()).toBe(true)
+    expect(client.snapshot.cards.get(id)?.content).toEqual(ERROR)
+  })
+
+  it('keeps a card across a sync to a second device', async () => {
+    const { client, env, server } = await plusClient()
+    const id = await client.addCard(PHRASE, 'manual', client.l1)
+    expect(await client.sync()).toBe('synced')
+    const other = await openClient(env, server)
+    await other.sync()
+    expect(other.snapshot.cards.get(id)?.content).toEqual(PHRASE)
+  })
+
+  it('refuses an import that would pass the limit before writing anything (INV2)', async () => {
+    const { client } = await plusClient()
+    const { preview, choices } = importOf(client, [{ id: fileId(1), content: PHRASE }])
+    const over: ImportPreview = { ...preview, liveAfter: MAX_PERSONAL_CARDS + 1, overLimit: true }
+    await expect(client.importCards(over, choices)).rejects.toMatchObject({ name: 'CardImportRefused', reason: 'over_limit' })
+    expect(client.snapshot.cards.size).toBe(0)
+    expect(await client.hasUnsynced()).toBe(false)
+  })
+
+  it('imports without the capture.import capability', async () => {
+    const client = await openClient()
+    const { preview, choices } = importOf(client, [{ id: fileId(1), content: PHRASE }])
+    expect(client.canUse('capture.import')).toBe(false)
+    await client.importCards(preview, choices)
+    expect(client.snapshot.cards.size).toBe(1)
+  })
+
+  it('applies every row of a preview in one transaction', async () => {
+    const { client } = await plusClient()
+    const { preview, choices } = importOf(client, [
+      { id: fileId(1), content: PHRASE },
+      { id: fileId(2), content: ERROR },
+    ])
+    expect(preview.counts.new).toBe(2)
+    await client.importCards(preview, choices)
+    expect([...client.snapshot.cards.keys()].sort()).toEqual([userWordId(fileId(1)), userWordId(fileId(2))])
+    expect(client.snapshot.cards.get(userWordId(fileId(1)))).toMatchObject({ source: 'import', l1: 'bg', revision: 1, editedFields: [] })
+    // Importing the same file again changes nothing (INV4).
+    const again = importOf(client, [
+      { id: fileId(1), content: PHRASE },
+      { id: fileId(2), content: ERROR },
+    ])
+    expect(again.preview.counts.unchanged).toBe(2)
+    await client.importCards(again.preview, again.choices)
+    expect(client.snapshot.cards.size).toBe(2)
+  })
+
+  it('leaves nothing changed when a row fails mid-import (INV3)', async () => {
+    const { client } = await plusClient()
+    const { preview, choices } = importOf(client, [
+      { id: fileId(1), content: PHRASE },
+      { id: fileId(2), content: ERROR },
+    ])
+    const broken: ParsedCard[] = choices.cards.map((c, i) => (i === 1 ? { ...c, content: { type: 'error', prompt: '', answer: 'x' } } : c))
+    await expect(client.importCards(preview, { ...choices, cards: broken })).rejects.toThrow()
+    expect(client.snapshot.cards.size).toBe(0)
+    expect(await client.hasUnsynced()).toBe(false)
+  })
+
+  it('updates a card but keeps the fields the learner edited, keeps both of a duplicate, and restores a deleted card', async () => {
+    const { client } = await plusClient()
+    const first = importOf(client, [{ id: fileId(1), content: { ...PHRASE, note: 'idiom' } }, { id: fileId(3), content: ERROR }])
+    await client.importCards(first.preview, first.choices)
+    const edited = userWordId(fileId(1))
+    const gone = userWordId(fileId(3))
+    await client.editCard(edited, { meaning: 'mine' })
+    await client.deleteCard(gone)
+    // The file brings revision 2 of the first card, a likely duplicate of it under a new id, and the deleted card back.
+    const deleted = new Map<WordId, number>([[gone, 1]])
+    const preview = importOf(client, [
+      { id: fileId(1), revision: 3, content: { ...PHRASE, meaning: 'theirs', note: 'newer note' } },
+      { id: fileId(2), content: { type: 'phrase', text: 'Break the Ice', meaning: 'again' } },
+      { id: fileId(3), content: ERROR },
+    ], { deleted })
+    expect(preview.preview.counts).toMatchObject({ updated: 1, duplicate: 1, deleted: 1 })
+    const keepBoth = new Set<WordId>([userWordId(fileId(2))])
+    const restore = new Set<WordId>([gone])
+    const second = importOf(client, [
+      { id: fileId(1), revision: 3, content: { ...PHRASE, meaning: 'theirs', note: 'newer note' } },
+      { id: fileId(2), content: { type: 'phrase', text: 'Break the Ice', meaning: 'again' } },
+      { id: fileId(3), content: ERROR },
+    ], { keepBoth, restore, deleted })
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(edited)).toMatchObject({ content: { meaning: 'mine', note: 'newer note' }, revision: 3, editedFields: ['meaning'] })
+    expect(client.snapshot.cards.has(userWordId(fileId(2)))).toBe(true)
+    expect(client.snapshot.cards.get(gone)?.content).toEqual(ERROR)
+  })
+
+  it('drops an optional field a newer revision took away, but keeps an edited one, and a restored card starts clean', async () => {
+    const { client } = await plusClient()
+    const first = importOf(client, [
+      { id: fileId(1), content: { ...PHRASE, example: 'old example', note: 'old note', collocations: ['break the ice'] } },
+      { id: fileId(3), content: { ...ERROR, rule: 'old rule' } },
+    ])
+    await client.importCards(first.preview, first.choices)
+    const id = userWordId(fileId(1))
+    const gone = userWordId(fileId(3))
+    await client.editCard(id, { note: 'mine' })
+    await client.deleteCard(gone)
+    const deleted = new Map<WordId, number>([[gone, 1]])
+    const cards = [
+      { id: fileId(1), revision: 3, content: { ...PHRASE } },
+      { id: fileId(3), content: ERROR },
+    ]
+    const second = importOf(client, cards, { restore: new Set<WordId>([gone]), deleted })
+    await client.importCards(second.preview, second.choices)
+    const updated = client.snapshot.cards.get(id)
+    expect(updated?.content).toEqual({ ...PHRASE, note: 'mine' })
+    expect(updated).toMatchObject({ revision: 3, editedFields: ['note'] })
+    expect(client.snapshot.cards.get(gone)?.content).toEqual(ERROR)
+  })
+
+  it('keeps the file\'s source as the card\'s deck through an update and an edit', async () => {
+    const { client } = await plusClient()
+    const first = importOf(client, [{ id: fileId(1), source: 'wiki:a1', content: PHRASE }])
+    await client.importCards(first.preview, first.choices)
+    const id = userWordId(fileId(1))
+    expect(client.snapshot.cards.get(id)?.deck).toBe('wiki:a1')
+    await client.editCard(id, { note: 'mine' })
+    expect(client.snapshot.cards.get(id)?.deck).toBe('wiki:a1')
+    const second = importOf(client, [{ id: fileId(1), revision: 3, source: 'wiki:a1', content: PHRASE }])
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(id)).toMatchObject({ deck: 'wiki:a1', content: { note: 'mine' }, editedFields: ['note'] })
+  })
+
+  it('clears the deck when a newer revision drops it', async () => {
+    const driver = nodeSqliteDriver()
+    const client = await Client.open({ driver, env: testEnv(), l1: 'bg' })
+    const first = importOf(client, [{ id: fileId(1), source: 'wiki:a1', content: PHRASE }])
+    await client.importCards(first.preview, first.choices)
+    const id = userWordId(fileId(1))
+    const second = importOf(client, [{ id: fileId(1), revision: 2, content: PHRASE }])
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(id)?.deck).toBeUndefined()
+    expect((await getDocument(driver, 'card', id))?.fields['deck']).toBeNull()
+  })
+
+  it('a card restored as the other type keeps none of its old type\'s fields', async () => {
+    const driver = nodeSqliteDriver()
+    const client = await Client.open({ driver, env: testEnv(), l1: 'bg' })
+    const old: CardContent = { ...PHRASE, example: 'e', collocations: ['break the ice'], register: 'informal', note: 'n' }
+    const first = importOf(client, [{ id: fileId(1), content: old }])
+    await client.importCards(first.preview, first.choices)
+    const id = userWordId(fileId(1))
+    await client.deleteCard(id)
+    const second = importOf(client, [{ id: fileId(1), revision: 2, content: ERROR }], { restore: new Set<WordId>([id]), deleted: new Map<WordId, number>([[id, 1]]) })
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(id)?.content).toEqual(ERROR)
+    const fields = (await getDocument(driver, 'card', id))?.fields ?? {}
+    for (const name of ['text', 'meaning', 'collocations', 'register', 'example', 'note']) expect(fields[name]).toBeNull()
+  })
+
+  it('an import stamps new cards with createdAt and keeps it through an update', async () => {
+    const env = testEnv()
+    const client = await Client.open({ driver: nodeSqliteDriver(), env, l1: 'bg' })
+    const first = importOf(client, [{ id: fileId(1), content: PHRASE }])
+    const stamped = env.now()
+    await client.importCards(first.preview, first.choices)
+    const id = userWordId(fileId(1))
+    expect(client.snapshot.cards.get(id)?.createdAt).toBe(stamped)
+    env.advance(86_400_000)
+    const second = importOf(client, [{ id: fileId(1), revision: 2, content: { ...PHRASE, note: 'n' } }])
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(id)).toMatchObject({ createdAt: stamped, revision: 2 })
+  })
+
+  it('a newer revision\'s topic replaces the old one, but a topic the learner edited is kept', async () => {
+    const { client } = await plusClient()
+    const first = importOf(client, [
+      { id: fileId(1), content: { ...PHRASE, topic: 'Travel' } },
+      { id: fileId(2), content: { ...ERROR, topic: 'Verbs' } },
+    ])
+    await client.importCards(first.preview, first.choices)
+    await client.editCard(userWordId(fileId(2)), { topic: 'Mine' })
+    const second = importOf(client, [
+      { id: fileId(1), revision: 2, content: { ...PHRASE, topic: 'Work' } },
+      { id: fileId(2), revision: 2, content: { ...ERROR, topic: 'Grammar' } },
+    ])
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(userWordId(fileId(1)))?.content).toMatchObject({ topic: 'Work' })
+    expect(client.snapshot.cards.get(userWordId(fileId(2)))?.content).toMatchObject({ topic: 'Mine' })
+  })
+
+  it('a newer revision without a topic removes it (null), and another device reads it as absent', async () => {
+    const { client, env, server } = await plusClient()
+    const first = importOf(client, [{ id: fileId(1), content: { ...PHRASE, topic: 'Travel' } }])
+    await client.importCards(first.preview, first.choices)
+    await client.sync()
+    const id = userWordId(fileId(1))
+    const second = importOf(client, [{ id: fileId(1), revision: 2, content: PHRASE }])
+    await client.importCards(second.preview, second.choices)
+    expect(client.snapshot.cards.get(id)?.content).not.toHaveProperty('topic')
+    await client.sync()
+    const other = await openClient(env, server)
+    await other.sync()
+    expect(other.snapshot.cards.get(id)?.content).not.toHaveProperty('topic')
   })
 })

@@ -31,6 +31,10 @@ export function useSettings(): ClientSnapshot['settings'] {
   return useClientSnapshot().settings
 }
 
+export function useCards(): ClientSnapshot['cards'] {
+  return useClientSnapshot().cards
+}
+
 export function useSyncStatus(): ClientSnapshot['sync'] {
   return useClientSnapshot().sync
 }

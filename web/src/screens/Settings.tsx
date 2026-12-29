@@ -193,11 +193,20 @@ function useSummaries(): Readonly<Record<SettingsSection, string | null>> {
   const setAside = setAsideList(flags, corpus).length
   const translations = (settings.l1 ?? l1) as L1
   return {
-    study: t('settings.summaryStudy', {
-      level: settings.declaredLevel,
-      count: settings.newWordLimit,
-      retention: t(`settings.retention.${settings.retention}` as MessageKey),
-    }),
+    // Cards are open to everyone but a trial, so the card count shows where the cards are.
+    study:
+      corpus?.trial == null
+        ? t('settings.summaryStudyCards', {
+            level: settings.declaredLevel,
+            words: t('settings.summaryNewWords', { count: settings.newWordLimit }),
+            cards: t('settings.summaryNewCards', { count: settings.newCardLimit }),
+            retention: t(`settings.retention.${settings.retention}` as MessageKey),
+          })
+        : t('settings.summaryStudy', {
+            level: settings.declaredLevel,
+            count: settings.newWordLimit,
+            retention: t(`settings.retention.${settings.retention}` as MessageKey),
+          }),
     words: setAside === 0 ? t('settings.summaryNone') : t('settings.summaryWords', { count: setAside }),
     audio: clips.length === 0 ? null : t('settings.audioDownloaded', { done: clips.filter((c) => cached.has(c.clipId)).length, total: clips.length }),
     reminders: account === null ? t('reminders.needAccount') : prefs ? t('settings.summaryRemindersOn', { time: toTime(prefs.minute) }) : t('reminders.off'),

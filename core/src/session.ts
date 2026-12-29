@@ -5,6 +5,8 @@ import type { WordId } from './wordId'
 /** Defaults and bounds for the learner's settings (spec §7.4). Tuning values (§15). */
 export const DEFAULT_NEW_WORD_LIMIT = 10
 export const MAX_NEW_WORD_LIMIT = 30
+export const DEFAULT_NEW_CARD_LIMIT = 5
+export const MAX_NEW_CARD_LIMIT = 20
 export const DEFAULT_REVIEW_CAP = 100
 
 export interface SessionInput {
@@ -20,6 +22,8 @@ export interface SessionInput {
   /** Desired retention, e.g. RETENTION_TARGETS.standard. */
   readonly retention: number
   readonly newWordLimit: number
+  /** New personal cards a day, apart from `newWordLimit`. */
+  readonly newCardLimit: number
   readonly reviewCap: number
   /**
    * Distinct words, introduced before today, whose first scheduled
@@ -27,12 +31,17 @@ export interface SessionInput {
    * follow-ups of words introduced today do not count.
    */
   readonly reviewsDoneToday: number
+  /** Distinct new words introduced today, card words excluded; charged against `newWordLimit`. */
   readonly newWordsDoneToday: number
   /**
    * New-word sources, each in serve order. The personal source is the words the learner chose to learn
    * (`learnQueue`); Phase 2 adds the personal dictionary's words to it.
    */
   readonly personalNew: readonly WordId[]
+  /** The new `u:` card words in daily study, in serve order; they have their own daily limit, `newCardLimit`. */
+  readonly personalCardNew: readonly WordId[]
+  /** Distinct `u:` card words introduced today; charged against `newCardLimit` only. */
+  readonly personalCardsDoneToday: number
   /** Null when no collection is active. */
   readonly collectionNew: readonly WordId[] | null
   readonly pathNew: readonly WordId[]
@@ -91,25 +100,37 @@ export function composeSession(input: SessionInput): SessionPlan {
 
   const capLeft = Math.max(0, input.reviewCap - input.reviewsDoneToday)
   const newWordsPaused = scheduled.length > capLeft
-  const limit = Math.min(Math.max(input.newWordLimit, 0), MAX_NEW_WORD_LIMIT)
-  const quota = newWordsPaused ? 0 : Math.max(0, limit - input.newWordsDoneToday)
+  const wordLimit = Math.min(Math.max(input.newWordLimit, 0), MAX_NEW_WORD_LIMIT)
+  const cardLimit = Math.min(Math.max(input.newCardLimit, 0), MAX_NEW_CARD_LIMIT)
+  const wordQuota = newWordsPaused ? 0 : Math.max(0, wordLimit - input.newWordsDoneToday)
+  const cardQuota = newWordsPaused ? 0 : Math.max(0, cardLimit - input.personalCardsDoneToday)
 
   // Only words that can still be introduced decide which source is live: a
   // collection whose remaining words are all introduced or flagged is spent,
   // and the path resumes (spec §7.4).
   const servable = (wordId: WordId) => !input.states.has(wordId) && !input.flags.has(wordId)
   const personal = input.personalNew.filter(servable)
+  const personalCards = input.personalCardNew.filter(servable)
   const collection = (input.collectionNew ?? []).filter(servable)
   const path = input.pathNew.filter(servable)
-
   // An active collection with words left takes the whole quota; the path waits.
+  const course = collection.length > 0 ? collection : path
+
+  // Each source fills from its own quota: chosen words and course words from the word limit, cards from the card limit.
   const newWords: WordId[] = []
-  for (const source of [personal, collection.length > 0 ? collection : path]) {
+  const fill = (source: readonly WordId[], quota: number) => {
+    let taken = 0
     for (const wordId of source) {
-      if (newWords.length >= quota) break
-      if (!newWords.includes(wordId)) newWords.push(wordId)
+      if (taken >= quota) break
+      if (newWords.includes(wordId)) continue
+      newWords.push(wordId)
+      taken++
     }
+    return taken
   }
+  const personalTaken = fill(personal, wordQuota)
+  fill(personalCards, cardQuota)
+  fill(course, wordQuota - personalTaken)
 
   return {
     reviews: [...scheduled.slice(0, capLeft), ...relearning].map((d) => d.wordId),

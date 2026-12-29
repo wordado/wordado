@@ -1,10 +1,11 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { ITEM_SETTLE_MS, StudyRun, type RunOptions } from '@wordado/client-data'
-import { Grade } from '@wordado/core'
+import { Grade, type CardContent, type CorpusEntry, type StudyItem } from '@wordado/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AUTO_CONTINUE_KEY, AUTO_CONTINUE_MS } from './autoContinue'
 import type { AudioPort } from '../content/audio'
 import { ClipSuperseded } from '../content/audio'
+import type { Route } from '../router'
 import { fakeAudio, finishTrial, renderWith, setup, setupTrial } from '../test/fixtures'
 import { RunView } from './RunView'
 
@@ -47,6 +48,12 @@ async function startOpening(opened: (units: readonly { readonly unitId: string }
   await press('3')
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Stop for now' })))
   return ctx
+}
+
+/** The corpus entry of an item that has one: every item these tests start from the course does. */
+function entryOf(item: StudyItem | null): CorpusEntry {
+  if (!item || !('entry' in item)) throw new Error('expected a corpus item')
+  return item.entry
 }
 
 const press = (key: string) => act(async () => void fireEvent.keyDown(document.body, { key }))
@@ -302,7 +309,7 @@ describe('RunView: flashcards', () => {
     expect(screen.queryByRole('group', { name: 'How well did you know it?' })).toBeNull()
     env.advance(ITEM_SETTLE_MS)
     await press(' ')
-    expect(screen.getByText(item.entry.translations[0]!)).toBeTruthy()
+    expect(screen.getByText(entryOf(item).translations[0]!)).toBeTruthy()
     expect(screen.getByRole('group', { name: 'How well did you know it?' })).toBeTruthy()
     env.advance(ITEM_SETTLE_MS)
     await press('4')
@@ -315,7 +322,7 @@ describe('RunView: flashcards', () => {
     const item = run.snapshot.item!
     env.advance(ITEM_SETTLE_MS)
     await press(' ')
-    const region = screen.getByRole('region', { name: item.entry.translations[0]! })
+    const region = screen.getByRole('region', { name: entryOf(item).translations[0]! })
     expect(document.activeElement).toBe(region)
   })
 })
@@ -705,7 +712,7 @@ describe('setting a word aside (spec §7.4)', () => {
     const ctx = await setup()
     const run = await StudyRun.start(ctx.client, ctx.env, { kind: 'session', mode: 'flashcard', cachedClips: () => new Set(), online: () => false })
     renderWith(<RunView run={run} kind="session" />, ctx)
-    const first = run.snapshot.item!.entry.headword
+    const first = entryOf(run.snapshot.item).headword
     more()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'I know this word' })))
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0')
@@ -802,13 +809,14 @@ describe('Learn this word (spec §7.4)', () => {
     const chosen: string[] = []
     for (let i = 0; i < 3; i += 1) {
       const item = run.snapshot.item!
+      const headword = entryOf(item).headword
       expect(screen.queryByRole('button', { name: /^Learn this word/ })).toBeNull()
       env.advance(ITEM_SETTLE_MS)
       fireEvent.click(screen.getByRole('button', { name: 'Show answer' }))
       if (i < 2) {
         env.advance(1_000)
-        await act(async () => fireEvent.click(screen.getByRole('button', { name: `Learn this word: ${item.entry.headword}` })))
-        expect(screen.getByRole('button', { name: `Will be learned: ${item.entry.headword}` })).toBeTruthy()
+        await act(async () => fireEvent.click(screen.getByRole('button', { name: `Learn this word: ${headword}` })))
+        expect(screen.getByRole('button', { name: `Will be learned: ${headword}` })).toBeTruthy()
         chosen.push(item.wordId)
       }
       env.advance(ITEM_SETTLE_MS)
@@ -928,5 +936,91 @@ describe('RunView: the end of a trial', () => {
     expect(screen.getByRole('heading', { level: 1 }).id).toBe('done-title')
     expect(screen.queryByText('You have started every word of the demo.')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull()
+  })
+})
+
+describe('RunView: personal cards', () => {
+  async function practiseCards(...contents: CardContent[]) {
+    return practiseOwn(undefined, ...contents)
+  }
+  async function practiseOwn(ownCards: { readonly again: Route } | undefined, ...contents: CardContent[]) {
+    const audio = fakeAudio()
+    const ctx = await setup({ audio })
+    for (const content of contents) await ctx.client.addCard(content, 'manual', 'bg')
+    const run = await StudyRun.start(ctx.client, ctx.env, { kind: 'practice', mode: 'flashcard', scope: { kind: 'cards', id: '' }, cachedClips: () => new Set(), online: () => false })
+    renderWith(<RunView run={run} kind="practice" ownCards={ownCards} />, ctx)
+    return { ...ctx, run }
+  }
+  async function finishRun(env: { advance(ms: number): void }) {
+    env.advance(ITEM_SETTLE_MS)
+    await press(' ')
+    env.advance(ITEM_SETTLE_MS)
+    await press('3')
+    const stop = screen.queryByRole('button', { name: 'Stop for now' })
+    if (stop) await act(async () => fireEvent.click(stop))
+  }
+
+  it('after practising my cards, leads back to My cards and practises them again', async () => {
+    const { env } = await practiseOwn({ again: { name: 'practice-words', mode: 'flashcard', cards: true } }, phrase)
+    await finishRun(env)
+    expect(screen.getByRole('link', { name: 'Back to My cards' }).getAttribute('href')).toBe('/cards')
+    expect(screen.getByRole('link', { name: 'Practise more' }).getAttribute('href')).toBe('/practice/words?scope=cards&mode=flashcard')
+  })
+
+  it('keeps a mistakes run in the mistakes scope', async () => {
+    const { env } = await practiseOwn({ again: { name: 'practice-words', mode: 'flashcard', mistakes: true } }, mistake)
+    await finishRun(env)
+    expect(screen.getByRole('link', { name: 'Back to My cards' }).getAttribute('href')).toBe('/cards')
+    expect(screen.getByRole('link', { name: 'Practise more' }).getAttribute('href')).toBe('/practice/words?scope=mistakes&mode=flashcard')
+  })
+  const phrase: CardContent = { type: 'phrase', text: 'break the ice', meaning: 'започвам разговор', note: 'A first meeting.' }
+  const mistake: CardContent = { type: 'error', prompt: 'Say: I am agree', answer: 'I agree', mistake: 'I am agree' }
+
+  it('shows the card face with the "My card" label, and does not touch an entry the card does not have', async () => {
+    await practiseCards(phrase)
+    expect(screen.getByText('My card')).toBeTruthy()
+    expect(screen.getByText('започвам разговор')).toBeTruthy()
+    expect(document.querySelector('.above-level')).toBeNull()
+  })
+
+  it('reveals and rates by keyboard, and the answer is counted', async () => {
+    const { run, env } = await practiseCards(phrase)
+    env.advance(ITEM_SETTLE_MS)
+    await press(' ')
+    expect(screen.getByRole('region', { name: 'break the ice' })).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'break the ice' }))
+    env.advance(ITEM_SETTLE_MS)
+    await press('3')
+    expect(run.snapshot.answered).toBe(1)
+  })
+
+  it('shows a mistake card with its answer first and the old mistake marked wrong', async () => {
+    const { env } = await practiseCards(mistake)
+    expect(screen.getByText('Say: I am agree')).toBeTruthy()
+    env.advance(ITEM_SETTLE_MS)
+    await press(' ')
+    expect(screen.getByRole('region', { name: 'I agree' }).querySelector('.is-wrong')?.textContent).toBe('incorrect: I am agree')
+  })
+
+  it('keeps Known and Not now in the ⋯ menu but offers no way to report the card', async () => {
+    await practiseCards(phrase)
+    more()
+    expect(screen.getByRole('button', { name: 'I know this word' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Report this word' })).toBeNull()
+  })
+
+  it('offers "Learn this word" on a card that was never started, by the card’s own text', async () => {
+    const { env } = await practiseCards(phrase)
+    env.advance(ITEM_SETTLE_MS)
+    await press(' ')
+    expect(screen.getByRole('button', { name: 'Learn this word: break the ice' })).toBeTruthy()
+  })
+
+  it('still labels and reports a corpus word as before', async () => {
+    await start('flashcard')
+    expect(screen.queryByText('My card')).toBeNull()
+    more()
+    expect(screen.getByRole('button', { name: 'Report this word' })).toBeTruthy()
   })
 })

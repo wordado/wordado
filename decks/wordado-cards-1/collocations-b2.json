@@ -1,0 +1,920 @@
+{
+  "format": "wordado-cards-1",
+  "exportedAt": "2026-12-26T00:00:00Z",
+  "target": "en",
+  "l1": "bg",
+  "cards": [
+    {
+      "id": "1cfca91e-b5ac-41b3-912c-163878d31e3f",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "raise awareness",
+      "meaning": "повишавам осведомеността",
+      "example": "The campaign aims to raise awareness of the problem.",
+      "collocations": [
+        "raise public awareness",
+        "raise awareness about health"
+      ],
+      "topic": "opinions",
+      "note": "to make people know about an issue"
+    },
+    {
+      "id": "39ad78d1-63d8-446a-a0e1-8f5377dc77ec",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "draw a conclusion",
+      "meaning": "правя извод",
+      "example": "It is too early to draw a conclusion.",
+      "collocations": [
+        "draw a clear conclusion",
+        "draw a conclusion from the facts"
+      ],
+      "topic": "opinions",
+      "note": "to decide what is true from the facts"
+    },
+    {
+      "id": "2a0d26e9-7dbb-42cf-bcea-59ff1d6bc86a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "reach an agreement",
+      "meaning": "постигам споразумение",
+      "example": "The two sides reached an agreement last night.",
+      "collocations": [
+        "reach an agreement quickly",
+        "reach an agreement on price"
+      ],
+      "topic": "work",
+      "note": "to agree after talking"
+    },
+    {
+      "id": "59c13dbd-1289-4ebd-b6ac-d9d8a7e1e149",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "take responsibility",
+      "meaning": "поемам отговорност",
+      "example": "He took responsibility for the mistake.",
+      "collocations": [
+        "take full responsibility",
+        "take responsibility for your actions"
+      ],
+      "topic": "work",
+      "note": "to accept that something is your duty or fault"
+    },
+    {
+      "id": "bf0145b8-f53a-4b92-8607-98c21e8ca355",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "a heated debate",
+      "meaning": "разгорещен спор",
+      "example": "There was a heated debate about the new law.",
+      "collocations": [
+        "a heated debate over money",
+        "a heated debate in parliament"
+      ],
+      "topic": "opinions",
+      "note": "a very angry discussion"
+    },
+    {
+      "id": "12fff57d-bfd0-425b-88bf-5e51420dfad2",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "bear in mind",
+      "meaning": "имам предвид",
+      "example": "Bear in mind that the shop closes early.",
+      "collocations": [
+        "bear in mind the cost",
+        "bear in mind the risks"
+      ],
+      "topic": "opinions",
+      "note": "to remember and consider something"
+    },
+    {
+      "id": "bc49896d-3ba3-4cd1-b144-97e04ac10a5e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "meet the requirements",
+      "meaning": "отговарям на изискванията",
+      "example": "The candidate meets all the requirements.",
+      "collocations": [
+        "meet the requirements for a job",
+        "fail to meet the requirements"
+      ],
+      "register": "formal",
+      "topic": "work",
+      "note": "to have what is needed"
+    },
+    {
+      "id": "df28f364-3ba5-40d8-bbc4-370ed15679af",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "conduct a survey",
+      "meaning": "провеждам анкета",
+      "example": "The students conducted a survey of local shops.",
+      "collocations": [
+        "conduct a survey online",
+        "conduct a short survey"
+      ],
+      "register": "formal",
+      "topic": "study",
+      "note": "to carry out a set of questions to people"
+    },
+    {
+      "id": "0c517240-a5c6-49b8-a3e0-255f74f830c8",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "boost the economy",
+      "meaning": "стимулирам икономиката",
+      "example": "Tourism helps to boost the economy.",
+      "collocations": [
+        "boost the local economy",
+        "boost the economy quickly"
+      ],
+      "topic": "money",
+      "note": "to make the economy stronger"
+    },
+    {
+      "id": "2dc10582-b761-4f72-b6ff-078b237be634",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "face a challenge",
+      "meaning": "изправям се пред предизвикателство",
+      "example": "The team faces a big challenge this year.",
+      "collocations": [
+        "face a difficult challenge",
+        "face a challenge together"
+      ],
+      "topic": "problems",
+      "note": "to have to deal with something difficult"
+    },
+    {
+      "id": "112b6509-987a-455d-909f-b65e6eb11d29",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "pose a threat",
+      "meaning": "представлявам заплаха",
+      "example": "Pollution poses a threat to the river.",
+      "collocations": [
+        "pose a serious threat",
+        "pose a threat to health"
+      ],
+      "register": "formal",
+      "topic": "problems",
+      "note": "to be a danger"
+    },
+    {
+      "id": "2ef99200-53fa-4941-a6e7-cf02c24094cb",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "bridge the gap",
+      "meaning": "преодолявам разликата",
+      "example": "New courses help bridge the gap between school and work.",
+      "collocations": [
+        "bridge the gap between rich and poor",
+        "bridge the gap in skills"
+      ],
+      "topic": "opinions",
+      "note": "to reduce a big difference"
+    },
+    {
+      "id": "afd243e7-9771-40e6-a467-03fd4937165b",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "strike a balance",
+      "meaning": "намирам баланс",
+      "example": "It is hard to strike a balance between work and rest.",
+      "collocations": [
+        "strike the right balance",
+        "strike a balance between cost and quality"
+      ],
+      "topic": "daily life",
+      "note": "to find a fair middle way"
+    },
+    {
+      "id": "aa485db6-71a5-4c98-9580-fb57d66213c8",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "make a compromise",
+      "meaning": "правя компромис",
+      "example": "We made a compromise on the price.",
+      "collocations": [
+        "make a compromise with someone",
+        "reach a compromise"
+      ],
+      "topic": "opinions",
+      "note": "to accept less than you wanted"
+    },
+    {
+      "id": "05cf5e32-4fb6-462d-9aaf-07e5d1acb562",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "shed light on",
+      "meaning": "хвърлям светлина върху",
+      "example": "The report sheds light on the causes of the crisis.",
+      "collocations": [
+        "shed new light on a problem",
+        "shed light on the truth"
+      ],
+      "register": "formal",
+      "topic": "opinions",
+      "note": "to explain something that was unclear"
+    },
+    {
+      "id": "d6c98af3-aed7-43f9-ae23-de5eff52fa85",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "come to terms with",
+      "meaning": "примирявам се с",
+      "example": "She is coming to terms with the loss.",
+      "collocations": [
+        "come to terms with a change",
+        "come to terms with the past"
+      ],
+      "topic": "feelings",
+      "note": "to accept a difficult situation"
+    },
+    {
+      "id": "fc40114f-9283-40dc-aa64-80905576d8bb",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "lay the foundations",
+      "meaning": "поставям основите",
+      "example": "Early schooling lays the foundations for later study.",
+      "collocations": [
+        "lay the foundations for success",
+        "lay the foundations of a career"
+      ],
+      "register": "formal",
+      "topic": "study",
+      "note": "to prepare the base for something"
+    },
+    {
+      "id": "51334362-6fed-4fe0-b0ec-fba1e0821d12",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "hold a grudge",
+      "meaning": "тая злоба",
+      "example": "He still holds a grudge against his old boss.",
+      "collocations": [
+        "hold a grudge for years",
+        "never hold a grudge"
+      ],
+      "topic": "feelings",
+      "note": "to stay angry about something from the past"
+    },
+    {
+      "id": "f3a6e592-9f91-43a1-8e69-ffedfb742add",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "turn a blind eye",
+      "meaning": "затварям си очите (за)",
+      "example": "The manager turned a blind eye to the late arrivals.",
+      "collocations": [
+        "turn a blind eye to a problem",
+        "turn a blind eye to crime"
+      ],
+      "topic": "opinions",
+      "note": "to ignore something on purpose"
+    },
+    {
+      "id": "599efba6-4199-4155-910d-2c48d84859ee",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "pay a compliment",
+      "meaning": "правя комплимент",
+      "example": "He paid her a compliment on her speech.",
+      "collocations": [
+        "pay someone a compliment",
+        "pay a nice compliment"
+      ],
+      "topic": "people",
+      "note": "to say something nice about someone"
+    },
+    {
+      "id": "40b83aff-545d-42e4-9eb1-b3a7a5e3e34f",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "an in-depth analysis",
+      "meaning": "задълбочен анализ",
+      "example": "The paper offers an in-depth analysis of the market.",
+      "collocations": [
+        "an in-depth analysis of the data",
+        "an in-depth analysis of the causes"
+      ],
+      "register": "formal",
+      "topic": "study",
+      "note": "a very detailed study of something"
+    },
+    {
+      "id": "4e495389-300f-4a55-ad8e-41463cea4e0b",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "a sharp increase",
+      "meaning": "рязко увеличение",
+      "example": "There was a sharp increase in prices.",
+      "collocations": [
+        "a sharp increase in sales",
+        "a sharp increase last year"
+      ],
+      "topic": "money",
+      "note": "a sudden large rise"
+    },
+    {
+      "id": "4e8304b4-e932-4032-b79d-2640bb8e5fa4",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "a steady decline",
+      "meaning": "постоянен спад",
+      "example": "The town has seen a steady decline in jobs.",
+      "collocations": [
+        "a steady decline in numbers",
+        "a steady decline over ten years"
+      ],
+      "topic": "money",
+      "note": "a slow and regular fall"
+    },
+    {
+      "id": "fd3b342d-ba2b-40f0-94d9-3f8b77beb09a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "a vicious circle",
+      "meaning": "омагьосан кръг",
+      "example": "Debt and stress create a vicious circle.",
+      "collocations": [
+        "break out of a vicious circle",
+        "a vicious circle of debt"
+      ],
+      "topic": "problems",
+      "note": "a bad situation that keeps repeating"
+    },
+    {
+      "id": "594f36f7-28c1-46cf-a79e-2ff4c5ad8c85",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "a growing concern",
+      "meaning": "нарастваща загриженост",
+      "example": "Noise is a growing concern for residents.",
+      "collocations": [
+        "a growing concern among parents",
+        "a growing concern for experts"
+      ],
+      "topic": "problems",
+      "note": "a worry that becomes bigger"
+    },
+    {
+      "id": "03de0275-e53c-4a7a-b567-a6ff11f7fe66",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "a stark contrast",
+      "meaning": "рязък контраст",
+      "example": "There is a stark contrast between the two towns.",
+      "collocations": [
+        "a stark contrast between rich and poor",
+        "in stark contrast to"
+      ],
+      "topic": "opinions",
+      "note": "a very clear difference"
+    },
+    {
+      "id": "6246d335-7dea-4ebe-ab92-41e9cea2f7ed",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "widely believed",
+      "meaning": "широко смятан (за)",
+      "example": "It is widely believed that sleep helps memory.",
+      "collocations": [
+        "widely believed to be true",
+        "it is widely believed that"
+      ],
+      "topic": "opinions",
+      "note": "thought true by many people"
+    },
+    {
+      "id": "d4329c5e-c9fc-469f-be43-2c7d35ecbee0",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "deeply rooted",
+      "meaning": "дълбоко вкоренен",
+      "example": "The habit is deeply rooted in the culture.",
+      "collocations": [
+        "deeply rooted in tradition",
+        "a deeply rooted belief"
+      ],
+      "topic": "opinions",
+      "note": "very strongly established"
+    },
+    {
+      "id": "b150bca7-0667-4d85-a7ac-c8401d875766",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "highly motivated",
+      "meaning": "силно мотивиран",
+      "example": "The new staff are highly motivated.",
+      "collocations": [
+        "highly motivated students",
+        "highly motivated and hardworking"
+      ],
+      "topic": "work",
+      "note": "having a strong wish to succeed"
+    },
+    {
+      "id": "9cac957d-17ff-44cd-9978-0cc64396dd03",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "fully aware",
+      "meaning": "напълно наясно",
+      "example": "She is fully aware of the risks.",
+      "collocations": [
+        "fully aware of the problem",
+        "fully aware of the facts"
+      ],
+      "topic": "opinions",
+      "note": "knowing everything about something"
+    },
+    {
+      "id": "78a09e1c-c7f7-4377-b373-ad244f96ace3",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "bitterly disappointed",
+      "meaning": "горчиво разочарован",
+      "example": "He was bitterly disappointed by the result.",
+      "collocations": [
+        "bitterly disappointed with the service",
+        "feel bitterly disappointed"
+      ],
+      "topic": "feelings",
+      "note": "very sad because things were worse than hoped"
+    },
+    {
+      "id": "b8090abf-8724-4baf-b5db-ab72c1557e80",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "perfectly reasonable",
+      "meaning": "напълно разумен",
+      "example": "Her request is perfectly reasonable.",
+      "collocations": [
+        "a perfectly reasonable price",
+        "perfectly reasonable behaviour"
+      ],
+      "topic": "opinions",
+      "note": "completely fair and sensible"
+    },
+    {
+      "id": "524ced59-6165-4770-b2a4-289d4ebc9d76",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "a wide range of",
+      "meaning": "широк спектър от",
+      "example": "The shop sells a wide range of goods.",
+      "collocations": [
+        "a wide range of choices",
+        "a wide range of ages"
+      ],
+      "topic": "shopping",
+      "note": "many different kinds of something"
+    },
+    {
+      "id": "3b802fa9-0040-4104-92e6-9b9de05fbd4e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "earn someone's trust",
+      "meaning": "спечелвам доверието на някого",
+      "example": "It takes time to earn someone's trust.",
+      "collocations": [
+        "earn the trust of colleagues",
+        "earn public trust"
+      ],
+      "topic": "people",
+      "note": "to make someone believe that you are honest"
+    },
+    {
+      "id": "d761a49e-98de-4160-aa02-35934b5ed964",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "a breath of fresh air",
+      "meaning": "глътка свеж въздух",
+      "example": "The new teacher was a breath of fresh air.",
+      "collocations": [
+        "a real breath of fresh air",
+        "need a breath of fresh air"
+      ],
+      "topic": "feelings",
+      "note": "something new and pleasant"
+    },
+    {
+      "id": "8b9ef02f-14d0-4606-9d7e-757b7df4e420",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "the pros and cons",
+      "meaning": "плюсовете и минусите",
+      "example": "Let's weigh the pros and cons of the plan.",
+      "collocations": [
+        "list the pros and cons",
+        "consider the pros and cons"
+      ],
+      "topic": "opinions",
+      "note": "the good and bad points of something"
+    },
+    {
+      "id": "98564a16-dbad-43a1-81ff-d9ad093da39e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "a matter of opinion",
+      "meaning": "въпрос на мнение",
+      "example": "Which film is better is a matter of opinion.",
+      "collocations": [
+        "purely a matter of opinion",
+        "just a matter of opinion"
+      ],
+      "topic": "opinions",
+      "note": "something people may judge differently"
+    },
+    {
+      "id": "41bc4bb4-be8c-4ecc-9910-002607cd4083",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "in the long run",
+      "meaning": "в дългосрочен план",
+      "example": "Saving money pays off in the long run.",
+      "collocations": [
+        "cheaper in the long run",
+        "worth it in the long run"
+      ],
+      "topic": "time",
+      "note": "after a long time, in the end"
+    },
+    {
+      "id": "abccbef5-8b77-4a98-9157-0914dcdfa25e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "at the expense of",
+      "meaning": "за сметка на",
+      "example": "He worked hard at the expense of his health.",
+      "collocations": [
+        "at the expense of quality",
+        "at the expense of others"
+      ],
+      "register": "formal",
+      "topic": "opinions",
+      "note": "with a loss or harm to something else"
+    },
+    {
+      "id": "736bb03d-8a04-4874-9ad9-fea8c2f138d7",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "on the verge of",
+      "meaning": "на ръба на",
+      "example": "The company is on the verge of closing.",
+      "collocations": [
+        "on the verge of tears",
+        "on the verge of success"
+      ],
+      "topic": "problems",
+      "note": "very close to something happening"
+    },
+    {
+      "id": "e70e1902-e0d5-43fc-b133-b1caf1beec8f",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "under the circumstances",
+      "meaning": "при тези обстоятелства",
+      "example": "Under the circumstances, we did well.",
+      "collocations": [
+        "understandable under the circumstances",
+        "do well under the circumstances"
+      ],
+      "register": "formal",
+      "topic": "opinions",
+      "note": "given the situation"
+    },
+    {
+      "id": "9ff97877-b3ad-4604-9e48-a231662cc306",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "take into account",
+      "meaning": "вземам предвид",
+      "example": "You must take the cost into account.",
+      "collocations": [
+        "take the risks into account",
+        "take everything into account"
+      ],
+      "topic": "opinions",
+      "note": "to consider something when deciding"
+    },
+    {
+      "id": "3c71ee89-85c2-40c1-9a03-1053f0b90773",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "come to a halt",
+      "meaning": "спирам напълно",
+      "example": "The traffic came to a halt on the bridge.",
+      "collocations": [
+        "come to a sudden halt",
+        "come to a complete halt"
+      ],
+      "topic": "travel",
+      "note": "to stop moving"
+    },
+    {
+      "id": "141ae1da-0643-46cd-8fcd-82713317d768",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "put an end to",
+      "meaning": "слагам край на",
+      "example": "The new law put an end to the practice.",
+      "collocations": [
+        "put an end to a rumour",
+        "put an end to the fighting"
+      ],
+      "topic": "problems",
+      "note": "to stop something completely"
+    },
+    {
+      "id": "18452df7-5e3d-46dc-b4f7-1849c564943a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "set an example",
+      "meaning": "давам пример",
+      "example": "Parents should set an example for their children.",
+      "collocations": [
+        "set a good example",
+        "set an example for others"
+      ],
+      "topic": "people",
+      "note": "to behave in a way others can copy"
+    },
+    {
+      "id": "66afd724-4beb-488c-b750-b0eba69b3de3",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "make a contribution",
+      "meaning": "допринасям",
+      "example": "She made a great contribution to the project.",
+      "collocations": [
+        "make a valuable contribution",
+        "make a contribution to science"
+      ],
+      "topic": "work",
+      "note": "to give something useful to a group"
+    },
+    {
+      "id": "0da5a51a-eddf-4cf6-8c9d-5d5b33627b84",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "hold a belief",
+      "meaning": "имам убеждението (че)",
+      "example": "Many people hold the belief that money brings joy.",
+      "collocations": [
+        "hold a strong belief",
+        "hold a belief for years"
+      ],
+      "register": "formal",
+      "topic": "opinions",
+      "note": "to think something is true"
+    },
+    {
+      "id": "98a3aba5-5bd1-4f2f-b5e1-d7f962f3ac87",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "break the news",
+      "meaning": "съобщавам лошата новина",
+      "example": "The doctor broke the news to the family.",
+      "collocations": [
+        "break the news gently",
+        "break the bad news"
+      ],
+      "topic": "communication",
+      "note": "to tell someone bad news"
+    },
+    {
+      "id": "3add0c7d-8551-4b30-b2f5-e5ea8b60a47d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "run a risk",
+      "meaning": "излагам се на риск",
+      "example": "You run a risk if you drive tired.",
+      "collocations": [
+        "run a serious risk",
+        "run the risk of failure"
+      ],
+      "topic": "problems",
+      "note": "to be in a situation where something bad may happen"
+    },
+    {
+      "id": "8989afbd-9473-44cf-9e65-0273743cba6b",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "reach a verdict",
+      "meaning": "стигам до присъда / решение (вердикт)",
+      "example": "The jury reached a verdict after two days.",
+      "collocations": [
+        "reach a unanimous verdict",
+        "reach a verdict quickly"
+      ],
+      "register": "formal",
+      "topic": "opinions",
+      "note": "to decide in a court"
+    },
+    {
+      "id": "2c66facb-8570-45bf-8bb4-74e4fd364b88",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "gain access to",
+      "meaning": "получавам достъп до",
+      "example": "Students gain access to the library after enrolling.",
+      "collocations": [
+        "gain access to information",
+        "gain access to the building"
+      ],
+      "register": "formal",
+      "topic": "study",
+      "note": "to become able to enter or use something"
+    },
+    {
+      "id": "0c24661c-8724-4403-96f5-2cabc6a45851",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "make a distinction",
+      "meaning": "правя разлика",
+      "example": "It is important to make a distinction between fact and opinion.",
+      "collocations": [
+        "make a clear distinction",
+        "make a distinction between two things"
+      ],
+      "topic": "opinions",
+      "note": "to show the difference between things"
+    },
+    {
+      "id": "af39b073-2d44-42a7-942b-dabb1c66cde1",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "keep a low profile",
+      "meaning": "не се набивам на очи",
+      "example": "After the scandal, he kept a low profile.",
+      "collocations": [
+        "keep a low profile at work",
+        "keep a low profile for a while"
+      ],
+      "topic": "people",
+      "note": "to avoid attention"
+    },
+    {
+      "id": "dc1d0596-52e5-4850-8a69-7df2c0878e74",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "cut corners",
+      "meaning": "пестя за сметка на качеството",
+      "example": "They cut corners to save money.",
+      "collocations": [
+        "cut corners on safety",
+        "cut corners to finish early"
+      ],
+      "topic": "work",
+      "note": "to do something badly to save time or money"
+    },
+    {
+      "id": "885a09d7-0caa-4186-87fb-0122f33a30e9",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "stand a chance",
+      "meaning": "имам шанс",
+      "example": "The small team stands a chance of winning.",
+      "collocations": [
+        "stand a good chance",
+        "not stand a chance"
+      ],
+      "topic": "opinions",
+      "note": "to have some hope of success"
+    },
+    {
+      "id": "f4bad428-62e2-4c15-8f44-27c3e72405cb",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "break the habit",
+      "meaning": "отказвам се от навик",
+      "example": "It is hard to break the habit of snacking.",
+      "collocations": [
+        "break a bad habit",
+        "try to break the habit"
+      ],
+      "topic": "health",
+      "note": "to stop doing something you do often"
+    },
+    {
+      "id": "a2ff5895-121f-4e2c-a5fa-83a31dbbe1f7",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "beyond doubt",
+      "meaning": "извън съмнение",
+      "example": "The facts are beyond doubt.",
+      "collocations": [
+        "proved beyond doubt",
+        "beyond reasonable doubt"
+      ],
+      "register": "formal",
+      "topic": "opinions",
+      "note": "completely certain"
+    },
+    {
+      "id": "1a54fad0-d9c1-4efa-82aa-29dfa632846f",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "severe weather",
+      "meaning": "екстремно време / тежки метеорологични условия",
+      "example": "Severe weather closed the airport.",
+      "collocations": [
+        "severe weather warnings",
+        "severe weather in winter"
+      ],
+      "topic": "daily life",
+      "note": "very bad weather conditions"
+    },
+    {
+      "id": "22a2632e-ce8d-4186-85a8-d6b46a1d383d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "a mixed reaction",
+      "meaning": "смесени реакции",
+      "example": "The plan met with a mixed reaction.",
+      "collocations": [
+        "receive a mixed reaction",
+        "a mixed reaction from critics"
+      ],
+      "topic": "opinions",
+      "note": "some people like and some dislike something"
+    },
+    {
+      "id": "2f407b4b-e2e9-44d6-8695-00061259bfaf",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:collocations-b2",
+      "text": "take the initiative",
+      "meaning": "поемам инициативата",
+      "example": "She took the initiative and called the client.",
+      "collocations": [
+        "take the initiative in a meeting",
+        "take the initiative at work"
+      ],
+      "topic": "work",
+      "note": "to act first without waiting to be told"
+    }
+  ]
+}

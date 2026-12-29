@@ -44,6 +44,8 @@ describe('checkDocumentWrite', () => {
     ['settings under a key', write('settings', 'x', { newWordLimit: 5 })],
     ['an out-of-range setting', write('settings', '', { newWordLimit: 99 })],
     ['an unknown setting', write('settings', '', { theme: 'dark' })],
+    ['a card limit out of range', write('settings', '', { newCardLimit: 21 })],
+    ['a study deck that is not a deck name', write('settings', '', { studyDecks: ['Basics'] })],
     ['a flag on something that is not a word', write('word_flag', 'hello', { flag: 'known' })],
     ['an unknown flag', write('word_flag', 'c:hello-1', { flag: 'easy' })],
     ['an unknown flag field', write('word_flag', 'c:hello-1', { flag: 'known', note: 'x' })],
@@ -83,6 +85,37 @@ describe('checkDocumentWrite', () => {
     expect(checkDocumentWrite(reportWrite({ l1: 'es' })).ok).toBe(true)
     expect(checkDocumentWrite(reportWrite({})).ok).toBe(true)
     expect(checkDocumentWrite(reportWrite({ l1: 'xx' })).ok).toBe(false)
+  })
+})
+
+describe('the card settings', () => {
+  it('accepts the new settings and names an out-of-range one', () => {
+    expect(checkDocumentWrite(write('settings', '', { newCardLimit: 3, studyDecks: ['basics'] }))).toMatchObject({ ok: true })
+    expect(checkDocumentWrite(write('settings', '', { newCardLimit: 21 }))).toMatchObject({ ok: false, errors: ['invalid setting newCardLimit'] })
+    expect(checkDocumentWrite(write('settings', '', { studyDecks: 'basics' }))).toMatchObject({ ok: false, errors: ['invalid setting studyDecks'] })
+  })
+})
+
+describe('card documents', () => {
+  const card = { type: 'phrase', text: 'break the ice', meaning: 'start a conversation', source: 'manual', l1: 'de', revision: 1 }
+  it('accepts a card on a user word ID, and its tombstone', () => {
+    expect(checkDocumentWrite(write('card', 'u:0b6f', card))).toEqual({ ok: true })
+    expect(checkDocumentWrite(write('card', 'u:0b6f', {}, true))).toEqual({ ok: true })
+    expect(SERVER_OWNED_DOCUMENT_TYPES.has(DOCUMENT_TYPES.card)).toBe(false)
+  })
+  it('refuses a key that is not a user word ID', () => {
+    expect(checkDocumentWrite(write('card', 'c:hello-1', card))).toMatchObject({ ok: false, errors: ['a card key must be a user word ID'] })
+    expect(checkDocumentWrite(write('card', '', card))).toMatchObject({ ok: false, errors: ['a card key must be a user word ID'] })
+    expect(checkDocumentWrite(write('card', 'rep-1', card))).toMatchObject({ ok: false, reason: 'invalid' })
+  })
+  it('refuses bad fields, an empty write that is not a tombstone, and a document that is too large', () => {
+    expect(checkDocumentWrite(write('card', 'u:0b6f', { ...card, text: '' }))).toMatchObject({ ok: false, reason: 'invalid' })
+    expect(checkDocumentWrite(write('card', 'u:0b6f', { ...card, l1: 'xx' }))).toMatchObject({ ok: false, reason: 'invalid' })
+    expect(checkDocumentWrite(write('card', 'u:0b6f', {}))).toMatchObject({ ok: false, reason: 'invalid' })
+    expect(checkDocumentWrite(write('card', 'u:0b6f', { ...card, padding: 'x'.repeat(MAX_DOCUMENT_BYTES) }))).toMatchObject({ ok: false, reason: 'invalid' })
+  })
+  it('still refuses a type it does not know', () => {
+    expect(checkDocumentWrite(write('cards', 'u:0b6f', card))).toMatchObject({ ok: false, errors: ['unknown document type cards'] })
   })
 })
 

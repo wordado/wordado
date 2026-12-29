@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { corpusWordId, DEFAULT_SETTINGS, Grade, loadCorpus, themeEntries, validatePack, type CefrLevel, type Corpus, type WordFlag, type WordId } from '@wordado/core'
+import { corpusWordId, DEFAULT_SETTINGS, Grade, loadCorpus, themeEntries, userWordId, validatePack, type Card, type CefrLevel, type Corpus, type WordFlag, type WordId } from '@wordado/core'
 import { describe, expect, it } from 'vitest'
 import { Database } from './database'
 import { nodeSqliteDriver } from './drivers/nodeSqlite'
 import { appendAnswer, loadLearner, type AnswerInput, type Learner } from './learner'
 import { ensureDevice } from './meta'
 import { migrate } from './schema'
-import { availableModes, dayCompleteInput, entryOf, newUnlocks, pathView, progressView, sessionPlan, type StudyContext } from './study'
+import { availableModes, cardsProgress, dayCompleteInput, entryOf, newUnlocks, pathView, progressView, sessionPlan, type StudyContext } from './study'
 import { openTrialClient, trialCorpus } from './testing/sample'
 import { testEnv, type TestEnv } from './testing/testEnv'
 
@@ -78,6 +78,130 @@ describe('sessionPlan', () => {
     await learnUnit(db, env, learner, 'a1-01')
     expect(newUnlocks(ctx({ now: env.now() }))).toEqual(['a1-01', 'a1-02'])
     expect(newUnlocks(ctx({ now: env.now(), unlocked: new Set(['a1-01', 'a1-02']) }))).toEqual([])
+  })
+})
+
+const phraseCard = (n: number): Card => ({
+  wordId: userWordId(`00000000-0000-4000-8000-00000000000${n}`),
+  content: { type: 'phrase', text: `phrase ${n}`, meaning: `meaning ${n}` },
+  source: 'manual',
+  l1: 'bg',
+  revision: 1,
+  editedFields: [],
+})
+
+describe('sessionPlan with personal cards (S1, S2)', () => {
+  const cardMap = (...cards: Card[]) => new Map<WordId, Card>(cards.map((c) => [c.wordId, c]))
+
+  it('serves a new card, one with no state and no flag, in the plan', async () => {
+    const { ctx } = await setup()
+    const [a, b] = [phraseCard(1), phraseCard(2)]
+    const plan = sessionPlan(ctx({ cards: cardMap(a, b), settings: { ...DEFAULT_SETTINGS, newWordLimit: 10 } }))
+    expect(plan.newWords).toContain(a.wordId)
+    expect(plan.newWords).toContain(b.wordId)
+    expect(plan.newWords.indexOf(a.wordId)).toBeLessThan(plan.newWords.indexOf(b.wordId))
+  })
+
+  it('leaves out a card with a flag, and one that is not a live card', async () => {
+    const { ctx } = await setup()
+    const [flagged, live] = [phraseCard(1), phraseCard(2)]
+    const gone = phraseCard(3)
+    const plan = sessionPlan(ctx({ cards: cardMap(flagged, live), flags: new Map<WordId, WordFlag>([[flagged.wordId, 'known']]) }))
+    expect(plan.newWords).toContain(live.wordId)
+    expect(plan.newWords).not.toContain(flagged.wordId)
+    expect(plan.newWords).not.toContain(gone.wordId)
+  })
+
+  it('does not serve a card that has review state as new, and reviews it when due', async () => {
+    const { db, env, learner, ctx } = await setup()
+    const card = phraseCard(1)
+    await appendAnswer(db, env, learner, answer(card.wordId, { mode: 'flashcard', direction: 'l1_to_en' }))
+    expect(sessionPlan(ctx({ cards: cardMap(card), now: env.now() })).newWords).not.toContain(card.wordId)
+    env.advance(3 * 86_400_000)
+    expect(sessionPlan(ctx({ cards: cardMap(card), now: env.now() })).reviews).toContain(card.wordId)
+  })
+
+  const isCard = (id: string) => id.startsWith('u:')
+  const flash = { mode: 'flashcard', direction: 'l1_to_en' } as const
+
+  it('serves cards up to New cards a day and course words up to New words a day', async () => {
+    const { db, env, learner, ctx } = await setup()
+    const cards = [1, 2, 3, 4, 5, 6].map(phraseCard)
+    const settings = { ...DEFAULT_SETTINGS, newWordLimit: 4, newCardLimit: 2 }
+    const first = sessionPlan(ctx({ cards: cardMap(...cards), settings }))
+    expect(first.newWords.filter(isCard)).toHaveLength(2)
+    expect(first.newWords.filter((id) => !isCard(id))).toHaveLength(4)
+    await appendAnswer(db, env, learner, answer(cards[0]!.wordId, flash))
+    const after = sessionPlan(ctx({ cards: cardMap(...cards), settings, now: env.now() }))
+    expect(after.newWords.filter(isCard)).toHaveLength(1)
+    expect(after.newWords.filter((id) => !isCard(id))).toHaveLength(4)
+  })
+
+  it('counts each word once: a card answered today against cards, a course word against words', async () => {
+    const { db, env, learner, ctx } = await setup()
+    const cards = [1, 2, 3, 4].map(phraseCard)
+    const settings = { ...DEFAULT_SETTINGS, newWordLimit: 4, newCardLimit: 3 }
+    await appendAnswer(db, env, learner, answer('c:hello-1'))
+    await appendAnswer(db, env, learner, answer(cards[0]!.wordId, flash))
+    const plan = sessionPlan(ctx({ cards: cardMap(...cards), settings, now: env.now() }))
+    // Words: 4 - 1 = 3 (the card is not one of them). Cards: 3 - 1 = 2.
+    expect(plan.newWords.filter((id) => !isCard(id))).toHaveLength(3)
+    expect(plan.newWords.filter(isCard)).toHaveLength(2)
+  })
+
+  it('New cards a day 0 serves no new card', async () => {
+    const { ctx } = await setup()
+    const plan = sessionPlan(ctx({ cards: cardMap(...[1, 2].map(phraseCard)), settings: { ...DEFAULT_SETTINGS, newCardLimit: 0 } }))
+    expect(plan.newWords.filter(isCard)).toEqual([])
+    expect(plan.newWords).toHaveLength(10)
+  })
+
+  describe('decks in daily study', () => {
+    const inDeck = (n: number, deck: string): Card => ({ ...phraseCard(n), deck })
+
+    it('a deck not in daily study brings no new cards; own cards always do', async () => {
+      const { ctx } = await setup()
+      const [own, basics, travel] = [phraseCard(1), inDeck(2, 'basics'), inDeck(3, 'travel')]
+      const plan = sessionPlan(ctx({ cards: cardMap(own, basics, travel) }))
+      expect(plan.newWords.filter(isCard)).toEqual([own.wordId])
+    })
+
+    it('a deck in studyDecks brings new cards', async () => {
+      const { ctx } = await setup()
+      const [own, basics, travel, food] = [phraseCard(1), inDeck(2, 'basics'), inDeck(3, 'travel'), inDeck(4, 'food')]
+      const settings = { ...DEFAULT_SETTINGS, studyDecks: ['basics', 'food'] }
+      const plan = sessionPlan(ctx({ cards: cardMap(own, basics, travel, food), settings }))
+      expect(plan.newWords.filter(isCard)).toEqual([own.wordId, basics.wordId, food.wordId])
+    })
+
+    it('a started card of a deck not in study keeps its reviews', async () => {
+      const { db, env, learner, ctx } = await setup()
+      const card = inDeck(1, 'basics')
+      await appendAnswer(db, env, learner, answer(card.wordId, flash))
+      env.advance(3 * 86_400_000)
+      expect(sessionPlan(ctx({ cards: cardMap(card), now: env.now() })).reviews).toContain(card.wordId)
+    })
+
+    it('a listed name with no cards changes nothing', async () => {
+      const { ctx } = await setup()
+      const cards = cardMap(phraseCard(1), inDeck(2, 'basics'))
+      const plain = sessionPlan(ctx({ cards }))
+      expect(sessionPlan(ctx({ cards, settings: { ...DEFAULT_SETTINGS, studyDecks: ['gone'] } }))).toEqual(plain)
+    })
+
+    it('a card started today still counts after its deck leaves study', async () => {
+      const { db, env, learner, ctx } = await setup()
+      const cards = [inDeck(1, 'basics'), phraseCard(2), phraseCard(3), phraseCard(4)]
+      await appendAnswer(db, env, learner, answer(cards[0]!.wordId, flash))
+      const settings = { ...DEFAULT_SETTINGS, newCardLimit: 2 }
+      const plan = sessionPlan(ctx({ cards: cardMap(...cards), settings, now: env.now() }))
+      expect(plan.newWords.filter(isCard)).toEqual([cards[1]!.wordId])
+    })
+  })
+
+  it('gives a learner with no cards the same plan as before (X1)', async () => {
+    const { ctx } = await setup()
+    expect(sessionPlan(ctx({ cards: new Map() }))).toEqual(sessionPlan(ctx()))
   })
 })
 
@@ -285,5 +409,77 @@ describe('availableModes', () => {
     const muted = ctx({ settings: { ...DEFAULT_SETTINGS, audio: false } })
     expect([...availableModes(muted, 'c:hello-1', new Set(['hello-1-uk']), true)]).toEqual(['flashcard', 'multiple_choice'])
     expect([...availableModes(ctx(), 'u:nope', none, true)]).toEqual(['flashcard', 'multiple_choice'])
+  })
+})
+
+describe('cardsProgress', () => {
+  const errorCard = (n: number, deck?: string): Card => ({
+    wordId: userWordId(`00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`),
+    content: { type: 'error', mistake: `mistake ${n}`, answer: `answer ${n}`, prompt: `prompt ${n}` },
+    source: 'manual',
+    ...(deck !== undefined ? { deck } : {}),
+    l1: 'bg',
+    revision: 1,
+    editedFields: [],
+  } as Card)
+  const inDeck = (n: number, deck: string): Card => ({ ...phraseCard(n), deck })
+  const cardMap = (...cards: Card[]) => new Map<WordId, Card>(cards.map((c) => [c.wordId, c]))
+
+  it('is null without cards, in a trial and when every card is flagged', async () => {
+    const { ctx } = await setup()
+    expect(cardsProgress(ctx())).toBeNull()
+    expect(cardsProgress(ctx({ cards: new Map() }))).toBeNull()
+    const card = phraseCard(1)
+    expect(cardsProgress(ctx({ cards: cardMap(card), corpus: trialCorpus(['A1']) }))).toBeNull()
+    expect(cardsProgress(ctx({ cards: cardMap(card), flags: new Map([[card.wordId, 'known' as WordFlag]]) }))).toBeNull()
+  })
+
+  it('counts unflagged cards of both types by tier', async () => {
+    const { db, env, learner, ctx } = await setup()
+    const [phrase, mistake, matureCard, flagged] = [phraseCard(1), errorCard(2), phraseCard(3), phraseCard(4)]
+    await appendAnswer(db, env, learner, answer(phrase.wordId))
+    await appendAnswer(db, env, learner, answer(matureCard.wordId))
+    learner.states.set(matureCard.wordId, { ...learner.states.get(matureCard.wordId)!, stability: 400 })
+    const view = cardsProgress(ctx({ cards: cardMap(phrase, mistake, matureCard, flagged), flags: new Map([[flagged.wordId, 'known' as WordFlag]]) }))
+    expect(view?.tiers).toEqual({ new: 1, learning: 1, young: 0, mature: 1 })
+  })
+
+  it('orders Own cards, Mistake hunt, then decks A–Z, and counts a mistake in both rows', async () => {
+    const { ctx } = await setup()
+    const cards = cardMap(inDeck(1, 'b deck'), inDeck(2, 'A deck'), inDeck(3, 'deck 10'), inDeck(4, 'deck 2'), phraseCard(5), errorCard(6), errorCard(7, 'A deck'))
+    const rows = cardsProgress(ctx({ cards }))!.decks
+    expect(rows.map((r) => (r.kind === 'deck' ? r.deck : r.kind))).toEqual(['own', 'mistakes', 'A deck', 'b deck', 'deck 2', 'deck 10'])
+    expect(rows[0]).toMatchObject({ total: 2 })
+    expect(rows[1]).toMatchObject({ total: 2 })
+    expect(rows[2]).toMatchObject({ kind: 'deck', deck: 'A deck', total: 2 })
+  })
+
+  it('orders deck rows by the label people see', async () => {
+    const { ctx } = await setup()
+    const cards = cardMap(inDeck(1, 'deck:zeta'), inDeck(2, 'coach'), inDeck(3, 'deck:basics'), phraseCard(4), errorCard(5))
+    const rows = cardsProgress(ctx({ cards }))!.decks
+    expect(rows.map((r) => (r.kind === 'deck' ? r.deck : r.kind))).toEqual(['own', 'mistakes', 'deck:basics', 'coach', 'deck:zeta'])
+  })
+
+  it('leaves out rows that would be empty and marks a deck in studyDecks', async () => {
+    const { ctx } = await setup()
+    const view = cardsProgress(ctx({ cards: cardMap(inDeck(1, 'basics'), inDeck(2, 'travel')), settings: { ...DEFAULT_SETTINGS, studyDecks: ['basics'] } }))!
+    expect(view.decks).toEqual([
+      { kind: 'deck', deck: 'basics', inDailyStudy: true, mature: 0, total: 1 },
+      { kind: 'deck', deck: 'travel', inDailyStudy: false, mature: 0, total: 1 },
+    ])
+  })
+
+  it('leaves tiers and levels to course words, and counts a card answer in XP', async () => {
+    const { db, env, learner, ctx } = await setup()
+    const card = phraseCard(1)
+    const bare = progressView(ctx(), sessionPlan(ctx()))
+    const withCards = ctx({ cards: cardMap(card) })
+    const view = progressView(withCards, sessionPlan(withCards))
+    expect(view.tiers).toEqual(bare.tiers)
+    expect(view.levels).toEqual(bare.levels)
+    expect(view.cards).not.toBeNull()
+    await appendAnswer(db, env, learner, answer(card.wordId))
+    expect(progressView(withCards, sessionPlan(withCards)).xpProvisional).toBeGreaterThan(bare.xpProvisional)
   })
 })

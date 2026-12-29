@@ -1,6 +1,8 @@
 import {
+  cardInDailyStudy,
   composeSession,
   computeUnlocks, earnedUnlocks,
+  compareDecks,
   corpusWordId,
   currentUnit,
   dueDay,
@@ -22,6 +24,7 @@ import {
   trialFinished,
   unitProgress,
   type AudioClip,
+  type Card,
   type CefrLevel,
   type Corpus,
   type CorpusEntry,
@@ -50,6 +53,8 @@ export interface StudyContext {
   readonly unlocked: ReadonlySet<string>
   /** Words the learner chose to learn, each with the time it was chosen (spec §7.4). */
   readonly toLearn: ReadonlyMap<WordId, number>
+  /** The learner's live personal cards by word ID, in serve order; deleted cards are not in it. Absent where there are none. */
+  readonly cards?: ReadonlyMap<WordId, Card>
   readonly now: number
   readonly tzOffsetMin: number
 }
@@ -93,10 +98,33 @@ function servableStates(ctx: Pick<StudyContext, 'corpus' | 'learner'>): Readonly
   return [...states.keys()].every(held) ? states : new Map([...states].filter(([wordId]) => held(wordId)))
 }
 
+/**
+ * The live cards in daily study that the learner has not started and has not set aside, in serve order (S1): the
+ * planner's personal-card source. A card of a deck not in daily study brings no new card, but keeps its reviews. A card with review state is the schedule's now; a deleted card is not in `ctx.cards`.
+ */
+export function newCardWords(ctx: Pick<StudyContext, 'cards' | 'learner' | 'flags' | 'settings'>): WordId[] {
+  return [...(ctx.cards ?? [])]
+    .filter(([wordId, card]) => !ctx.learner.states.has(wordId) && !ctx.flags.has(wordId) && cardInDailyStudy(card, ctx.settings.studyDecks))
+    .map(([wordId]) => wordId)
+}
+
+/**
+ * Distinct personal cards first answered today (S2). The day's count of new words takes in these answers too, so the
+ * session subtracts them from it: each word is counted once, in one bucket. Course words are charged to
+ * `newWordsDoneToday` (the day's first answers minus today's cards), cards to `personalCardsDoneToday`, and each bucket
+ * to its own limit. Read from the review states, which hold what other devices introduced as well.
+ */
+export function cardsIntroducedToday(ctx: Pick<StudyContext, 'learner'>, day: number): number {
+  let count = 0
+  for (const [wordId, state] of ctx.learner.states) if (parseWordId(wordId).kind === 'user' && state.introducedDay === day) count += 1
+  return count
+}
+
 /** The session, from the same inputs the home screen shows (spec §7.4). */
 export function sessionPlan(ctx: StudyContext): SessionPlan {
   const day = today(ctx)
   const counts = todayCounts(ctx.learner, day)
+  const cardsDone = cardsIntroducedToday(ctx, day)
   // A trial serves no theme collection but its open theme, whatever the settings name: any other would bring in the
   // other levels' units (spec 2026-10-12 §4.4). The open theme chosen is served first; once all started, the unit follows (#290).
   const theme = ctx.corpus.trial === null || ctx.settings.activeTheme === ctx.corpus.trial.openTheme ? ctx.settings.activeTheme : null
@@ -107,10 +135,13 @@ export function sessionPlan(ctx: StudyContext): SessionPlan {
     flags: ctx.flags,
     retention: RETENTION_TARGETS[ctx.settings.retention],
     newWordLimit: ctx.settings.newWordLimit,
+    newCardLimit: ctx.settings.newCardLimit,
     reviewCap: ctx.settings.reviewCap,
     reviewsDoneToday: counts.reviewsDone,
-    newWordsDoneToday: counts.newWordsDone,
+    newWordsDoneToday: Math.max(0, counts.newWordsDone - cardsDone),
     personalNew: toLearnWords(ctx),
+    personalCardNew: newCardWords(ctx),
+    personalCardsDoneToday: cardsDone,
     // A theme lists its words that are never taught too (they are found and shown as known), but serves none of them.
     collectionNew: theme === null ? null : themeEntries(ctx.corpus, theme).filter((e) => e.taught).map((e) => corpusWordId(e.entryId)),
     pathNew: pathNewWords(pathContext(ctx), MAX_NEW_WORD_LIMIT),
@@ -152,6 +183,55 @@ export interface ProgressView {
   readonly streak: StreakStatus
   /** XP the server has not confirmed: provisional (spec §8.7). */
   readonly xpProvisional: number
+  /** The learner's personal cards, counted apart from `tiers` and `levels`; null in a trial or without an unflagged card. */
+  readonly cards: CardsProgress | null
+}
+
+export type CardDeckRow =
+  | { readonly kind: 'own'; readonly mature: number; readonly total: number }
+  | { readonly kind: 'mistakes'; readonly mature: number; readonly total: number }
+  | { readonly kind: 'deck'; readonly deck: string; readonly inDailyStudy: boolean; readonly mature: number; readonly total: number }
+
+export interface CardsProgress {
+  /** Unflagged live personal cards by tier; never mixed into `ProgressView.tiers`. */
+  readonly tiers: Readonly<Record<MasteryTier, number>>
+  /** Own cards, Mistake hunt, then imported decks A–Z; a row only with total > 0. */
+  readonly decks: readonly CardDeckRow[]
+}
+
+/** Null in a trial, or when the learner has no unflagged card. A Mistake hunt row counts every mistake card, own or imported. */
+export function cardsProgress(ctx: Pick<StudyContext, 'corpus' | 'learner' | 'flags' | 'settings' | 'cards'>): CardsProgress | null {
+  if (ctx.corpus.trial !== null) return null
+  const tiers: Record<MasteryTier, number> = { new: 0, learning: 0, young: 0, mature: 0 }
+  const own = { mature: 0, total: 0 }
+  const mistakes = { mature: 0, total: 0 }
+  const byDeck = new Map<string, { mature: number; total: number }>()
+  const add = (row: { mature: number; total: number }, mature: boolean) => {
+    row.total += 1
+    if (mature) row.mature += 1
+  }
+  let total = 0
+  for (const [wordId, card] of ctx.cards ?? []) {
+    if (ctx.flags.has(wordId)) continue
+    const tier = masteryTier(ctx.learner.states.get(wordId))
+    const mature = tier === 'mature'
+    tiers[tier] += 1
+    total += 1
+    if (card.deck === undefined) add(own, mature)
+    else {
+      let row = byDeck.get(card.deck)
+      if (!row) byDeck.set(card.deck, (row = { mature: 0, total: 0 }))
+      add(row, mature)
+    }
+    if (card.content.type === 'error') add(mistakes, mature)
+  }
+  if (total === 0) return null
+  const decks: CardDeckRow[] = []
+  if (own.total > 0) decks.push({ kind: 'own', ...own })
+  if (mistakes.total > 0) decks.push({ kind: 'mistakes', ...mistakes })
+  const named = [...byDeck].sort((a, b) => compareDecks(a[0], b[0]))
+  for (const [deck, row] of named) decks.push({ kind: 'deck', deck, inDailyStudy: ctx.settings.studyDecks.includes(deck), ...row })
+  return { tiers, decks }
 }
 
 export function progressView(ctx: StudyContext, plan: SessionPlan): ProgressView {
@@ -185,6 +265,7 @@ export function progressView(ctx: StudyContext, plan: SessionPlan): ProgressView
     retention: retentionRate(allSummaries(ctx.learner).values(), day),
     streak: streakStatus(ctx.learner.completeDays, day),
     xpProvisional: provisionalXp(ctx.learner).total,
+    cards: cardsProgress(ctx),
   }
 }
 

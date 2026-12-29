@@ -142,6 +142,22 @@ describe('parsePullRequest', () => {
     })
   })
 
+  it('keeps a features list of strings', () => {
+    const parsed = parsePullRequest({ protocolVersion: 1, deviceId: 'dev-a', documentsSince: 0, features: ['personal_cards', 'other'] })
+    expect(parsed).toEqual({
+      ok: true,
+      value: { protocolVersion: 1, deviceId: 'dev-a', documentsSince: 0, features: ['personal_cards', 'other'] },
+    })
+  })
+
+  it('omits features when absent or malformed, and still parses the request', () => {
+    for (const features of [undefined, 3, 'personal_cards', { personal_cards: true }, ['personal_cards', 4], [null]]) {
+      const parsed = parsePullRequest({ protocolVersion: 1, deviceId: 'dev-a', documentsSince: 0, features })
+      expect(parsed).toMatchObject({ ok: true })
+      if (parsed.ok) expect('features' in parsed.value).toBe(false)
+    }
+  })
+
   it('refuses a negative cursor and a missing device', () => {
     expect(parsePullRequest({ protocolVersion: 1, deviceId: 'dev-a', documentsSince: -1 })).toMatchObject({ ok: false })
     expect(parsePullRequest({ protocolVersion: 1, documentsSince: 0 })).toMatchObject({ ok: false })

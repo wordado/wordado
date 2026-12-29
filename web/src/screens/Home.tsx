@@ -7,6 +7,8 @@ import { languageInSentence, useT } from '../i18n/i18n'
 import { MODE_LABEL } from '../labels'
 import { Link } from '../router'
 import { useOnline } from '../useOnline'
+import { CardTile, useCardEntries } from './CardEntries'
+import { useCardStats } from './cardStats'
 import { todayCounts } from './today'
 
 const ONE_WAY = ['flashcard', 'multiple_choice', 'listening_select'] as const satisfies readonly Mode[]
@@ -17,6 +19,8 @@ export function Home() {
   const { t, locale } = useT()
   const { audio } = useApp()
   const { plan, progress, xp, settings, path, course } = useClientSnapshot()
+  const cardStats = useCardStats()
+  const cardEntries = useCardEntries()
   useOnline() // re-renders on every `online`/`offline` event, so `canListen` below is re-evaluated
   if (!plan || !progress) return null
   const { reviews, fresh, nothing } = todayCounts(plan)
@@ -61,11 +65,11 @@ export function Home() {
           )}
         </div>
 
-        {!nothing && (
+        {(!nothing || cardEntries.length > 0) && (
           <nav className="one-way" aria-labelledby="one-way">
             <h2 id="one-way">{t('home.oneWay')}</h2>
             <ul>
-              {modes.map((mode) => {
+              {(nothing ? [] : modes).map((mode) => {
                 const Icon = MODE_ICON[mode]
                 return (
                   <li key={mode}>
@@ -76,8 +80,20 @@ export function Home() {
                   </li>
                 )
               })}
+              {cardEntries.map((entry, index) => (
+                <li key={entry.key} {...(index === 0 ? { className: 'one-way-cards' } : {})}>
+                  <CardTile entry={entry} />
+                </li>
+              ))}
             </ul>
           </nav>
+        )}
+
+        {cardStats.notServed !== null && (
+          <p className="note cards-not-served">
+            {t(cardStats.notServed === 'paused' ? 'cards.notServed.paused' : 'cards.notServed.limit')}{' '}
+            <Link to={{ name: 'practice-words', mode: null, cards: true }}>{t('cards.notServed.link')}</Link>
+          </p>
         )}
       </div>
 

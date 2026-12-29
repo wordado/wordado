@@ -1,5 +1,6 @@
 import {
   ENTITLEMENT_STALE_AFTER_MS,
+  FEATURE_PERSONAL_CARDS,
   Grade,
   SCHEDULER_VERSION,
   utcDay,
@@ -45,13 +46,20 @@ export async function handlePull(deps: ServerDeps, userId: string, request: Pull
   const today = utcDay(now)
   return deps.db.transaction(async (tx) => {
     const learner = await lockLearner(tx, userId)
-    const states = await tx.query<{ state: ReviewState }>('select state from review_state where user_id = $1 order by word_id', [userId])
+    // A client that does not say it understands personal cards never receives them: it could not show a card it counts as due.
+    const supportsCards = (request.features ?? []).includes(FEATURE_PERSONAL_CARDS)
+    const states = await tx.query<{ state: ReviewState }>(
+      `select state from review_state where user_id = $1${supportsCards ? '' : " and word_id not like 'u:%'"} order by word_id`,
+      [userId],
+    )
     const marks = await tx.query<{ device_id: string; device_seq: number }>('select device_id, device_seq from device where user_id = $1', [userId])
     const summaries = await tx.query<DaySummary>(SUMMARY_SQL, [userId, today - SUMMARY_DAYS])
     const days = await tx.query<{ local_date: string }>('select local_date from day_complete where user_id = $1 order by local_date', [userId])
     // Server-owned copies always travel, with a fresh staleAfter, so a pull refreshes them (spec §9.2).
     const documents = await tx.query<DocumentRow>(
-      `select ${DOCUMENT_COLUMNS} from document where user_id = $1 and (version > $2 or class = 'server_owned') order by version`,
+      `select ${DOCUMENT_COLUMNS} from document where user_id = $1 and (version > $2 or class = 'server_owned')${
+        supportsCards ? '' : " and not (type = 'card' or key like 'u:%')"
+      } order by version`,
       [userId, request.documentsSince],
     )
     const [xp] = await tx.query<{ total: number; today: number }>(

@@ -78,6 +78,6 @@ describe('guideSlug', () => {
   })
 
   it('has no page for the other screens', () => {
-    for (const path of ['/study', '/practice/words', '/practice/matching', '/settings/placement', '/feedback']) expect(at(path)).toBeNull()
+    for (const path of ['/study', '/practice/words', '/practice/matching', '/settings/placement', '/feedback', '/cards', '/cards/new', '/cards/import']) expect(at(path)).toBeNull()
   })
 })

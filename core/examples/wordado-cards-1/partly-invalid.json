@@ -1,0 +1,36 @@
+{
+  "format": "wordado-cards-1",
+  "exportedAt": "2027-02-01T18:30:00Z",
+  "target": "en",
+  "l1": "bg",
+  "cards": [
+    {
+      "id": "0b0f7c1e-6a55-4d0e-9d6b-3f1f5f0c2a11",
+      "revision": 1,
+      "type": "phrase",
+      "text": "raise a concern",
+      "meaning": "изразявам притеснение",
+      "unknownField": "ignored"
+    },
+    {
+      "id": "7d1e3b52-9c40-4a8e-b2f6-1a5c8e0d4f77",
+      "revision": 1,
+      "type": "phrase",
+      "text": "follow up",
+      "register": "casual"
+    },
+    {
+      "id": "5c2a9d34-1f0b-4c52-8a47-7be0c9a4d2f3",
+      "revision": 1,
+      "type": "error",
+      "prompt": "Say it in English: Работя тук от 2019 г.",
+      "answer": "I have worked here since 2019."
+    },
+    {
+      "id": "9e4f6a18-2b73-4d05-8c91-6f0a3d7b5e22",
+      "revision": 1,
+      "type": "poem",
+      "text": "roses are red"
+    }
+  ]
+}

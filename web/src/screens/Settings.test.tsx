@@ -1,10 +1,10 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
-import { MAX_NEW_WORD_LIMIT, type WordId } from '@wordado/core'
+import { MAX_NEW_CARD_LIMIT, MAX_NEW_WORD_LIMIT, type WordId } from '@wordado/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../account/api'
 import { SignOutOffline } from '../account/controller'
 import { fakeApi } from '../test/fakeApi'
-import { fakeAccounts, fakeAudio, fakeLifecycle, fakeReminders, renderWith, setup } from '../test/fixtures'
+import { fakeAccounts, fakeAudio, fakeLifecycle, fakeReminders, renderWith, setup, setupTrial } from '../test/fixtures'
 import { saveFile } from '../download'
 import { SAVE_HOLD_MS } from '../app/updateSafety'
 import { AUTO_CONTINUE_KEY } from '../study/autoContinue'
@@ -61,10 +61,16 @@ describe('Settings: the menu', () => {
     online.mockRestore()
   })
 
+  it('has no My cards row: the navigation leads there', async () => {
+    const ctx = await setup()
+    renderWith(<Settings section={null} />, { ...ctx, account: ana })
+    expect(screen.queryByRole('link', { name: /^My cards/ })).toBeNull()
+  })
+
   it('lists each section with what it is set to, each on its own page', async () => {
     const ctx = await setup()
     renderWith(<Settings section={null} />, ctx)
-    expect(row(/^Studying/).textContent).toContain('A1 · 10 new words a day · Standard')
+    expect(row(/^Studying/).textContent).toContain('A1 · 10 new words a day · 5 new cards a day · Standard')
     expect(row(/^Studying/).getAttribute('href')).toBe('/settings/study')
     expect(row(/^Words set aside/).textContent).toContain('None')
     expect(row(/^Audio for offline study/).textContent).toContain('0 of 60 clips on this device')
@@ -72,6 +78,17 @@ describe('Settings: the menu', () => {
     expect(row(/^Languages/).textContent).toContain('Translations: Български · Menus: English')
     expect(row(/^Account/).textContent).toContain('Not signed in')
     expect(row(/^About and privacy/).getAttribute('href')).toBe('/settings/about')
+  })
+
+  it('the study summary names the new cards a day, and leaves them out in a trial', async () => {
+    const ctx = await setup()
+    await ctx.client.updateSettings({ newWordLimit: 1, newCardLimit: 1 })
+    const view = renderWith(<Settings section={null} />, ctx)
+    expect(row(/^Studying/).textContent).toContain('A1 · 1 new word a day · 1 new card a day · Standard')
+    view.unmount()
+    renderWith(<Settings section={null} />, await setupTrial())
+    expect(row(/^Studying/).textContent).toContain('B1 · 10 new words a day · Standard')
+    expect(row(/^Studying/).textContent).not.toContain('card')
   })
 
   it('names the signed-in learner, and says how the app updates', async () => {
@@ -167,6 +184,31 @@ describe('Settings: studying (spec §7.1, §7.4, §11.1)', () => {
     expect(alert.textContent).toBe(`Enter a whole number from 0 to ${MAX_NEW_WORD_LIMIT}.`)
     expect(field.getAttribute('aria-describedby')).toContain(alert.id)
     expect(ctx.client.snapshot.settings.newWordLimit).toBe(10)
+  })
+
+  it('New cards a day: steps, saves and stops at 0 and 20', async () => {
+    const ctx = await setup()
+    renderWith(<Settings section="study" />, ctx)
+    expect((screen.getByLabelText('New cards a day') as HTMLInputElement).value).toBe('5')
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'More: New cards a day' })))
+    expect(ctx.client.snapshot.settings.newCardLimit).toBe(6)
+    await typeAndLeave('New cards a day', '12')
+    expect(ctx.client.snapshot.settings.newCardLimit).toBe(12)
+    expect(ctx.client.snapshot.settings.newWordLimit).toBe(10)
+    await typeAndLeave('New cards a day', String(MAX_NEW_CARD_LIMIT + 1))
+    expect(screen.getByRole('alert').textContent).toBe(`Enter a whole number from 0 to ${MAX_NEW_CARD_LIMIT}.`)
+    expect(ctx.client.snapshot.settings.newCardLimit).toBe(12)
+    await act(async () => ctx.client.updateSettings({ newCardLimit: 0 }))
+    expect((screen.getByRole('button', { name: 'Less: New cards a day' }) as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => ctx.client.updateSettings({ newCardLimit: MAX_NEW_CARD_LIMIT }))
+    expect((screen.getByRole('button', { name: 'More: New cards a day' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('a trial shows no New cards a day', async () => {
+    const ctx = await setupTrial()
+    renderWith(<Settings section="study" />, ctx)
+    expect(screen.getByLabelText('New words a day')).toBeTruthy()
+    expect(screen.queryByLabelText('New cards a day')).toBeNull()
   })
 
   it('saves retention, audio and latency grading as they change', async () => {

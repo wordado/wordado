@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import type { Card } from './card'
 import type { Corpus } from './corpus'
 import { isValidDistractor } from './distractors'
 import { seededRng } from './rng'
 import type { ReviewState } from './scheduler'
 import { buildItem, CHOICE_OPTIONS, matchingCandidates, practiceCandidates, practicePool, practisable, practiceWords, scopePool, type ItemContext } from './studyItems'
 import { Grade, type CorpusEntry, type Mode, type WordFlag } from './types'
-import { corpusWordId, type WordId } from './wordId'
+import { corpusWordId, userWordId, type WordId } from './wordId'
 
 let n = 0
 function entry(headword: string, translation: string, over: Partial<CorpusEntry> = {}): CorpusEntry {
@@ -142,6 +143,59 @@ describe('buildItem', () => {
   it('returns null for a word the corpus does not hold', () => {
     expect(buildItem('c:missing-1', ctx())).toBeNull()
     expect(buildItem('u:0f0f0f0f-0000-4000-8000-000000000000', ctx())).toBeNull()
+  })
+})
+
+const phraseCard: Card = {
+  wordId: userWordId('0f0f0f0f-0000-4000-8000-000000000001'),
+  content: { type: 'phrase', text: 'break the ice', meaning: 'започвам разговор' },
+  source: 'manual',
+  l1: 'bg',
+  revision: 1,
+  editedFields: [],
+}
+const errorCard: Card = {
+  wordId: userWordId('0f0f0f0f-0000-4000-8000-000000000002'),
+  content: { type: 'error', prompt: 'I am agree', answer: 'I agree' },
+  source: 'manual',
+  l1: 'bg',
+  revision: 1,
+  editedFields: [],
+}
+const cards = new Map<WordId, Card>([phraseCard, errorCard].map((c) => [c.wordId, c]))
+
+describe('buildItem for a personal card (S3, S6)', () => {
+  it('returns a flashcard item for a known phrase or error card', () => {
+    expect(buildItem(phraseCard.wordId, ctx({ cards }))).toEqual({ mode: 'flashcard', wordId: phraseCard.wordId, card: phraseCard, direction: 'l1_to_en' })
+    expect(buildItem(errorCard.wordId, ctx({ cards }))).toEqual({ mode: 'flashcard', wordId: errorCard.wordId, card: errorCard, direction: 'l1_to_en' })
+  })
+
+  it('returns null for a card that is unknown, or when no cards are given', () => {
+    expect(buildItem(phraseCard.wordId, ctx())).toBeNull()
+    expect(buildItem(userWordId('0f0f0f0f-0000-4000-8000-000000000009'), ctx({ cards }))).toBeNull()
+  })
+
+  it('is never a choice or listening item, however the modes and the corpus allow it', () => {
+    const modes = new Set<Mode>(['flashcard', 'multiple_choice', 'listening_select', 'matching'])
+    for (let seed = 1; seed <= 20; seed += 1) {
+      for (const preferred of [null, 'multiple_choice', 'listening_select'] as const) {
+        const item = buildItem(phraseCard.wordId, ctx({ cards, available: modes, preferred, rng: seededRng(seed) }))
+        expect(item?.mode).toBe('flashcard')
+      }
+    }
+  })
+})
+
+describe('personal cards are never a distractor (INV6)', () => {
+  it('a choice item for a corpus word offers corpus entries only, whatever cards the learner has', () => {
+    let choices = 0
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const item = buildItem(id(apple), ctx({ cards, rng: seededRng(seed) }))
+      if (!item || item.mode === 'flashcard') continue
+      choices += 1
+      expect(item.options.every((o) => ENTRIES.includes(o))).toBe(true)
+    }
+    expect(choices).toBeGreaterThan(0)
   })
 })
 
@@ -312,6 +366,17 @@ describe('scopePool: which practice takes its scope whole (spec §7.4)', () => {
     expect(new Set(practiceCandidates(ctx))).toEqual(new Set([id(apple), id(bread)]))
     // A unit none of whose words is started, as one still locked: its live words that are not marked known.
     expect(new Set(practiceCandidates({ ...ctx, ...scopePool(scoped, { kind: 'unit', id: 'a2-01' }) }))).toEqual(new Set([id(cheese)]))
+  })
+})
+
+describe('scopePool for the learner\'s own cards (S8)', () => {
+  it('is the given card ids, practised whole', () => {
+    const ids = [phraseCard.wordId, errorCard.wordId]
+    expect(scopePool(corpus(), { kind: 'cards', id: 'mine' }, ids)).toEqual({ within: new Set(ids), unstarted: true })
+  })
+
+  it('is empty when no card ids are given', () => {
+    expect(scopePool(corpus(), { kind: 'cards', id: 'mine' })).toEqual({ within: new Set(), unstarted: true })
   })
 })
 

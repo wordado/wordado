@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { classifyEvents, dayCounts, mergeSummaries, summarizeDays, type DaySummary } from './activity'
 import { compareEvents, replay, type ReplayEvent } from './replay'
 import { localDay } from './scheduler'
+import { streakStatus, isDayComplete } from './streaks'
+import { computeXp } from './xp'
 import { Grade, type Mode } from './types'
 import { corpusWordId, userWordId, type WordId } from './wordId'
 
@@ -185,5 +187,36 @@ describe('summarizeDays and mergeSummaries', () => {
     const merged = mergeSummaries(pulled, local)
     expect(merged.get(day(0))).toEqual({ day: day(0), reviews: 6, successes: 5, newWords: 1, answered: 9, practice: 2 })
     expect(merged.get(day(1))).toEqual(local[1])
+  })
+})
+
+describe('personal-card answers count like course answers (P1)', () => {
+  const answers = (id: WordId) => [
+    ev(id, Grade.Good, at(0, 10)),
+    ev(id, Grade.Again, at(1, 10)),
+    ev(id, Grade.Good, at(1, 10, 15)),
+    ev(id, Grade.Good, at(1, 11), { practice: true }),
+  ]
+
+  it('classifies a u: word like a c: word', () => {
+    const kindsOf = (id: WordId) => classifyEvents(answers(id)).map((c) => c.kind)
+    expect(kindsOf(mine)).toEqual(kindsOf(bank))
+  })
+
+  it('awards the same XP for a u: word as for a c: word', () => {
+    const forMine = computeXp(answers(mine))
+    const forBank = computeXp(answers(bank))
+    expect(forMine.total).toBeGreaterThan(0)
+    expect(forMine.total).toBe(forBank.total)
+  })
+
+  it('adds a u: answer to the day counts and summaries, and so to the streak, as a c: answer', () => {
+    const counts = (id: WordId) => dayCounts(classifyEvents(answers(id)), day(1))
+    expect(counts(mine)).toEqual(counts(bank))
+    const summary = (id: WordId) => [...summarizeDays(classifyEvents(answers(id))).values()]
+    expect(summary(mine)).toEqual(summary(bank))
+    const complete = (id: WordId) => isDayComplete({ backlogTotal: 0, reviewCap: 50, reviewsDoneToday: counts(id).reviewsDone, answeredToday: counts(id).answered, dailyGoal: null })
+    expect(complete(mine)).toBe(true)
+    expect(streakStatus([day(0), day(1)], day(1))).toMatchObject({ length: 2 })
   })
 })

@@ -1,11 +1,13 @@
 import { useClientSnapshot } from '@wordado/client-data'
-import { offeredThemes, pathUnits, searchWordIndex, studyUnits, type CorpusEntry } from '@wordado/core'
+import { offeredThemes, pathUnits, searchCards, searchWordIndex, studyUnits, type CorpusEntry, type WordId } from '@wordado/core'
 import { Lock, Search as SearchIcon, X } from 'lucide-react'
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../app/context'
+import { useShowMore } from '../app/useShowMore'
 import { localized, useT } from '../i18n/i18n'
 import { Link, navigate, onNavigation, parseRoute } from '../router'
 import { courseIndex } from '../study/wordIndex'
+import { PersonalCardRow } from '../study/PersonalCardRow'
 import { WordRow } from '../study/WordRow'
 
 /** How many results the list shows at first, and how many "Show more" adds. */
@@ -16,19 +18,24 @@ export const RESULTS_STEP = 30
  * sense note, best match first. Each result is the path's word row with a line saying where the word is: its
  * level, its unit (a link to the path, opened there) and its themes. The query lives in the address, so coming
  * back from a unit or a theme finds the same results. A trial finds the words of every level's unit, but only its
- * own unit is a place to go and to learn from (spec 2026-10-12 §4.4): another level's is named, no more.
+ * own unit is a place to go and to learn from (spec 2026-10-12 §4.4): another level's is named, no more. The
+ * learner's own cards are searched with the course, and follow its words, each marked "My card".
  */
 export function Search(props: { readonly q: string }) {
   const { t, locale } = useT()
   const { account } = useApp()
-  const { corpus, path, settings } = useClientSnapshot()
+  const { corpus, path, settings, cards } = useClientSnapshot()
   const [query, setQuery] = useState(props.q)
-  const [shown, setShown] = useState(RESULTS_STEP)
+  const { shown, reset, more } = useShowMore(RESULTS_STEP)
   // Opened with nothing to search for, the field takes focus; opened on a query, the page does, as on any arrival.
   const [fresh] = useState(props.q === '')
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
-  const added = useRef<number | null>(null)
+  // A course word's row has its buttons and links; a card's row has none, so the row itself takes focus.
+  const firstNew = (from: number) => {
+    const row = list.current?.children[from]
+    return row?.querySelector<HTMLElement>('button, a') ?? (row as HTMLElement | undefined)
+  }
   // What the screen itself last wrote to the address: any other change of it comes from outside.
   const written = useRef(props.q)
   // The address changed without typing (back or forward between two searches, the magnifier pressed again): the
@@ -37,7 +44,7 @@ export function Search(props: { readonly q: string }) {
     const outside = props.q !== written.current
     written.current = props.q
     setQuery(props.q)
-    setShown(RESULTS_STEP)
+    reset()
     if (outside && props.q === '') input.current?.focus()
   }, [props.q])
   // The magnifier pressed on a search that is already empty changes nothing in the address: the field takes focus
@@ -50,16 +57,11 @@ export function Search(props: { readonly q: string }) {
       }),
     [],
   )
-  // "Show more" puts focus on the first of the rows it added (spec §11.1).
-  useEffect(() => {
-    if (added.current === null) return
-    list.current?.children[added.current]?.querySelector<HTMLElement>('button, a')?.focus()
-    added.current = null
-  }, [shown])
   // The list follows the field a moment behind, so typing stays quick while the rows redraw.
   const deferred = useDeferredValue(query)
   const index = useMemo(() => (corpus ? courseIndex(corpus) : null), [corpus])
   const found = useMemo(() => (index ? searchWordIndex(index, deferred) : null), [index, deferred])
+  const cardIds = useMemo(() => searchCards(cards, deferred), [cards, deferred])
   const places = useMemo(() => {
     if (!corpus) return null
     return {
@@ -77,12 +79,14 @@ export function Search(props: { readonly q: string }) {
 
   const search = (next: string) => {
     setQuery(next)
-    setShown(RESULTS_STEP)
+    reset()
     written.current = next
     navigate({ name: 'search', q: next }, { replace: true })
   }
   const typed = deferred.trim()
-  const statusText = found === null ? (typed === '' ? '' : t('search.tooShort')) : found.length === 0 ? t('search.none', { query: typed }) : t('search.found', { count: found.length })
+  // The course's words, then the learner's cards: one list, one count.
+  const results = found === null ? null : [...found.map((id) => ({ id, card: false })), ...cardIds.map((id) => ({ id, card: true }))]
+  const statusText = results === null ? (typed === '' ? '' : t('search.tooShort')) : results.length === 0 ? t('search.none', { query: typed }) : t('search.found', { count: results.length })
 
   const where = (entry: CorpusEntry) => {
     const unit = places.units.get(entry.unitId)
@@ -164,23 +168,24 @@ export function Search(props: { readonly q: string }) {
         </p>
       )}
       {typed === '' && <p className="note">{t('search.hint')}</p>}
-      {found !== null && found.length === 0 && account === null && <p className="note">{t(corpus.trial === null ? 'search.sample' : 'search.trial', { count: index.words.length })}</p>}
-      {found !== null && found.length > 0 && (
+      {results !== null && results.length === 0 && account === null && <p className="note">{t(corpus.trial === null ? 'search.sample' : 'search.trial', { count: index.words.length })}</p>}
+      {results !== null && results.length > 0 && (
         <>
           <ul className="panel unit-words search-words" ref={list}>
-            {found.slice(0, shown).map((entryId) => {
-              const entry = corpus.entries.get(entryId)
-              return entry ? <WordRow key={entryId} entry={entry} lang={corpus.l1} learn={onPath(entry)} where={where(entry)} /> : null
+            {results.slice(0, shown).map(({ id, card }) => {
+              if (card) {
+                const mine = cards.get(id as WordId)
+                return mine ? <PersonalCardRow key={id} card={mine} where={<span className="my-card-tag">{t('cards.myCardTag')}</span>} /> : null
+              }
+              const entry = corpus.entries.get(id)
+              return entry ? <WordRow key={id} entry={entry} lang={corpus.l1} learn={onPath(entry)} where={where(entry)} /> : null
             })}
           </ul>
-          {found.length > shown && (
+          {results.length > shown && (
             <button
               type="button"
               className="button search-more"
-              onClick={() => {
-                added.current = shown
-                setShown(shown + RESULTS_STEP)
-              }}
+              onClick={() => more(firstNew)}
             >
               {t('search.more')}
             </button>

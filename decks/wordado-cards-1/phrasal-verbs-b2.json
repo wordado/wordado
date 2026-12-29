@@ -1,0 +1,920 @@
+{
+  "format": "wordado-cards-1",
+  "exportedAt": "2026-12-26T00:00:00Z",
+  "target": "en",
+  "l1": "bg",
+  "cards": [
+    {
+      "id": "cd2cfcf9-9906-4bb0-bb58-a0309db0a10e",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "bring about",
+      "meaning": "предизвиквам",
+      "example": "The new law brought about many changes.",
+      "collocations": [
+        "bring about a change",
+        "bring about a result"
+      ],
+      "register": "formal",
+      "topic": "work",
+      "note": "to cause something to happen"
+    },
+    {
+      "id": "4b35fbce-c940-4800-9005-3c5dd431895a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "come up with",
+      "meaning": "измислям",
+      "example": "She came up with a clever plan.",
+      "collocations": [
+        "come up with an idea",
+        "come up with a solution"
+      ],
+      "topic": "work",
+      "note": "to think of an idea or plan"
+    },
+    {
+      "id": "1008f4be-4b79-46f6-bf52-cbbe8ed8d807",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "put forward",
+      "meaning": "предлагам",
+      "example": "He put forward a new idea at the meeting.",
+      "collocations": [
+        "put forward a proposal",
+        "put forward a plan"
+      ],
+      "register": "formal",
+      "topic": "work",
+      "note": "to suggest an idea for others to consider"
+    },
+    {
+      "id": "d494b223-d516-433f-bb78-6bbf0e08c08c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "rule out",
+      "meaning": "изключвам",
+      "example": "Doctors ruled out a serious illness.",
+      "collocations": [
+        "rule out a possibility",
+        "rule out an option"
+      ],
+      "topic": "opinions",
+      "note": "to decide that something is not possible"
+    },
+    {
+      "id": "18a90c06-8b98-498c-b6ea-6d6d7ded0458",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "carry out",
+      "meaning": "извършвам",
+      "example": "The team carried out a survey.",
+      "collocations": [
+        "carry out a test",
+        "carry out an order"
+      ],
+      "register": "formal",
+      "topic": "work",
+      "note": "to do and complete a task"
+    },
+    {
+      "id": "4c4ce73a-8179-4965-aa44-894792ca3529",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "back out",
+      "meaning": "отказвам се",
+      "example": "He backed out of the deal at the last minute.",
+      "collocations": [
+        "back out of a deal",
+        "back out of an agreement"
+      ],
+      "topic": "work",
+      "note": "to decide not to do what you agreed"
+    },
+    {
+      "id": "1c1bf968-5fcf-4a79-81a6-2786049ac42a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "break off",
+      "meaning": "прекъсвам",
+      "example": "They broke off the talks after an argument.",
+      "collocations": [
+        "break off talks",
+        "break off a relationship"
+      ],
+      "topic": "communication",
+      "note": "to stop something suddenly"
+    },
+    {
+      "id": "c1960b43-369c-4988-bc5a-283c093f3933",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "bring forward",
+      "meaning": "премествам за по-рано",
+      "example": "We brought the meeting forward to Monday.",
+      "collocations": [
+        "bring forward a meeting",
+        "bring forward a deadline"
+      ],
+      "topic": "time",
+      "note": "to move something to an earlier time"
+    },
+    {
+      "id": "d886cabd-6c03-455e-a1bb-a93af495ab18",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "call for",
+      "meaning": "призовавам за",
+      "example": "The report calls for stronger laws.",
+      "collocations": [
+        "call for action",
+        "call for change"
+      ],
+      "register": "formal",
+      "topic": "opinions",
+      "note": "to say that something is needed"
+    },
+    {
+      "id": "5f75b299-b487-43fb-8038-1a2503d542e0",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "carry over",
+      "meaning": "пренася се",
+      "example": "Unused days carry over to next year.",
+      "collocations": [
+        "carry over unused leave",
+        "carry over into next month"
+      ],
+      "topic": "work",
+      "note": "to continue into a new period"
+    },
+    {
+      "id": "6c8e670b-604e-444e-9ede-497180503ee8",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "catch on",
+      "meaning": "добива популярност",
+      "example": "The new game caught on quickly.",
+      "collocations": [
+        "catch on quickly",
+        "catch on with young people"
+      ],
+      "topic": "free time",
+      "note": "to become popular"
+    },
+    {
+      "id": "24d5712a-94e8-4964-adfe-976cd82120b9",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "clamp down on",
+      "meaning": "предприемам строги мерки срещу",
+      "example": "The government will clamp down on tax fraud.",
+      "collocations": [
+        "clamp down on crime",
+        "clamp down on waste"
+      ],
+      "register": "formal",
+      "topic": "problems",
+      "note": "to act strictly against something"
+    },
+    {
+      "id": "071808b3-7b3a-4f81-b704-7398c95a79db",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "come down to",
+      "meaning": "свежда се до",
+      "example": "In the end, it comes down to money.",
+      "collocations": [
+        "come down to cost",
+        "come down to a choice"
+      ],
+      "topic": "opinions",
+      "note": "to be the main point of a question"
+    },
+    {
+      "id": "f897678a-65c2-4fd6-9a56-220ca37140eb",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "cut back on",
+      "meaning": "съкращавам",
+      "example": "The firm cut back on staff costs.",
+      "collocations": [
+        "cut back on spending",
+        "cut back on staff"
+      ],
+      "topic": "money",
+      "note": "to reduce the amount you spend or use"
+    },
+    {
+      "id": "5c302976-3e6d-46f7-b73d-695aeced068c",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "do away with",
+      "meaning": "премахвам",
+      "example": "The school did away with uniforms.",
+      "collocations": [
+        "do away with old rules",
+        "do away with paper forms"
+      ],
+      "topic": "opinions",
+      "note": "to get rid of something"
+    },
+    {
+      "id": "04fb5f73-bb98-49b7-b8f1-43cc637a9565",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "draw up",
+      "meaning": "изготвям",
+      "example": "The lawyer drew up a contract.",
+      "collocations": [
+        "draw up a plan",
+        "draw up a contract"
+      ],
+      "register": "formal",
+      "topic": "work",
+      "note": "to prepare a document"
+    },
+    {
+      "id": "189a3adb-d3ec-4ce9-84fd-afab1b1958e0",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "drop out",
+      "meaning": "отпадам",
+      "example": "He dropped out of university.",
+      "collocations": [
+        "drop out of school",
+        "drop out of a race"
+      ],
+      "topic": "study",
+      "note": "to leave a course or race before the end"
+    },
+    {
+      "id": "4d4e771f-2704-45d3-9049-34a27bb51df5",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "fall behind",
+      "meaning": "изоставам",
+      "example": "She fell behind with the rent.",
+      "collocations": [
+        "fall behind with work",
+        "fall behind the others"
+      ],
+      "topic": "work",
+      "note": "to not keep up with others or a plan"
+    },
+    {
+      "id": "0c0f2292-4f05-4e98-8bd0-4760454e6317",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "fall through",
+      "meaning": "пропада",
+      "example": "Our holiday plans fell through.",
+      "collocations": [
+        "a deal falls through",
+        "a plan falls through"
+      ],
+      "topic": "problems",
+      "note": "to fail to happen"
+    },
+    {
+      "id": "a3457e4e-ad7f-4bca-83eb-9c37463dfda8",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "follow up",
+      "meaning": "проследявам",
+      "example": "I will follow up on your email tomorrow.",
+      "collocations": [
+        "follow up on a call",
+        "follow up with a client"
+      ],
+      "topic": "work",
+      "note": "to take further action on something"
+    },
+    {
+      "id": "36952909-e259-4c08-bdc5-daa385c86c41",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "get across",
+      "meaning": "представям ясно",
+      "example": "He could not get his message across.",
+      "collocations": [
+        "get an idea across",
+        "get a message across"
+      ],
+      "topic": "communication",
+      "note": "to make someone understand something"
+    },
+    {
+      "id": "01c15c41-5653-4c94-844a-1a70281d421a",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "get round to",
+      "meaning": "намирам време за",
+      "example": "I finally got round to fixing the roof.",
+      "collocations": [
+        "get round to answering emails",
+        "get round to cleaning"
+      ],
+      "topic": "time",
+      "note": "to find the time to do something"
+    },
+    {
+      "id": "b54d8d00-3b2e-4912-a1e0-cb9685e9e79b",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "go through",
+      "meaning": "преглеждам",
+      "example": "We went through the accounts line by line.",
+      "collocations": [
+        "go through the details",
+        "go through a report"
+      ],
+      "topic": "work",
+      "note": "to check or examine in detail"
+    },
+    {
+      "id": "32934665-033a-4d92-812d-5173f3f54c70",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "hold back",
+      "meaning": "сдържам",
+      "example": "She held back her tears.",
+      "collocations": [
+        "hold back tears",
+        "hold back information"
+      ],
+      "topic": "feelings",
+      "note": "to stop yourself from showing or doing something"
+    },
+    {
+      "id": "b047a586-5343-439b-ad8f-720b4fa3a585",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "iron out",
+      "meaning": "изглаждам",
+      "example": "They ironed out the last problems.",
+      "collocations": [
+        "iron out a problem",
+        "iron out the details"
+      ],
+      "topic": "work",
+      "note": "to solve small difficulties"
+    },
+    {
+      "id": "3cff078e-a134-4317-b9a0-9c9782aa5990",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "look down on",
+      "meaning": "гледам отвисоко на",
+      "example": "He looks down on people who have less money.",
+      "collocations": [
+        "look down on others",
+        "look down on manual work"
+      ],
+      "topic": "opinions",
+      "note": "to think you are better than someone"
+    },
+    {
+      "id": "7b6186e3-ced0-4e50-9c60-61f549fa7aee",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "do up",
+      "meaning": "ремонтирам",
+      "example": "They are doing up an old house.",
+      "collocations": [
+        "do up a flat",
+        "do up the kitchen"
+      ],
+      "topic": "home",
+      "note": "to repair and decorate a building or room"
+    },
+    {
+      "id": "9889001d-052c-4621-aa9f-bf53cc7310e1",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "lay off",
+      "meaning": "съкращавам от работа",
+      "example": "The factory laid off fifty workers.",
+      "collocations": [
+        "lay off workers",
+        "lay off staff"
+      ],
+      "topic": "work",
+      "note": "to stop employing someone"
+    },
+    {
+      "id": "5718531e-f91a-4070-90c1-8aeebf4f2e24",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "live up to",
+      "meaning": "оправдавам",
+      "example": "The film did not live up to my hopes.",
+      "collocations": [
+        "live up to expectations",
+        "live up to a promise"
+      ],
+      "topic": "opinions",
+      "note": "to be as good as expected"
+    },
+    {
+      "id": "f57fec71-114c-4de0-92ab-346cb293a963",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "make out",
+      "meaning": "различавам",
+      "example": "I could hardly make out his words.",
+      "collocations": [
+        "make out a shape",
+        "make out the writing"
+      ],
+      "topic": "communication",
+      "note": "to see or hear something with difficulty"
+    },
+    {
+      "id": "d0a03b63-e908-42a9-a673-70c768da0b91",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "mess up",
+      "meaning": "оплесквам",
+      "example": "I messed up my driving test.",
+      "collocations": [
+        "mess up an exam",
+        "mess up the plans"
+      ],
+      "register": "informal",
+      "topic": "problems",
+      "note": "to do something badly"
+    },
+    {
+      "id": "49b73bd4-d9de-4c07-9443-7c93e636b1d7",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "weigh up",
+      "meaning": "преценявам",
+      "example": "She weighed up the pros and cons.",
+      "collocations": [
+        "weigh up the options",
+        "weigh up the risks"
+      ],
+      "topic": "opinions",
+      "note": "to think carefully before deciding"
+    },
+    {
+      "id": "af0b2d1b-a007-4de4-ae0f-e5b2a5208864",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "open up",
+      "meaning": "разкривам се",
+      "example": "He found it hard to open up to anyone.",
+      "collocations": [
+        "open up to a friend",
+        "open up about problems"
+      ],
+      "topic": "feelings",
+      "note": "to talk freely about your feelings"
+    },
+    {
+      "id": "367e4bf4-3ee9-4634-a079-a4e65a8dddd8",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "pay off",
+      "meaning": "отплаща се",
+      "example": "All her hard work paid off.",
+      "collocations": [
+        "pay off in the end",
+        "a risk pays off"
+      ],
+      "topic": "work",
+      "note": "to bring good results"
+    },
+    {
+      "id": "578bb6fc-ae46-4508-8f89-fbbf5dad96a9",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "phase out",
+      "meaning": "постепенно премахвам",
+      "example": "The shop will phase out plastic bags.",
+      "collocations": [
+        "phase out old products",
+        "phase out a service"
+      ],
+      "register": "formal",
+      "topic": "opinions",
+      "note": "to stop using something step by step"
+    },
+    {
+      "id": "310b8547-7ef3-4a4c-b535-a97e3ce7f171",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "pull off",
+      "meaning": "успявам да направя",
+      "example": "The team pulled off a surprise win.",
+      "collocations": [
+        "pull off a surprise",
+        "pull off a deal"
+      ],
+      "register": "informal",
+      "topic": "work",
+      "note": "to succeed in doing something difficult"
+    },
+    {
+      "id": "d7809a08-6e3b-42a2-ba16-0a39c22b2bef",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "set back",
+      "meaning": "забавям",
+      "example": "Bad weather set back the building work.",
+      "collocations": [
+        "set back a project",
+        "set back the schedule"
+      ],
+      "topic": "work",
+      "note": "to delay progress"
+    },
+    {
+      "id": "5687df92-8ed4-4f2e-8001-c68b46304b67",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "set someone up for",
+      "meaning": "подготвям за",
+      "example": "The college set students up for a career.",
+      "collocations": [
+        "set someone up for success",
+        "set someone up for the future"
+      ],
+      "topic": "study",
+      "note": "to prepare someone to do something well"
+    },
+    {
+      "id": "cc1ef571-cc33-4bc6-96e6-0c0ea2030c6f",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "settle for",
+      "meaning": "задоволявам се с",
+      "example": "We had to settle for a smaller flat.",
+      "collocations": [
+        "settle for second best",
+        "settle for less"
+      ],
+      "topic": "money",
+      "note": "to accept something less good than you hoped"
+    },
+    {
+      "id": "a1b829af-6918-4898-abf3-5083c54b3d70",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "show off",
+      "meaning": "перча се с",
+      "example": "He always shows off in front of his friends.",
+      "collocations": [
+        "show off in front of friends",
+        "like to show off"
+      ],
+      "register": "informal",
+      "topic": "people",
+      "note": "to try to impress others"
+    },
+    {
+      "id": "e79428de-85f3-4dd7-a5c6-775d7137d290",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "sum up",
+      "meaning": "обобщавам",
+      "example": "Let me sum up the main points.",
+      "collocations": [
+        "sum up the discussion",
+        "sum up in a few words"
+      ],
+      "topic": "communication",
+      "note": "to give the main facts briefly"
+    },
+    {
+      "id": "1978b606-6dba-43d6-8897-36fe9b4193cb",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "take on",
+      "meaning": "поемам",
+      "example": "She took on extra work this spring.",
+      "collocations": [
+        "take on more work",
+        "take on a challenge"
+      ],
+      "topic": "work",
+      "note": "to accept a job or duty"
+    },
+    {
+      "id": "e735746a-457d-4512-8906-1a76c1939e57",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "tell apart",
+      "meaning": "различавам",
+      "example": "I cannot tell the twins apart.",
+      "collocations": [
+        "tell two things apart",
+        "tell them apart"
+      ],
+      "topic": "people",
+      "note": "to see the difference between two things"
+    },
+    {
+      "id": "77adedc2-c7ab-4634-9462-6608e28dc40f",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "think over",
+      "meaning": "обмислям",
+      "example": "Think it over before you decide.",
+      "collocations": [
+        "think over an offer",
+        "think it over"
+      ],
+      "topic": "opinions",
+      "note": "to consider something with care"
+    },
+    {
+      "id": "692da832-f292-49ca-bd9c-dd4f7bb54fae",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "turn out",
+      "meaning": "оказва се",
+      "example": "The film turned out to be great.",
+      "collocations": [
+        "turn out well",
+        "turn out to be true"
+      ],
+      "topic": "opinions",
+      "note": "to be in the end"
+    },
+    {
+      "id": "7702f10e-2d19-4ed3-85c0-39cd2a81e314",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "wear off",
+      "meaning": "отслабва, преминава",
+      "example": "The effect of the medicine wore off.",
+      "collocations": [
+        "wear off slowly",
+        "wear off after an hour"
+      ],
+      "topic": "health",
+      "note": "to slowly disappear"
+    },
+    {
+      "id": "74a460b9-c329-448a-a331-351cc42d5217",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "wipe out",
+      "meaning": "унищожавам",
+      "example": "The storm wiped out the village.",
+      "collocations": [
+        "wipe out a village",
+        "wipe out a species"
+      ],
+      "topic": "problems",
+      "note": "to destroy completely"
+    },
+    {
+      "id": "883db678-a56d-4289-85cb-cd0996cef0ba",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "write off",
+      "meaning": "отписвам",
+      "example": "The company wrote off the old debt.",
+      "collocations": [
+        "write off a debt",
+        "write off an investment"
+      ],
+      "topic": "money",
+      "note": "to treat something as lost or useless"
+    },
+    {
+      "id": "adb90c11-82f2-4745-be5c-62725cfc8a84",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "get away with",
+      "meaning": "отървавам се безнаказано",
+      "example": "He got away with breaking the rule.",
+      "collocations": [
+        "get away with a lie",
+        "get away with a mistake"
+      ],
+      "register": "informal",
+      "topic": "problems",
+      "note": "to avoid punishment for something wrong"
+    },
+    {
+      "id": "f41a7485-4449-41fd-8d56-9ff9e1e3f393",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "give in",
+      "meaning": "отстъпвам",
+      "example": "She finally gave in and bought the toy.",
+      "collocations": [
+        "give in to pressure",
+        "give in to a demand"
+      ],
+      "topic": "feelings",
+      "note": "to stop resisting and agree"
+    },
+    {
+      "id": "475a0f04-192d-4221-928b-096205336753",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "make up for",
+      "meaning": "компенсирам",
+      "example": "I will make up for the lost time.",
+      "collocations": [
+        "make up for a mistake",
+        "make up for lost time"
+      ],
+      "topic": "problems",
+      "note": "to give something good to balance something bad"
+    },
+    {
+      "id": "482c9f1d-fdd2-4e2d-946e-dededffb8edd",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "look up to",
+      "meaning": "уважавам",
+      "example": "Children look up to their teachers.",
+      "collocations": [
+        "look up to a parent",
+        "look up to a leader"
+      ],
+      "topic": "people",
+      "note": "to admire someone"
+    },
+    {
+      "id": "25cffb69-34ad-4e74-8065-61af6f36ee63",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "stand out",
+      "meaning": "отличавам се",
+      "example": "Her work stands out from the rest.",
+      "collocations": [
+        "stand out from the crowd",
+        "stand out clearly"
+      ],
+      "topic": "work",
+      "note": "to be easy to notice because of being better"
+    },
+    {
+      "id": "d18c2156-98bb-4b6a-b643-b115fb042c2d",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "take after",
+      "meaning": "приличам на",
+      "example": "She takes after her mother.",
+      "collocations": [
+        "take after a parent",
+        "take after your father"
+      ],
+      "topic": "people",
+      "note": "to look or behave like an older family member"
+    },
+    {
+      "id": "6b288066-3128-4074-92a3-a1fd68378248",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "play down",
+      "meaning": "омаловажавам",
+      "example": "The leader played down the problems.",
+      "collocations": [
+        "play down a risk",
+        "play down the news"
+      ],
+      "topic": "communication",
+      "note": "to make something seem less important"
+    },
+    {
+      "id": "eb031dcf-c3e8-4eec-8e54-14b0d2daf81f",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "run into",
+      "meaning": "срещам случайно",
+      "example": "I ran into an old friend in town.",
+      "collocations": [
+        "run into a friend",
+        "run into a colleague"
+      ],
+      "topic": "people",
+      "note": "to meet someone by chance"
+    },
+    {
+      "id": "2f410c90-7a92-449b-95ae-c09cae083d86",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "cope with",
+      "meaning": "справям се с",
+      "example": "She copes with stress very well.",
+      "collocations": [
+        "cope with stress",
+        "cope with change"
+      ],
+      "topic": "feelings",
+      "note": "to deal with a difficult situation"
+    },
+    {
+      "id": "4e97607e-a657-4bee-a70b-83fba14bf776",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "hold up",
+      "meaning": "забавям",
+      "example": "An accident held up the traffic.",
+      "collocations": [
+        "hold up the traffic",
+        "hold up work"
+      ],
+      "topic": "travel",
+      "note": "to delay someone or something"
+    },
+    {
+      "id": "83356917-ad38-4558-bb9f-0219520d4458",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "spell out",
+      "meaning": "разяснявам подробно",
+      "example": "The letter spells out the new rules.",
+      "collocations": [
+        "spell out the details",
+        "spell out the risks"
+      ],
+      "topic": "communication",
+      "note": "to explain something clearly and in detail"
+    },
+    {
+      "id": "f0da4ff2-bffe-47bd-ad1a-f7dda7d9cfd2",
+      "revision": 1,
+      "type": "phrase",
+      "source": "deck:phrasal-verbs-b2",
+      "text": "account for",
+      "meaning": "обяснява, е причина за",
+      "example": "Bad weather accounts for the delay.",
+      "collocations": [
+        "account for a delay",
+        "account for a result"
+      ],
+      "register": "formal",
+      "topic": "opinions",
+      "note": "to be the reason for something"
+    }
+  ]
+}

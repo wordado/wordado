@@ -1,4 +1,4 @@
-import { buildItem, gradeAnswer, practicePool, practiceWords, scopePool, type Grade, type Mode, type PracticeInput, type PracticePool, type PracticeScope, type StudyItem, type WordFlag, type WordId } from '@wordado/core'
+import { buildItem, gradeAnswer, inCardSubset, parseCardSubsetScopeId, practicePool, practiceWords, scopePool, type Card, type Grade, type Mode, type PracticeInput, type PracticePool, type PracticeScope, type StudyItem, type WordFlag, type WordId } from '@wordado/core'
 import type { Client, ClientSnapshot } from './client'
 import type { ClientEnv } from './env'
 import { createStore, type Store } from './store'
@@ -75,11 +75,24 @@ const INITIAL: RunSnapshot = {
   error: null,
 }
 
-/** What a practice run draws from now: the learner's words, without today's session, kept to the scope if the corpus holds it. */
+/** The cards a scope draws on: the error cards only for the mistakes scope, every card otherwise. */
+export function scopeCardIds(cards: ReadonlyMap<WordId, Card>, scope: PracticeScope | undefined): Iterable<WordId> {
+  if (scope?.kind === 'cards') {
+    const subset = parseCardSubsetScopeId(scope.id)
+    if (subset) return [...cards].filter(([, card]) => inCardSubset(card, subset)).map(([wordId]) => wordId)
+  }
+  if (scope?.kind !== 'cards' || scope.id !== 'mistakes') return cards.keys()
+  return [...cards].filter(([, card]) => card.content.type === 'error').map(([wordId]) => wordId)
+}
+
+/**
+ * What a practice run draws from now: the learner's words, without today's session, kept to the scope if the corpus
+ * holds it. The `cards` scope is the learner's live cards, whole (S8).
+ */
 function practiceInput(snapshot: ClientSnapshot, scope: PracticeScope | undefined): Omit<PracticeInput, 'count' | 'rng' | 'shown'> {
-  const { states, flags, plan, corpus } = snapshot
+  const { states, flags, plan, corpus, cards } = snapshot
   const exclude = new Set<WordId>([...(plan?.reviews ?? []), ...(plan?.newWords ?? [])])
-  return { states, flags, retired: corpus?.retired ?? new Set(), notTaught: corpus?.notTaught ?? new Set(), exclude, ...scopePool(corpus, scope) }
+  return { states, flags, retired: corpus?.retired ?? new Set(), notTaught: corpus?.notTaught ?? new Set(), exclude, ...scopePool(corpus, scope, scopeCardIds(cards, scope)) }
 }
 
 /**
@@ -175,10 +188,10 @@ export class StudyRun {
   }
 
   private itemFor(wordId: WordId): StudyItem | null {
-    const { corpus, states } = this.client.snapshot
+    const { corpus, states, cards } = this.client.snapshot
     if (!corpus) return null
     const available = this.client.availableModes(wordId, this.options.cachedClips(), this.options.online())
-    return buildItem(wordId, { corpus, states, available, preferred: this.options.mode, rng: this.env.rng })
+    return buildItem(wordId, { corpus, states, available, preferred: this.options.mode, rng: this.env.rng, cards })
   }
 
   private advance(): void {
@@ -191,7 +204,7 @@ export class StudyRun {
       }
       const item = this.itemFor(wordId)
       if (item === null) {
-        // Not in the corpus (a Phase 2 user word): skip it rather than stall.
+        // Neither in the corpus nor a live card (one deleted since the plan was made): skip it rather than stall.
         this.skipped.add(wordId)
         continue
       }

@@ -3,6 +3,7 @@ import {
   computeXp,
   DOCUMENT_TYPES,
   ENTITLEMENT_STALE_AFTER_MS,
+  FEATURE_PERSONAL_CARDS,
   localDay,
   dayToIsoDate,
   Grade,
@@ -125,6 +126,67 @@ describe('POST /v1/sync/pull (spec §9.2)', () => {
       ['word_flag', 4],
     ])
     expect(reply.documentsVersion).toBe(4)
+  })
+
+  describe('personal cards and a client that does not know them (INV9)', () => {
+    const card = (key: string) => ({
+      type: 'card',
+      key,
+      patch: { baseVersion: 0, fields: { type: 'phrase', text: 'raise a concern', meaning: 'to mention a worry', source: 'manual', l1: 'bg', revision: 1 } },
+    })
+    const flag = { type: 'word_flag', key: 'c:w-1', patch: { baseVersion: 0, fields: { flag: 'known' } } }
+
+    async function withCard(h: Harness, s: Session) {
+      const t = h.clock.now
+      const events = [
+        rawEvent('dev-a', 1, t - 30 * MINUTE, { wordId: 'c:w-1' }),
+        rawEvent('dev-a', 2, t - 29 * MINUTE, { wordId: 'u:card-1' }),
+        rawEvent('dev-a', 3, t - 28 * MINUTE, { wordId: 'u:card-1', grade: Grade.Good }),
+      ]
+      const pushed = await s.post('/v1/sync/push', pushPage('dev-a', t, events, { documents: [flag, card('u:card-1')] }))
+      expect(pushed.body.rejected).toEqual([])
+    }
+
+    it('sends no u: review state and no card document without personal_cards, and the rest as for an account with no cards', async () => {
+      const h = harness()
+      const s = await h.signIn()
+      await withCard(h, s)
+      const old = (await s.post('/v1/sync/pull', request())).body
+      expect(old.reviewStates.map((r: ReviewState) => r.wordId)).toEqual(['c:w-1'])
+      expect(old.documents.map((d: { type: string }) => d.type)).toEqual(['entitlement', 'word_flag'])
+
+      // The same learner with no cards at all: nothing but the cards and their states differs.
+      const plain = harness()
+      const p = await plain.signIn()
+      const events = [rawEvent('dev-a', 1, plain.clock.now - 30 * MINUTE, { wordId: 'c:w-1' })]
+      await p.post('/v1/sync/push', pushPage('dev-a', plain.clock.now, events, { documents: [flag] }))
+      const bare = (await p.post('/v1/sync/pull', request())).body
+      expect(old.reviewStates.map((r: ReviewState) => r.wordId)).toEqual(bare.reviewStates.map((r: ReviewState) => r.wordId))
+      expect(old.documents.map((d: { type: string; key: string }) => [d.type, d.key])).toEqual(bare.documents.map((d: { type: string; key: string }) => [d.type, d.key]))
+      // The documents version is not hidden: a client's cursor still moves past the cards it was not sent.
+      expect(old.documentsVersion).toBe(3)
+    })
+
+    it('keeps the entitlement for a client without the feature', async () => {
+      const h = harness()
+      const s = await h.signIn()
+      await withCard(h, s)
+      const old = (await s.post('/v1/sync/pull', request({ features: [] }))).body
+      expect(old.documents.find((d: { type: string }) => d.type === 'entitlement')).toMatchObject({ key: '', class: 'server_owned' })
+    })
+
+    it('includes the u: review state and the card document with personal_cards', async () => {
+      const h = harness()
+      const s = await h.signIn()
+      await withCard(h, s)
+      const reply = (await s.post('/v1/sync/pull', request({ features: [FEATURE_PERSONAL_CARDS] }))).body
+      expect(reply.reviewStates.map((r: ReviewState) => r.wordId).sort()).toEqual(['c:w-1', 'u:card-1'])
+      expect(reply.documents.map((d: { type: string; key: string }) => [d.type, d.key])).toEqual([
+        ['entitlement', ''],
+        ['word_flag', 'c:w-1'],
+        ['card', 'u:card-1'],
+      ])
+    })
   })
 
   it('trims the summary to the trailing 90 days (spec §8.3)', async () => {

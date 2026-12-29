@@ -189,13 +189,17 @@ export function parsePushPage(raw: unknown): Parsed<PushPage> {
 export function parsePullRequest(raw: unknown): Parsed<PullRequest> {
   if (!isRecord(raw)) return { ok: false, errors: ['the request must be an object'] }
   const errors: string[] = []
-  const { protocolVersion, deviceId, documentsSince } = raw
+  const { protocolVersion, deviceId, documentsSince, features } = raw
   if (!isInt(protocolVersion, 1)) errors.push('protocolVersion is invalid')
   if (!isId(deviceId)) errors.push('deviceId is invalid')
   if (!isInt(documentsSince, 0)) errors.push('documentsSince is invalid')
   if (errors.length > 0) return { ok: false, errors }
-  return {
-    ok: true,
-    value: { protocolVersion: protocolVersion as number, deviceId: deviceId as string, documentsSince: documentsSince as number },
+  const request: PullRequest = {
+    protocolVersion: protocolVersion as number,
+    deviceId: deviceId as string,
+    documentsSince: documentsSince as number,
   }
+  // A malformed list is dropped, not guessed at: the server reads absence as "no features".
+  const understood = Array.isArray(features) && features.every((f) => typeof f === 'string')
+  return { ok: true, value: understood ? { ...request, features: features as string[] } : request }
 }

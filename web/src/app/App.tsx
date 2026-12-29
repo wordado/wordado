@@ -1,8 +1,13 @@
-import { ChartColumn, LayoutGrid, Route as RouteIcon, Search as SearchIcon, SlidersVertical, Sun, type LucideIcon } from 'lucide-react'
+import { ChartColumn, ChevronLeft, LayoutGrid, Route as RouteIcon, Search as SearchIcon, SlidersVertical, Sun, type LucideIcon } from 'lucide-react'
 import { useClientSnapshot } from '@wordado/client-data'
-import { useEffect, useRef, useState } from 'react'
+import { parseCardSubsetScopeId, type WordId } from '@wordado/core'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useT, type MessageKey } from '../i18n/i18n'
 import { Link, navigate, useRoute, type Route } from '../router'
+import { CardForm } from '../screens/CardForm'
+import { CardImport } from '../screens/CardImport'
+import { noteImport } from '../screens/importNotice'
+import { Cards } from '../screens/Cards'
 import { Feedback } from '../screens/Feedback'
 import { Home } from '../screens/Home'
 import { Matching } from '../screens/Matching'
@@ -36,6 +41,42 @@ const NAV: readonly { readonly route: Route; readonly label: MessageKey; readonl
   { route: { name: 'settings' }, label: 'nav.settings', icon: SlidersVertical },
 ]
 
+const toCards = () => navigate({ name: 'cards' })
+
+/** The form screens' top: a way back to the list, and the title. */
+function CardFormScreen(props: { readonly title: MessageKey; readonly children: ReactNode }) {
+  const { t } = useT()
+  return (
+    <section className="setup card-form-screen" aria-labelledby="card-form-title">
+      <Link className="back-link" to={{ name: 'cards' }}>
+        <ChevronLeft aria-hidden="true" size={18} />
+        {t('cards.backToCards')}
+      </Link>
+      <div className="setup-head">
+        <h1 id="card-form-title">{t(props.title)}</h1>
+      </div>
+      {props.children}
+    </section>
+  )
+}
+
+/** Adding a card: the type is the form's own choice, started from the address (`?type=error`). */
+function CardAdd(props: { readonly type: 'error' | undefined }) {
+  return (
+    <CardFormScreen title="cards.form.titleNew">
+      <CardForm type={props.type ?? 'phrase'} onDone={toCards} onCancel={toCards} />
+    </CardFormScreen>
+  )
+}
+
+function CardEdit(props: { readonly wordId: WordId }) {
+  return (
+    <CardFormScreen title="cards.form.titleEdit">
+      <CardForm cardWordId={props.wordId} onDone={toCards} onCancel={toCards} />
+    </CardFormScreen>
+  )
+}
+
 function Screen(props: { readonly route: Route }) {
   const { route } = props
   switch (route.name) {
@@ -44,7 +85,7 @@ function Screen(props: { readonly route: Route }) {
     case 'practice':
       return <Practice unit={route.unit} theme={route.theme} />
     case 'practice-words':
-      return <Study kind="practice" mode={route.mode} unit={route.unit} theme={route.theme} />
+      return <Study kind="practice" mode={route.mode} unit={route.unit} theme={route.theme} cards={route.cards} mistakes={route.mistakes} topic={route.topic} deck={route.deck} own={route.own} />
     case 'matching':
       return <Matching unit={route.unit} theme={route.theme} />
     case 'path':
@@ -55,6 +96,26 @@ function Screen(props: { readonly route: Route }) {
       return <ThemeWords themeId={route.themeId} query={route.q ?? ''} />
     case 'search':
       return <Search q={route.q} />
+    case 'cards':
+      return (
+        <Cards
+          key={route.group === undefined ? '' : typeof route.group === 'string' ? route.group : `deck:${route.group.deck}`}
+          group={route.group}
+          onAdd={(type) => navigate({ name: 'card-new', ...(type === 'error' ? { type: 'error' as const } : {}) })}
+          onImport={() => navigate({ name: 'card-import' })}
+          onEdit={(wordId) => navigate({ name: 'card-edit', wordId })}
+          onPractise={(scope) => navigate({ name: 'practice-words', mode: null, cards: true, ...parseCardSubsetScopeId(scope.id) })}
+        />
+      )
+    case 'card-new':
+      return <CardAdd type={route.type} />
+    case 'card-edit':
+      return <CardEdit wordId={route.wordId} />
+    case 'card-import':
+      return <CardImport onDone={(result) => {
+        noteImport(result)
+        toCards()
+      }} onCancel={toCards} />
     case 'progress':
       return <Progress />
     case 'signin':
@@ -83,6 +144,8 @@ function Screen(props: { readonly route: Route }) {
 }
 
 /** Routes that run a study session: the shell steps aside so the card has the screen (focus mode). */
+/** The screens of the learner's own cards: a trial has no cards, so it is sent to Themes. */
+const CARD_ROUTES: ReadonlySet<Route['name']> = new Set(['cards', 'card-new', 'card-edit', 'card-import'])
 const FOCUS: ReadonlySet<Route['name']> = new Set(['study', 'practice-words', 'matching', 'placement'])
 
 /** The wordmark: the icon, then "Word" in ink and "ado" in rose. The name is not translated; it reads as one word. */
@@ -143,6 +206,10 @@ export function App(props: {
 
   const inSetup = props.setup && route.name !== 'signin' && route.name !== 'feedback'
   const { corpus } = useClientSnapshot()
+  const cardsClosed = corpus?.trial != null && CARD_ROUTES.has(route.name)
+  useEffect(() => {
+    if (cardsClosed) navigate({ name: 'themes' }, { replace: true })
+  }, [cardsClosed])
   // Asked on Today only, and only of a course with a level to choose: every other screen stays within reach.
   const asking = !props.setup && props.askLevel === true && route.name === 'home' && hasLevels(corpus)
 
@@ -227,7 +294,7 @@ export function App(props: {
                       aria-current={
                         item.route.name === route.name ||
                         (item.route.name === 'settings' && (route.name === 'placement' || route.name === 'native-language')) ||
-                        (item.route.name === 'themes' && route.name === 'theme')
+                        (item.route.name === 'themes' && (route.name === 'theme' || route.name === 'cards' || route.name === 'card-new' || route.name === 'card-edit' || route.name === 'card-import'))
                           ? 'page'
                           : undefined
                       }
@@ -260,7 +327,7 @@ export function App(props: {
         ) : asking ? (
           <LevelAsk onDone={() => props.onLevelAsked?.()} onFocus={setSetupFocus} {...(props.levelLead ? { lead: props.levelLead } : {})} />
         ) : (
-          <Screen route={route} />
+          <Screen route={cardsClosed ? { name: 'themes' } : route} />
         )}
       </main>
     </div>

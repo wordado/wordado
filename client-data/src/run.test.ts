@@ -1,7 +1,8 @@
-import { corpusWordId, DAY_MS, Grade, RELEARN_DELAY_MS, themeEntries, XP_AMOUNTS, type Mode, type WordId } from '@wordado/core'
+import { corpusWordId, DAY_MS, Grade, RELEARN_DELAY_MS, themeEntries, userWordId, XP_AMOUNTS, type Card, type Mode, type WordId } from '@wordado/core'
 import { describe, expect, it, vi } from 'vitest'
+import { Client } from './client'
 import { MatchingRun } from './matching'
-import { ITEM_SETTLE_MS, PRACTICE_RUN_SIZE, StudyRun, visitProgress, type RunOptions } from './run'
+import { ITEM_SETTLE_MS, PRACTICE_RUN_SIZE, scopeCardIds, StudyRun, visitProgress, type RunOptions } from './run'
 import { openSampleClient } from './testing/sample'
 import { testEnv, type TestEnv } from './testing/testEnv'
 
@@ -826,5 +827,145 @@ describe('a visit’s practice of one unit or theme covers it before repeating (
     expect(visitProgress(client, scope)).toMatchObject({ seen: 10, total: 25 })
     const again = await openSampleClient(env)
     expect(visitProgress(again, scope)).toMatchObject({ seen: 0, total: 25 })
+  })
+})
+
+describe('StudyRun with personal cards (S1, S8)', () => {
+  const card = (n: number): Card => ({
+    wordId: userWordId(`00000000-0000-4000-8000-00000000000${n}`),
+    content: { type: 'phrase', text: `phrase ${n}`, meaning: `meaning ${n}` },
+    source: 'manual',
+    l1: 'bg',
+    revision: 1,
+    editedFields: [],
+  })
+
+  /** The client as it will be once it holds `cards`: the snapshot lists them, and the plan serves `newWords` first. */
+  function holding(client: Client, cards: readonly Card[], newWords: readonly WordId[] = []): void {
+    const live = Object.getOwnPropertyDescriptor(Client.prototype, 'snapshot')!.get!
+    const map = new Map(cards.map((c) => [c.wordId, c]))
+    vi.spyOn(client, 'snapshot', 'get').mockImplementation(() => {
+      const real = live.call(client)
+      return { ...real, cards: map, plan: real.plan && { ...real.plan, newWords: [...newWords, ...real.plan.newWords] } }
+    })
+  }
+
+  it('shows a card as a flashcard in the session and records its answer (S1)', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const mine = card(1)
+    holding(client, [mine], [mine.wordId])
+    const run = await StudyRun.start(client, env, options())
+    expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine.wordId, card: mine, direction: 'l1_to_en' })
+    env.advance(ITEM_SETTLE_MS)
+    run.reveal()
+    env.advance(ITEM_SETTLE_MS)
+    await run.rate(Grade.Good)
+    expect(run.snapshot.answered).toBe(1)
+    expect(client.snapshot.states.get(mine.wordId)?.reps).toBe(1)
+  })
+
+  it('shows a card even when the learner chose multiple choice for the run', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const mine = card(1)
+    holding(client, [mine], [mine.wordId])
+    const run = await StudyRun.start(client, env, options({ mode: 'multiple_choice' }))
+    expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine.wordId })
+  })
+
+  it('skips a u: word that is not a live card, and serves the next', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const gone = card(2)
+    holding(client, [], [gone.wordId])
+    const run = await StudyRun.start(client, env, options())
+    expect(run.snapshot.phase).toBe('prompt')
+    expect(run.snapshot.item?.wordId).toBe(client.snapshot.plan!.newWords[1])
+    expect(run.snapshot.item?.mode).not.toBeUndefined()
+  })
+
+  it('practises only the learner\'s cards under the cards scope, started or not (S8)', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const mine = [card(1), card(2), card(3)]
+    holding(client, mine)
+    const run = await StudyRun.start(client, env, options({ kind: 'practice', scope: { kind: 'cards', id: 'cards' } }))
+    expect(run.snapshot.remaining).toBe(3)
+    const seen: WordId[] = []
+    for (let guard = 0; guard < 10 && run.snapshot.item; guard += 1) {
+      const { item } = run.snapshot
+      seen.push(item.wordId)
+      env.advance(ITEM_SETTLE_MS)
+      run.reveal()
+      env.advance(ITEM_SETTLE_MS)
+      await run.rate(Grade.Good)
+    }
+    expect([...seen].sort()).toEqual(mine.map((c) => c.wordId).sort())
+    expect(run.snapshot).toMatchObject({ phase: 'done', answered: 3, opened: [] })
+  })
+
+  const mistake = (n: number): Card => ({ ...card(n), content: { type: 'error', prompt: 'He go to school.', answer: 'He goes to school.' } })
+
+  it('scopeCardIds keeps every card for the cards scope and error cards for mistakes', () => {
+    const mine = [card(1), mistake(2)]
+    const map = new Map(mine.map((c) => [c.wordId, c]))
+    expect([...scopeCardIds(map, { kind: 'cards', id: 'cards' })]).toEqual(mine.map((c) => c.wordId))
+    expect([...scopeCardIds(map, undefined)]).toEqual(mine.map((c) => c.wordId))
+    expect([...scopeCardIds(map, { kind: 'cards', id: 'mistakes' })]).toEqual([mine[1]!.wordId])
+  })
+
+  it('scopeCardIds keeps only the cards of a topic, a deck, or both', () => {
+    const withTopic = (n: number, topic: string | undefined, deck?: string): Card => {
+      const c = card(n)
+      return { ...c, content: { ...c.content, ...(topic !== undefined ? { topic } : {}) } as Card['content'], ...(deck !== undefined ? { deck } : {}) }
+    }
+    const mine = [withTopic(1, 'Travel', 'wiki:a1'), withTopic(2, ' travel  ', 'wiki:b'), withTopic(3, 'Work', 'wiki:a1'), withTopic(4, undefined)]
+    const map = new Map(mine.map((c) => [c.wordId, c]))
+    const ids = (id: string): WordId[] => [...scopeCardIds(map, { kind: 'cards', id })]
+    expect(ids('topic:travel')).toEqual([mine[0]!.wordId, mine[1]!.wordId])
+    expect(ids('deck:wiki:a1')).toEqual([mine[0]!.wordId, mine[2]!.wordId])
+    expect(ids('deck:wiki:a1|topic:travel')).toEqual([mine[0]!.wordId])
+  })
+
+  it('practising a deck not in daily study still offers its cards', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const mine = [{ ...card(1), deck: 'basics' }, card(2)]
+    holding(client, mine)
+    const run = await StudyRun.start(client, env, options({ kind: 'practice', mode: null, scope: { kind: 'cards', id: 'deck:basics' } }))
+    expect(run.snapshot.remaining).toBe(1)
+    expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine[0]!.wordId })
+  })
+
+  it('an own-cards practice run serves only cards with no deck', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const mine = [{ ...card(1), deck: 'basics' }, card(2)]
+    holding(client, mine)
+    const run = await StudyRun.start(client, env, options({ kind: 'practice', mode: null, scope: { kind: 'cards', id: 'own' } }))
+    expect(run.snapshot.remaining).toBe(1)
+    expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine[1]!.wordId })
+  })
+
+  it('a topic practice run draws only that topic\'s cards, flashcards only (S6)', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const a = card(1)
+    const mine = [{ ...a, content: { ...a.content, topic: 'Travel' } as Card['content'] }, card(2)]
+    holding(client, mine)
+    const run = await StudyRun.start(client, env, options({ kind: 'practice', mode: null, scope: { kind: 'cards', id: 'topic:travel' } }))
+    expect(run.snapshot.remaining).toBe(1)
+    expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine[0]!.wordId })
+  })
+
+  it('a mistakes practice run draws only error cards, flashcards only (S6)', async () => {
+    const env = testEnv()
+    const client = await openSampleClient(env)
+    const mine = [card(1), mistake(2)]
+    holding(client, mine)
+    const run = await StudyRun.start(client, env, options({ kind: 'practice', mode: null, scope: { kind: 'cards', id: 'mistakes' } }))
+    expect(run.snapshot.remaining).toBe(1)
+    expect(run.snapshot.item).toMatchObject({ mode: 'flashcard', wordId: mine[1]!.wordId })
   })
 })

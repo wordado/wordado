@@ -27,6 +27,13 @@ const ROUTES: Route[] = [
   { name: 'feedback' },
   { name: 'feedback', from: '/path' },
   { name: 'feedback', from: '/settings/about' },
+  { name: 'cards' },
+  { name: 'card-new' },
+  { name: 'card-new', type: 'error' },
+  { name: 'card-import' },
+  { name: 'card-edit', wordId: 'u:3f2a9c1e-0b7d-4c55-9a1e-6d2f8b1c4e07' },
+  { name: 'practice-words', mode: null, cards: true },
+  { name: 'practice-words', mode: 'flashcard', cards: true },
 ]
 
 describe('routes', () => {
@@ -54,6 +61,67 @@ describe('routes', () => {
     expect(parseRoute('/practice', '?unit=')).toEqual({ name: 'practice' })
     expect('unit' in parseRoute('/practice/matching', '')).toBe(false)
     expect(parseRoute('/study', '?unit=a1-02')).toEqual({ name: 'study', mode: null })
+  })
+
+  it('cards route round-trips own and deck groups', () => {
+    expect(routeHref({ name: 'cards', group: 'own' })).toBe('/cards?group=own')
+    expect(routeHref({ name: 'cards', group: { deck: 'collocations-b1' } })).toBe('/cards?deck=collocations-b1')
+    expect(parseRoute('/cards', '?group=own')).toEqual({ name: 'cards', group: 'own' })
+    expect(parseRoute('/cards', '?deck=collocations-b1')).toEqual({ name: 'cards', group: { deck: 'collocations-b1' } })
+    expect(parseRoute('/cards', '?group=own&deck=collocations-b1')).toEqual({ name: 'cards', group: 'own' })
+    expect(parseRoute('/cards', '?group=other')).toEqual({ name: 'cards' })
+  })
+
+  it('an invalid deck in /cards?deck= falls back to /cards', () => {
+    expect(parseRoute('/cards', '?deck=')).toEqual({ name: 'cards' })
+    expect(parseRoute('/cards', '?deck=Not%20a%20deck!')).toEqual({ name: 'cards' })
+  })
+
+  it('routes My cards: the list, adding (a phrase unless a mistake is asked for), importing and editing one card', () => {
+    expect(routeHref({ name: 'cards' })).toBe('/cards')
+    expect(routeHref({ name: 'card-new' })).toBe('/cards/new')
+    expect(routeHref({ name: 'card-new', type: 'error' })).toBe('/cards/new?type=error')
+    expect(routeHref({ name: 'card-import' })).toBe('/cards/import')
+    expect(routeHref({ name: 'card-edit', wordId: 'u:abc-1' })).toBe('/cards/u%3Aabc-1/edit')
+    expect(parseRoute('/cards/', '')).toEqual({ name: 'cards' })
+    expect(parseRoute('/cards/new', '?type=phrase')).toEqual({ name: 'card-new' })
+    expect(parseRoute('/cards/new', '?type=other')).toEqual({ name: 'card-new' })
+    expect(parseRoute('/cards/u%3Aabc-1/edit', '')).toEqual({ name: 'card-edit', wordId: 'u:abc-1' })
+    // Not a word ID, or not an edit: nothing of My cards, so home.
+    expect(parseRoute('/cards/not-an-id/edit', '')).toEqual({ name: 'home' })
+    expect(parseRoute('/cards/u%3Aabc-1', '')).toEqual({ name: 'home' })
+  })
+
+  it('carries "only my cards" in practice’s query, and nowhere else', () => {
+    expect(routeHref({ name: 'practice-words', mode: 'flashcard', cards: true })).toBe('/practice/words?scope=cards&mode=flashcard')
+    expect(parseRoute('/practice/words', '?scope=cards')).toEqual({ name: 'practice-words', mode: null, cards: true })
+    expect(parseRoute('/practice/words', '?scope=cards&unit=a1-02')).toEqual({ name: 'practice-words', mode: null, unit: 'a1-02' })
+    expect('cards' in parseRoute('/practice/words', '?scope=other')).toBe(false)
+  })
+
+  it('round-trips practice over a topic and a deck', () => {
+    const route = { name: 'practice-words', mode: null, cards: true, deck: 'coach', topic: 'work emails' } as const
+    expect(routeHref(route)).toBe('/practice/words?scope=cards&deck=coach&topic=work+emails')
+    expect(parseRoute('/practice/words', '?scope=cards&deck=coach&topic=work+emails')).toEqual(route)
+  })
+
+  it('round-trips practice over own cards; group=own needs scope=cards and loses to a deck', () => {
+    const route = { name: 'practice-words', mode: null, cards: true, own: true } as const
+    expect(routeHref(route)).toBe('/practice/words?scope=cards&group=own')
+    expect(parseRoute('/practice/words', '?scope=cards&group=own')).toEqual(route)
+    expect(parseRoute('/practice/words', '?group=own')).toEqual({ name: 'practice-words', mode: null })
+    expect(parseRoute('/practice/words', '?scope=cards&group=own&deck=coach')).toEqual({ name: 'practice-words', mode: null, cards: true, deck: 'coach' })
+  })
+
+  it('drops a bad deck or topic and practises every card', () => {
+    expect(parseRoute('/practice/words', '?scope=cards&deck=Bad%20Deck&topic=')).toEqual({ name: 'practice-words', mode: null, cards: true })
+    expect(parseRoute('/practice/words', `?scope=cards&topic=${'x'.repeat(41)}`)).toEqual({ name: 'practice-words', mode: null, cards: true })
+  })
+
+  it('reads and writes the mistakes scope', () => {
+    expect(routeHref({ name: 'practice-words', mode: null, mistakes: true })).toBe('/practice/words?scope=mistakes')
+    expect(parseRoute('/practice/words', '?scope=mistakes')).toEqual({ name: 'practice-words', mode: null, mistakes: true })
+    expect(parseRoute('/practice/words', '?scope=mistakes&unit=a1-02')).toEqual({ name: 'practice-words', mode: null, unit: 'a1-02' })
   })
 
   it('carries the theme being practised the same way, and lets a unit win over it', () => {

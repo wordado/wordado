@@ -1,8 +1,8 @@
-import { render, type RenderResult } from '@testing-library/react'
+import { act, render, type RenderResult } from '@testing-library/react'
 import { ClientProvider, createStore, type Client } from '@wordado/client-data'
 import { openSampleClient, openTrialClient } from '@wordado/client-data/src/testing/sample'
 import { testEnv, type TestEnv } from '@wordado/client-data/src/testing/testEnv'
-import { corpusWordId, Grade, type AudioClip, type CefrLevel } from '@wordado/core'
+import { corpusWordId, Grade, parseCardFile, previewImport, type AudioClip, type CefrLevel } from '@wordado/core'
 import type { ReactElement } from 'react'
 import type { Api } from '../account/api'
 import type { AccountActions, AccountState } from '../account/controller'
@@ -296,4 +296,14 @@ export async function answerNew(client: Client, env: TestEnv, count: number, gra
     await client.answer({ wordId, mode: 'flashcard', direction: 'en_to_l1', grade, latencyMs: 2_000, practice: false })
     env.advance(3_000)
   }
+}
+
+/** Imports a deck of phrase cards through the client, as the import screen does. */
+export async function importDeck(ctx: Awaited<ReturnType<typeof setup>>, deck: string, texts: readonly string[], idBase = 0): Promise<void> {
+  const { client } = ctx
+  const file = { format: 'wordado-cards-1', target: 'en', l1: client.l1, cards: texts.map((text, i) => ({ id: `00000000-0000-4000-9000-${String(idBase + i).padStart(12, '0')}`, revision: 1, source: deck, type: 'phrase', text, meaning: 'm' })) }
+  const parse = parseCardFile(file, { byteLength: 100, learnerL1: client.l1 })
+  if (!parse.ok) throw new Error(parse.reason)
+  const preview = previewImport(parse, { existing: new Map(), courseText: () => null, foldText: (x: string) => x.toLowerCase(), keepBoth: new Set(), restore: new Set() })
+  await act(() => client.importCards(preview, { cards: parse.valid, keepBoth: new Set(), restore: new Set() }))
 }

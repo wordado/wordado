@@ -147,6 +147,16 @@ test('a screen opens at its top, with the way to sign in in view: after the setu
     await expect(page.locator('main')).toBeFocused()
     await atTop()
   }
+  // My cards is no tab; a learner with no cards sees only a quiet row on Themes, so it opens here by its address.
+  // 'Back to themes' returns to Themes.
+  await page.evaluate(() => {
+    history.pushState(null, '', '/cards')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(heading(page)).toHaveText('My cards')
+  await expect(page.locator('main')).toBeFocused()
+  await page.getByRole('link', { name: 'Back to themes' }).click()
+  await expect(heading(page)).toHaveText('Themes')
 })
 
 test('a flashcard’s answer: the gloss on its own row under the translation, without brackets', async ({ browser }) => {
@@ -1649,12 +1659,18 @@ test.describe('the trial at the visitor’s level', () => {
       await page.goto('/themes')
       await expect(page.getByText('Themes come with the whole course: pick one and its words come first.')).toBeVisible()
       const cards = page.locator('.theme-grid > li')
-      await expect(cards).toHaveCount(2)
+      await expect(cards).toHaveCount(3)
+      await expect(cards.first().getByRole('heading', { name: 'My cards' })).toBeVisible()
       await expect(cards.filter({ hasText: 'Daily life' })).toContainText('240 words')
-      await expect(cards.getByText('With an account')).toHaveCount(2)
-      await expect(cards.getByRole('link')).toHaveCount(0)
+      await expect(cards.getByText('With an account')).toHaveCount(3)
+      // The teaser's sign-in link is the only link in the cards.
+      await expect(cards.getByRole('link')).toHaveCount(1)
+      await expect(cards.first().getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signin')
       await expect(page.locator('#main').getByRole('button')).toHaveCount(0)
       await expectAccessible(page, { dark: true })
+      // A trial keeps no cards: the card routes lead back to Themes.
+      await page.goto('/cards/new')
+      await expect(page).toHaveURL(/\/themes$/)
     } finally {
       await context.close()
     }
@@ -1703,7 +1719,7 @@ test.describe('the trial at the visitor’s level', () => {
       await finishSetupAt(page, 'B1 · Intermediate')
       await page.goto('/themes')
       const cards = page.locator('.theme-grid > li')
-      await expect(cards).toHaveCount(2)
+      await expect(cards).toHaveCount(3)
       await expect(cards.filter({ hasText: 'Daily life' }).getByRole('button', { name: /Study this next/ })).toHaveCount(1)
       await expect(cards.filter({ hasText: 'Food' }).getByRole('button')).toHaveCount(0)
       await expect(page.locator('#main').getByRole('button', { name: /Study this next/ })).toHaveCount(1)

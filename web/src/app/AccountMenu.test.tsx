@@ -25,6 +25,7 @@ describe('AccountMenu', () => {
     fireEvent.click(circle)
     const items = screen.getAllByRole('listitem').map((item) => item.firstElementChild?.textContent)
     expect(items).toEqual(['Account settings', 'Write to us', 'Sign out'])
+    expect(screen.queryByRole('link', { name: 'My cards' })).toBeNull()
     const link = screen.getByRole('link', { name: 'Write to us' })
     expect(link.getAttribute('href')).toBe('/feedback?from=%2Fprogress')
     fireEvent.click(link)

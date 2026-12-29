@@ -174,6 +174,18 @@ describe('distractor invariants (spec §13)', () => {
   })
 })
 
+describe('personal cards are never offered (INV6)', () => {
+  it('distractors and matching tiles come only from the corpus pool the caller gives', () => {
+    for (let seed = 0; seed < 25; seed += 1) {
+      for (const d of pickDistractors(big, ctx(), 3, seededRng(seed))) {
+        expect(POOL).toContain(d)
+        expect(corpusWordId(d.entryId)).toMatch(/^c:/)
+      }
+      for (const e of buildMatchingBoard(POOL, 5, seededRng(seed)) ?? []) expect(POOL).toContain(e)
+    }
+  })
+})
+
 describe('buildMatchingBoard', () => {
   it('fills a board from unambiguous entries', () => {
     const board = buildMatchingBoard(POOL, 5, seededRng(5))

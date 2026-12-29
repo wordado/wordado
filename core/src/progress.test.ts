@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { DaySummary } from './activity'
 import { TIER_MIN_STABILITY_DAYS } from './mastery'
-import { isSkippedLevel, levelCompletion, retentionRate, unitPractisable, unitProgress } from './progress'
+import { isSkippedLevel, levelCompletion, personalCardCount, retentionRate, unitPractisable, unitProgress } from './progress'
 import { applyGrade, localDay, type ReviewState } from './scheduler'
 import { practisable } from './studyItems'
 import { Grade, type CefrLevel, type Unit, type WordFlag } from './types'
-import { corpusWordId, type WordId } from './wordId'
+import { corpusWordId, userWordId, type WordId } from './wordId'
 
 const w = (n: number) => corpusWordId(`en-${String(n).padStart(6, '0')}`)
 const TZ = 120
@@ -118,5 +118,41 @@ describe('what of a unit can be practised (spec §7.2, §7.4)', () => {
     expect(unitPractisable(progress)).toBe(3)
     // Nothing started, as in a unit still locked: it can be practised all the same.
     expect(unitPractisable(unitProgress(u, new Map(), ctx))).toBe(3)
+  })
+})
+
+describe('personal cards stay out of the course figures (INV12)', () => {
+  const units = [unit('a1-u1', 'A1', 1, [1, 2, 3]), unit('a2-u1', 'A2', 2, [4, 5])]
+  const mine = [userWordId('11111111-2222-4333-8444-555555555555'), userWordId('22222222-3333-4444-8555-666666666666')]
+  const courseStates = new Map([state(1, true, 30), state(2, true), state(4, true, 30)])
+  const withCards = new Map<WordId, ReviewState>(courseStates)
+  for (const id of mine) withCards.set(id, { ...state(1, true, 100)[1], wordId: id })
+
+  it('leaves unit progress and level completion equal with and without u: review states', () => {
+    for (const u of units) expect(unitProgress(u, withCards, visible)).toEqual(unitProgress(u, courseStates, visible))
+    for (const level of ['A1', 'A2'] as const) {
+      const ctx = { ...visible, declaredLevel: 'A1' as const }
+      expect(levelCompletion(level, units, withCards, ctx)).toEqual(levelCompletion(level, units, courseStates, ctx))
+    }
+  })
+
+  it('counts words learned (introduced course words) from c: entries only', () => {
+    const introduced = (states: ReadonlyMap<WordId, ReviewState>) => units.reduce((n, u) => n + unitProgress(u, states, visible).introduced, 0)
+    expect(introduced(courseStates)).toBe(3)
+    expect(introduced(withCards)).toBe(3)
+  })
+})
+
+describe('personalCardCount', () => {
+  it('counts u: ids only, never course words', () => {
+    const mine = userWordId('11111111-2222-4333-8444-555555555555')
+    expect(personalCardCount([w(1), mine, w(2), userWordId('22222222-3333-4444-8555-666666666666')])).toBe(2)
+    expect(personalCardCount([w(1), w(2)])).toBe(0)
+    expect(personalCardCount([])).toBe(0)
+  })
+
+  it('counts a card once however many sources list it', () => {
+    const mine = userWordId('11111111-2222-4333-8444-555555555555')
+    expect(personalCardCount([mine, mine])).toBe(1)
   })
 })

@@ -8,9 +8,9 @@ import type { LifecyclePort } from './lifecycle'
 /**
  * Screens whose state lives only in memory until they are left: a study or practice run (its queue and place,
  * and its end screen), a matching board, the placement test, the sign-in (the email, the code, the step), and the
- * native language being changed.
+ * native language being changed, and a card's form or an import's preview (typed and blurred is not yet saved).
  */
-const BUSY: ReadonlySet<Route['name']> = new Set(['study', 'practice-words', 'matching', 'placement', 'signin', 'native-language'])
+const BUSY: ReadonlySet<Route['name']> = new Set(['study', 'practice-words', 'matching', 'placement', 'signin', 'native-language', 'card-new', 'card-edit', 'card-import'])
 
 /** Where the caret is in something the learner types or picks from. */
 const TYPING = 'textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"])'
