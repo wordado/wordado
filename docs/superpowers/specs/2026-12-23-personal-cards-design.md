@@ -1,6 +1,6 @@
 # Personal cards: phrases, collocations and mistakes
 
-**Status:** approved by the owner, 2026-12-23. Nothing is built. **Issue:** #331.
+**Status:** approved by the owner, 2026-12-23. Import and the Coach study-again rule are built. **Issue:** #331.
 **Companions:** [card file format](2026-12-23-card-file-format.md) · [design specification](2026-09-20-vocabulary-learning-app-design.md)
 **Marks:** **[O]** decided by the owner. **[P]** proposed here.
 
@@ -73,8 +73,9 @@ The owner described this as a "plugin". To the learner it is optional: it appear
 - **I1b.** A file can also be dropped on the import screen; it is read the same way as a chosen file, and a drop of more than one file is refused.
 - **I2.** Import follows every rule in the shared format and works offline.
 - **I3.** It is all or nothing for the valid cards: a failure half-way leaves nothing changed.
-- **I4.** Importing the same file twice changes nothing.
+- **I4.** Importing the same file twice changes no content. A Coach file (no `source`, or `coach`) makes its existing cards due once more, and only after they were answered since.
 - **I4b.** A new card whose text is the same as a card the learner already has, under another `id`, is shown in the preview as a likely duplicate and skipped unless the learner chooses to keep both. A card that matches a course word is shown as such and imported, as in A2.
+- **I4b (Coach).** From Coach, a card with the same text under another `id` is not added: the existing card is due today.
 - **I5.** Import needs no capability: every learner can import a `wordado-cards-1` file. *Reversed by the owner on 2026-12-23, the same day it was first decided: import must work for everyone, especially for files from wordado-coach. Paid value later is curated decks, not the tool.* The `capture.import` capability keeps its name for a later CSV/Anki bulk import. The operator script `grant-plus` stays and is harmless. Adding cards by hand needs no capability either. [O]
 - **I6.** A file whose `l1` differs from the learner's shows a warning, then allows the import. A `target` other than `en` is refused.
 
@@ -87,6 +88,7 @@ The owner described this as a "plugin". To the learner it is optional: it appear
 - **S5.** **Mistake card:** the front shows the prompt; the back shows the right answer first, then other accepted answers, the rule, the example and note, and the old mistake clearly marked as wrong. A mistake card made in Wordado without a prompt stores 'what I said' as its prompt; its front then asks to say it the right way, with the mistake marked wrong.
 - **S6.** They never appear as wrong options in multiple choice, or in matching and listening.
 - **S7.** A learner can mark a personal card as known or set it aside, with the existing flags.
+- **S7b.** An import from Coach brings a card back for today by a synced marker on the card (`studyAgainReps`, the review count when it was marked). The card is due while its review count has not passed the marker, so one scheduled answer ends it. It comes first among the scheduled reviews, inside the review cap, counts in the day's backlog and in the reminder; a card already reviewed today comes back as a relearning card. Known and suspended cards are excluded, and a card with no review history is not marked. No review is recorded and the schedule is not touched.
 - **S8.** A learner can practise only personal cards. This is practice, like practising a unit or theme today: it never changes the schedule. Scheduled reviews stay in the normal session. [P]
 
 ```

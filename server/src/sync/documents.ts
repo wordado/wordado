@@ -92,16 +92,16 @@ export async function applyDocumentWrites(
   let aliasesChanged = false
   for (const write of writes) {
     const reject = (reason: DocumentRejection['reason']) => rejected.push({ type: write.type, key: write.key, reason })
-    const check = checkDocumentWrite(write)
-    if (!check.ok) {
-      reject(check.reason)
-      continue
-    }
     const [row] = await tx.query<DocumentRow>(`select ${DOCUMENT_COLUMNS} from document where user_id = $1 and type = $2 and key = $3`, [
       userId,
       write.type,
       write.key,
     ])
+    const check = checkDocumentWrite(write, row && !row.deleted ? row.fields : undefined)
+    if (!check.ok) {
+      reject(check.reason)
+      continue
+    }
     if (row?.class === 'server_owned') {
       reject('server_owned')
       continue

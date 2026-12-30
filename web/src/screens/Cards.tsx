@@ -1,5 +1,5 @@
 import { useClient, useClientSnapshot } from '@wordado/client-data'
-import { inCardSubset, masteryTier, RETENTION_TARGETS, type Card, type CardSubset, type MasteryTier, type PracticeScope, type WordId } from '@wordado/core'
+import { inCardSubset, masteryTier, RETENTION_TARGETS, studyAgainWords, type Card, type CardSubset, type MasteryTier, type PracticeScope, type WordId } from '@wordado/core'
 import { ChevronDown, ChevronLeft, FileUp, Layers, NotebookPen, Pencil, Quote, Tag, TriangleAlert } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { ConfirmDialog } from '../app/Confirm'
@@ -72,7 +72,7 @@ export function Cards(props: CardsProps) {
     const matched = filterCards(cards, states, { query: typed, ...activeFilters })
     if (flatList) return { found: matched, groups: [{ key: '', label: null, cards: matched }] as CardGroup[] }
     const served = new Set<WordId>(plan ? [...plan.reviews, ...plan.newWords] : [])
-    const ordered = sortCards(matched, sort, { states, served, retention })
+    const ordered = sortCards(matched, sort, { states, served, retention, studyAgain: studyAgainWords(cards.values(), states) })
     return { found: ordered, groups: groupCards(ordered, activeGrouping, options) }
   }, [cards, states, plan, retention, typed, activeFilters, sort, activeGrouping, flatList, options])
   const progress = useMemo(() => new Map(groups.map((group) => [group.key, groupProgress(group.cards, states)] as const)), [groups, states])
@@ -90,7 +90,7 @@ export function Cards(props: CardsProps) {
   const flat = useMemo(() => paged.groups.flatMap((group) => group.cards), [paged])
 
   const importText = (result: ImportResult): string =>
-    [...(result.added > 0 ? [t('cards.import.announceAdded', { count: result.added })] : []), ...(result.updated > 0 ? [t('cards.import.announceUpdated', { count: result.updated })] : [])].join(', ')
+    [...(result.added > 0 ? [t('cards.import.announceAdded', { count: result.added })] : []), ...(result.updated > 0 ? [t('cards.import.announceUpdated', { count: result.updated })] : []), ...(result.studyAgain > 0 ? [t('cards.import.announceStudyAgain', { count: result.studyAgain })] : [])].join(', ')
 
   // Opened at a group: bring it into view (a direct load; an in-app arrival focuses its toggle). The key holds a NUL, so no selector.
   useEffect(() => {

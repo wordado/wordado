@@ -220,10 +220,10 @@ describe('previewImport', () => {
 
   it('flags a likely duplicate by folded text, skipped unless keep-both (I4b)', () => {
     const existing = new Map([[w(ID_B), { revision: 1, deleted: false, text: 'Raise a Cóncern' }]])
-    const preview = previewImport(parseOf([phrase(ID_A, 1)]), ctx({ existing }))
+    const preview = previewImport(parseOf([{ ...phrase(ID_A, 1), source: 'deck:x' }]), ctx({ existing }))
     expect(preview.rows[0]).toMatchObject({ status: 'duplicate', duplicateOfWordId: w(ID_B) })
     expect(preview.liveAfter).toBe(1)
-    const both = previewImport(parseOf([phrase(ID_A, 1)]), ctx({ existing, keepBoth: new Set([w(ID_A)]) }))
+    const both = previewImport(parseOf([{ ...phrase(ID_A, 1), source: 'deck:x' }]), ctx({ existing, keepBoth: new Set([w(ID_A)]) }))
     expect(both.rows[0]?.status).toBe('duplicate')
     expect(both.liveAfter).toBe(2)
   })

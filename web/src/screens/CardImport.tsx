@@ -2,13 +2,13 @@ import { CardImportRefused, useClient, useClientSnapshot, type ImportChoices } f
 import {
   CARD_FILE_MAX,
   CARD_FILE_MAX_BYTES,
+  cardFileRevision,
   cardMatchText,
   foldText,
   MAX_PERSONAL_CARDS,
   parseCardFile,
   previewImport,
   type CardFileParse,
-  type CardImportStatus,
   type ExistingCard,
   type ParsedCard,
   type PreviewRow,
@@ -21,7 +21,7 @@ import { languageInSentence, useT, type MessageKey } from '../i18n/i18n'
 import { Link } from '../router'
 import { courseIndex } from '../study/wordIndex'
 import type { ImportResult } from './importNotice'
-import { importView, type ImportGroup, type ImportRow } from './importView'
+import { importView, rowGroup, type ImportGroup, type ImportRow, type ImportRowGroup } from './importView'
 
 type Parsed = Extract<CardFileParse, { ok: true }>
 type Refusal = Exclude<CardFileParse, { ok: true }>['reason'] | 'not_one_json'
@@ -36,9 +36,10 @@ const REFUSALS: Readonly<Record<Refusal, MessageKey>> = {
 }
 
 /** The groups of the preview, in the order they are shown. */
-const GROUPS: readonly { readonly status: CardImportStatus; readonly title: MessageKey }[] = [
+const GROUPS: readonly { readonly status: ImportRowGroup; readonly title: MessageKey }[] = [
   { status: 'new', title: 'cards.import.group.new' },
   { status: 'updated', title: 'cards.import.group.updated' },
+  { status: 'study_again', title: 'cards.import.group.studyAgain' },
   { status: 'course_match', title: 'cards.import.group.courseMatch' },
   { status: 'duplicate', title: 'cards.import.group.duplicate' },
   { status: 'deleted', title: 'cards.import.group.deleted' },
@@ -64,7 +65,7 @@ const words = (text: string): string => foldText(text).split(/[^\p{L}\p{N}]+/u).
 export function CardImport(props: { readonly onDone: (result: ImportResult) => void; readonly onCancel: () => void; readonly deleted?: ReadonlyMap<WordId, number> }) {
   const { t, locale } = useT()
   const client = useClient()
-  const { cards, corpus, l1 } = useClientSnapshot()
+  const { cards, corpus, l1, states, flags } = useClientSnapshot()
   const [stage, setStage] = useState<Stage>({ name: 'choose' })
   const [keepBoth, setKeepBoth] = useState<ReadonlySet<WordId>>(new Set())
   const [restore, setRestore] = useState<ReadonlySet<WordId>>(new Set())
@@ -95,9 +96,12 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
   const existing = useMemo(() => {
     const map = new Map<WordId, ExistingCard>()
     for (const [wordId, revision] of deleted) map.set(wordId, { revision, deleted: true, text: '' })
-    for (const [wordId, card] of cards) map.set(wordId, { revision: card.revision, deleted: false, text: cardMatchText(card.content), type: card.content.type })
+    for (const [wordId, card] of cards) {
+      const study = flags.has(wordId) ? 'set_aside' : states.has(wordId) ? 'ready' : 'no_history'
+      map.set(wordId, { revision: cardFileRevision(card), deleted: false, text: cardMatchText(card.content), type: card.content.type, study })
+    }
     return map
-  }, [cards, deleted])
+  }, [cards, deleted, states, flags])
   const preview = useMemo(
     () => (parse ? previewImport(parse, { existing, courseText: (text) => heads.get(words(text)) ?? null, foldText, keepBoth, restore }) : null),
     [parse, existing, heads, keepBoth, restore],
@@ -156,12 +160,12 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
 
   const apply = async () => {
     if (!parse || !preview || !view || preview.overLimit) return
-    const result: ImportResult = { added: view.summary.added, updated: view.summary.updated }
     setFailed(null)
     setStage({ name: 'applying', parse })
     const choices: ImportChoices = { cards: parse.valid as readonly ParsedCard[], keepBoth, restore }
+    let result: ImportResult
     try {
-      await client.importCards(preview, choices)
+      result = await client.importCards(preview, choices)
     } catch (error) {
       setFailed(error instanceof CardImportRefused ? 'cards.import.overLimit' : 'cards.import.failed')
       setStage({ name: 'preview', parse })
@@ -184,7 +188,7 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
     return t('cards.import.invalidReason', { index, reason: row.reason ?? '' })
   }
 
-  const row = (status: CardImportStatus, { row: item, card }: ImportRow, position: number) => {
+  const row = (status: ImportRowGroup, { row: item, card }: ImportRow, position: number) => {
     const content = card.content
     return (
       <li key={`${item.wordId}-${position}`}>
@@ -199,6 +203,10 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
         <span className="import-status" data-status={status}>
           {t(GROUPS.find((g) => g.status === status)!.title)}
         </span>
+        {item.status === 'same_text' && item.duplicateOfWordId !== undefined && cards.get(item.duplicateOfWordId) !== undefined && (
+          <span className="note">{t('cards.import.sameAs', { text: cardMatchText(cards.get(item.duplicateOfWordId)!.content) })}</span>
+        )}
+        {item.status === 'updated' && item.studyAgain === true && <span className="note">{t('cards.import.dueAgain')}</span>}
         {status === 'duplicate' && (
           <label className="check">
             <input type="checkbox" checked={keepBoth.has(item.wordId)} onChange={(e) => setKeepBoth(toggle(keepBoth, item.wordId, e.target.checked))} />
@@ -221,7 +229,11 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
   const groupIcon = (g: ImportGroup) => (view?.by === 'topic' ? <Tag size={20} /> : view?.by === 'deck' && g.label === null ? <Pencil size={20} /> : <Layers size={20} />)
 
   const detail = view
-    ? [...(view.summary.unchanged > 0 ? [t('cards.import.sumUnchanged', { count: view.summary.unchanged })] : []), ...view.skipped.map((item, position) => invalidLabel(item, position))]
+    ? [
+        ...(view.summary.unchanged > 0 ? [t('cards.import.sumUnchanged', { count: view.summary.unchanged })] : []),
+        ...(view.summary.alsoUpdated > 0 ? [t('cards.import.sumAlsoUpdated', { count: view.summary.alsoUpdated })] : []),
+        ...(view.summary.setAside > 0 ? [t('cards.import.sumSetAside', { count: view.summary.setAside })] : []),
+        ...view.skipped.map((item, position) => invalidLabel(item, position))]
     : []
 
   const overLimit = preview?.overLimit ?? false
@@ -323,7 +335,7 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
                 </h3>
                 {isOpen && (
                   <ul className="unit-words import-words" id={`import-rows-${i}`}>
-                    {g.rows.map((item, position) => row(item.row.status, item, position))}
+                    {g.rows.map((item, position) => row(rowGroup(item.row), item, position))}
                   </ul>
                 )}
               </section>
@@ -334,6 +346,7 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
             {([
               ['added', 'cards.import.countAdded', view.summary.added],
               ['updated', 'cards.import.countUpdated', view.summary.updated],
+              ['studyAgain', 'cards.import.countStudyAgain', view.summary.studyAgain],
               ['skipped', 'cards.import.countSkipped', view.summary.skipped],
             ] as const).map(([status, key, count]) => (
               <li key={status} data-status={status}>
@@ -348,7 +361,7 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
       <div className="actions">
         {parse && view?.action && (
           <button type="button" className="button primary" disabled={stage.name === 'applying' || overLimit} onClick={() => void apply()}>
-            {t(view.action.kind === 'add' ? 'cards.import.add' : 'cards.import.update', { count: view.action.count })}
+            {t(view.action.kind === 'add' ? 'cards.import.add' : view.action.kind === 'update' ? 'cards.import.update' : 'cards.import.studyAgain', { count: view.action.count })}
           </button>
         )}
         {parse && !view?.action && <p className="note">{t('cards.import.nothing')}</p>}

@@ -1,6 +1,7 @@
 export interface ImportResult {
   readonly added: number
   readonly updated: number
+  readonly studyAgain: number
 }
 
 let noted: ImportResult | null = null

@@ -1,4 +1,5 @@
 import { isDue, retrievability, type ReviewState } from './scheduler'
+import type { Card } from './card'
 import type { WordFlag } from './types'
 import type { WordId } from './wordId'
 
@@ -45,6 +46,8 @@ export interface SessionInput {
   /** Null when no collection is active. */
   readonly collectionNew: readonly WordId[] | null
   readonly pathNew: readonly WordId[]
+  /** Words an import brought back: due regardless of the schedule. */
+  readonly studyAgain?: ReadonlySet<WordId>
 }
 
 export interface SessionPlan {
@@ -82,24 +85,41 @@ export function learnQueue(marks: ReadonlyMap<WordId, number>, states: ReadonlyM
     .map(([wordId]) => wordId)
 }
 
+/** Whether an import's marker still makes a word due: it has a review state and has not been answered past the marker. */
+export function studyAgainDue(marker: number | null | undefined, state: ReviewState | undefined): boolean {
+  return state !== undefined && typeof marker === 'number' && state.reps <= marker
+}
+
+/** The cards an import brought back that are still due. */
+export function studyAgainWords(cards: Iterable<Card>, states: ReadonlyMap<WordId, ReviewState>): Set<WordId> {
+  const out = new Set<WordId>()
+  for (const card of cards) if (studyAgainDue(card.studyAgainReps, states.get(card.wordId))) out.add(card.wordId)
+  return out
+}
+
 export function composeSession(input: SessionInput): SessionPlan {
   // Words rated Again earlier today are a repeat of work already started: the
   // daily cap and the backlog are about words the schedule brought up today.
+  const marked: DueWord[] = []
   const scheduled: DueWord[] = []
   const relearning: DueWord[] = []
   for (const [wordId, state] of input.states) {
     if (input.flags.has(wordId)) continue
-    if (!isDue(state, input.retention, input.now, input.today)) continue
+    const again = input.studyAgain?.has(wordId) ?? false
+    if (!again && !isDue(state, input.retention, input.now, input.today)) continue
     const due: DueWord = { wordId, r: retrievability(state, input.now) }
     // `>=`: a device whose clock runs behind another's may see a review from a later local day.
     if (state.lastReviewDay >= input.today) relearning.push(due)
+    else if (again) marked.push(due)
     else scheduled.push(due)
   }
+  marked.sort(weakestFirst)
   scheduled.sort(weakestFirst)
   relearning.sort(weakestFirst)
+  const scheduledAll = [...marked, ...scheduled]
 
   const capLeft = Math.max(0, input.reviewCap - input.reviewsDoneToday)
-  const newWordsPaused = scheduled.length > capLeft
+  const newWordsPaused = scheduledAll.length > capLeft
   const wordLimit = Math.min(Math.max(input.newWordLimit, 0), MAX_NEW_WORD_LIMIT)
   const cardLimit = Math.min(Math.max(input.newCardLimit, 0), MAX_NEW_CARD_LIMIT)
   const wordQuota = newWordsPaused ? 0 : Math.max(0, wordLimit - input.newWordsDoneToday)
@@ -133,9 +153,9 @@ export function composeSession(input: SessionInput): SessionPlan {
   fill(course, wordQuota - personalTaken)
 
   return {
-    reviews: [...scheduled.slice(0, capLeft), ...relearning].map((d) => d.wordId),
+    reviews: [...scheduledAll.slice(0, capLeft), ...relearning].map((d) => d.wordId),
     newWords,
-    backlogTotal: scheduled.length,
+    backlogTotal: scheduledAll.length,
     newWordsPaused,
   }
 }

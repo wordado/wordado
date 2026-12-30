@@ -70,6 +70,10 @@ export interface Card {
   l1: string
   revision: number
   editedFields: readonly string[]
+  /** The card file revision last applied. Absent on cards from before it was kept. */
+  fileRevision?: number
+  /** An import brought the card back: it is due while its review state has no more reps than this. */
+  studyAgainReps?: number
 }
 
 type Fields = Readonly<Record<string, unknown>>
@@ -108,13 +112,15 @@ const topicProblem = (fields: Fields): string[] => {
   return !/[\u0000-\u001f\u007f]/.test(value) && value.trim().length <= CARD_LIMITS.topic ? [] : [`topic must be one line of at most ${CARD_LIMITS.topic} characters`]
 }
 
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+
 const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
 
 /** Validates the flat `fields` of a `card` document write. Returns error strings; [] when valid. */
 export function validateCardFields(fields: Readonly<Record<string, unknown>>, deleted: boolean | undefined): string[] {
   // A tombstone takes the card back: it may carry nothing.
   if (deleted === true) return []
-  const { type, source, l1, revision, editedFields, register, deck, createdAt } = fields
+  const { type, source, l1, revision, editedFields, register, deck, createdAt, fileRevision, studyAgainReps } = fields
   if (!isType(type)) return ['type must be phrase or error']
   const L = CARD_LIMITS
   const content =
@@ -143,6 +149,8 @@ export function validateCardFields(fields: Readonly<Record<string, unknown>>, de
     ...((CARD_SOURCES as readonly unknown[]).includes(source) ? [] : ['source must be manual or import']),
     ...(deck === undefined || deck === null || isCardDeck(deck) ? [] : ['deck must be at most 64 characters of a-z, 0-9, ":", "_" or "-"']),
     ...(createdAt === undefined || createdAt === null || isTime(createdAt) ? [] : ['createdAt must be a time']),
+    ...(fileRevision === undefined || fileRevision === null || (isCount(fileRevision) && fileRevision >= 1) ? [] : ['fileRevision must be an integer of at least 1']),
+    ...(studyAgainReps === undefined || studyAgainReps === null || isCount(studyAgainReps) ? [] : ['studyAgainReps must be a count']),
     ...(isSupportedL1(l1) ? [] : ['l1 must be a supported L1']),
     ...(typeof revision === 'number' && Number.isSafeInteger(revision) && revision >= 1 ? [] : ['revision must be an integer of at least 1']),
     ...(editedFields === undefined ||
@@ -182,8 +190,14 @@ export function cardFromFields(wordId: WordId, fields: Readonly<Record<string, u
     l1: fields['l1'] as string,
     revision: fields['revision'] as number,
     editedFields: (fields['editedFields'] as string[] | undefined) ?? [],
+    ...(typeof fields['fileRevision'] === 'number' ? { fileRevision: fields['fileRevision'] } : {}),
+    ...(typeof fields['studyAgainReps'] === 'number' ? { studyAgainReps: fields['studyAgainReps'] } : {}),
   }
 }
+
+/** The file revision a card holds: the one last applied, or for a card stored before it was kept, the highest the edits leave possible. */
+export const cardFileRevision = (card: Pick<Card, 'revision' | 'fileRevision' | 'editedFields'>): number =>
+  card.fileRevision ?? (card.editedFields.length === 0 ? card.revision : Math.max(1, card.revision - 1))
 
 /** The flat document fields for a Card (inverse of cardFromFields). */
 export function cardToFields(card: Omit<Card, 'wordId'>): Record<string, unknown> {
@@ -195,5 +209,7 @@ export function cardToFields(card: Omit<Card, 'wordId'>): Record<string, unknown
     l1: card.l1,
     revision: card.revision,
     editedFields: [...card.editedFields],
+    ...(card.fileRevision !== undefined ? { fileRevision: card.fileRevision } : {}),
+    ...(card.studyAgainReps !== undefined ? { studyAgainReps: card.studyAgainReps } : {}),
   }
 }

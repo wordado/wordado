@@ -26,6 +26,8 @@ export interface SortContext {
   /** Cards today's plan serves: its reviews and new words. */
   readonly served: ReadonlySet<WordId>
   readonly retention: number
+  /** Cards an import brought back for today. */
+  readonly studyAgain: ReadonlySet<WordId>
 }
 
 export interface CardGroup {
@@ -109,11 +111,12 @@ export function filterCards(cards: ReadonlyMap<WordId, Card>, states: ReadonlyMa
 }
 
 export function sortCards(list: readonly Card[], sort: CardSort, ctx: SortContext): Card[] {
-  const { states, served, retention } = ctx
+  const { states, served, retention, studyAgain } = ctx
   const due = (a: Card, b: Card): number => {
     const bucket = (card: Card): number => (served.has(card.wordId) ? 0 : states.has(card.wordId) ? 1 : 2)
     const day = (card: Card): number => {
       const state = states.get(card.wordId)
+      if (state && studyAgain.has(card.wordId)) return -Infinity
       return state ? dueDay(state, retention) : Infinity
     }
     const ba = bucket(a)

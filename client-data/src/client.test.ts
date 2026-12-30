@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { canonicalJson, corpusWordId, Grade, MAX_PERSONAL_CARDS, parseCardFile, previewImport, themeEntries, userWordId, type CardContent, type ImportPreview, type Pack, type PackDescriptor, type PackManifest, type ParsedCard, type WordId } from '@wordado/core'
+import { canonicalJson, cardFileRevision, cardMatchText, corpusWordId, Grade, MAX_PERSONAL_CARDS, parseCardFile, previewImport, themeEntries, userWordId, type CardContent, type ExistingCard, type ImportPreview, type Pack, type PackDescriptor, type PackManifest, type ParsedCard, type WordId } from '@wordado/core'
 import { describe, expect, it } from 'vitest'
 import { Client, ClientClosed, type ImportChoices } from './client'
 import { Database } from './database'
@@ -967,8 +967,8 @@ describe('personal cards', () => {
     const file = { format: 'wordado-cards-1', target: 'en', l1: client.l1, cards: cards.map((c) => ({ id: c.id, revision: c.revision ?? 1, ...(c.source !== undefined ? { source: c.source } : {}), ...c.content })) }
     const parse = parseCardFile(file, { byteLength: 100, learnerL1: client.l1 })
     if (!parse.ok) throw new Error(parse.reason)
-    const existing = new Map(
-      [...client.snapshot.cards].map(([wordId, c]) => [wordId, { revision: c.revision, deleted: false, text: c.content.type === 'phrase' ? c.content.text : c.content.prompt, type: c.content.type }]),
+    const existing = new Map<WordId, ExistingCard>(
+      [...client.snapshot.cards].map(([wordId, c]) => [wordId, { revision: cardFileRevision(c), deleted: false, text: cardMatchText(c.content), type: c.content.type, study: client.snapshot.flags.has(wordId) ? ('set_aside' as const) : client.snapshot.states.has(wordId) ? ('ready' as const) : ('no_history' as const) }]),
     )
     // The snapshot holds live cards only: what was deleted is known to the screen another way.
     for (const [wordId, revision] of pick.deleted ?? []) existing.set(wordId, { revision, deleted: true, text: '', type: 'error' })
@@ -1076,7 +1076,7 @@ describe('personal cards', () => {
     const deleted = new Map<WordId, number>([[gone, 1]])
     const preview = importOf(client, [
       { id: fileId(1), revision: 3, content: { ...PHRASE, meaning: 'theirs', note: 'newer note' } },
-      { id: fileId(2), content: { type: 'phrase', text: 'Break the Ice', meaning: 'again' } },
+      { id: fileId(2), source: 'deck:x', content: { type: 'phrase', text: 'Break the Ice', meaning: 'again' } },
       { id: fileId(3), content: ERROR },
     ], { deleted })
     expect(preview.preview.counts).toMatchObject({ updated: 1, duplicate: 1, deleted: 1 })
@@ -1084,7 +1084,7 @@ describe('personal cards', () => {
     const restore = new Set<WordId>([gone])
     const second = importOf(client, [
       { id: fileId(1), revision: 3, content: { ...PHRASE, meaning: 'theirs', note: 'newer note' } },
-      { id: fileId(2), content: { type: 'phrase', text: 'Break the Ice', meaning: 'again' } },
+      { id: fileId(2), source: 'deck:x', content: { type: 'phrase', text: 'Break the Ice', meaning: 'again' } },
       { id: fileId(3), content: ERROR },
     ], { keepBoth, restore, deleted })
     await client.importCards(second.preview, second.choices)
