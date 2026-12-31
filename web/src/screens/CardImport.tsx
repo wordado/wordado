@@ -348,7 +348,7 @@ export function CardImport(props: { readonly onDone: (result: ImportResult) => v
               ['updated', 'cards.import.countUpdated', view.summary.updated],
               ['studyAgain', 'cards.import.countStudyAgain', view.summary.studyAgain],
               ['skipped', 'cards.import.countSkipped', view.summary.skipped],
-            ] as const).map(([status, key, count]) => (
+            ] as const).filter(([status, , count]) => status !== 'studyAgain' || count > 0).map(([status, key, count]) => (
               <li key={status} data-status={status}>
                 <span className="import-count">{count}</span> {t(key, { count })}
               </li>

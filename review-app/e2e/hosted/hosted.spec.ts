@@ -375,6 +375,8 @@ test('a reviewer who reads German decides a German grammar row; it goes to the G
   await mine.getByRole('button', { name: 'Start' }).click()
   await expect(page.getByRole('banner').getByText('German grammar · flagged rows')).toBeVisible()
   const article = page.getByRole('article')
+  await expect(article).toBeVisible()
+  await expect(article.getByRole('button', { name: /^Edit/ })).toBeEnabled()
   await page.keyboard.press('3')
   await expect(article.getByRole('textbox', { name: 'Gender' })).toBeVisible()
   await page.keyboard.press('Escape')
