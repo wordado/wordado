@@ -122,6 +122,13 @@ export interface ImportChoices {
   readonly restore: ReadonlySet<WordId>
 }
 
+/** What `Client.importCards` wrote: cards added, cards updated, and cards due again today by marker once it finished. */
+export interface ImportOutcome {
+  readonly added: number
+  readonly updated: number
+  readonly studyAgain: number
+}
+
 /** Thrown by `Client.importCards` when it refuses before writing anything. */
 export class CardImportRefused extends Error {
   constructor(readonly reason: 'over_limit') {
@@ -532,11 +539,14 @@ export class Client {
    * are kept). Refuses before writing anything when the import would pass the limit.
    * The cards are the learner's current L1's.
    */
-  importCards(preview: ImportPreview, choices: ImportChoices): Promise<void> {
+  importCards(preview: ImportPreview, choices: ImportChoices): Promise<ImportOutcome> {
     return this.guarded(async () => {
       if (preview.overLimit) throw new CardImportRefused('over_limit')
       const l1 = this.l1
       const parsed = new Map(choices.cards.map((c) => [c.wordId, c]))
+      let added = 0
+      let updated = 0
+      const brought = new Set<WordId>()
       await this.db.transaction(async (tx) => {
         for (const row of preview.rows) {
           const written =
@@ -557,23 +567,45 @@ export class Client {
             content: merged,
             source: held?.source ?? 'import',
             l1: held?.l1 ?? l1,
-            revision: row.revision,
+            revision: held ? Math.max(row.revision, held.revision) : row.revision,
+            fileRevision: row.revision,
             editedFields: held ? [...held.editedFields] : [],
+            ...(held?.studyAgainReps !== undefined ? { studyAgainReps: held.studyAgainReps } : {}),
             ...(imported.deck !== undefined ? { deck: imported.deck } : {}),
             // A card keeps the time it first entered Wordado through an update; every other row is new to the learner now.
             ...(held ? (held.createdAt !== undefined ? { createdAt: held.createdAt } : {}) : { createdAt: this.env.now() }),
           })
           // A patch only adds or overwrites, so an optional field the newer revision dropped is cleared with null.
           const cleared = Object.fromEntries(
-            clearableCardFields(merged.type).filter((name) => doc?.fields[name] != null && fields[name] === undefined).map((name) => [name, null]),
+            [
+              ...clearableCardFields(merged.type).filter((name) => doc?.fields[name] != null && fields[name] === undefined),
+              ...(row.status === 'deleted' && doc?.fields['studyAgainReps'] != null ? ['studyAgainReps'] : []),
+            ].map((name) => [name, null]),
           )
           const problems = validateCardFields({ ...fields, ...cleared }, false)
           if (problems.length > 0) throw new Error(`Invalid card ${row.wordId}: ${problems.join(', ')}`)
-          await writeLocalPatch(tx, 'card', row.wordId, { ...fields, ...cleared } as Fields, false)
+          await writeLocalPatch(tx, 'card', row.wordId, { ...fields, ...cleared } as Fields, row.status === 'updated' ? undefined : false)
+          if (row.status === 'updated') updated += 1
+          else added += 1
+        }
+        const targets = new Set(preview.rows.filter((row) => row.studyAgain === true).map((row) => (row.status === 'same_text' ? row.duplicateOfWordId : row.wordId)))
+        const flags = targets.size > 0 ? await readFlags(tx) : new Map()
+        for (const target of targets) {
+          if (target === undefined || flags.has(target)) continue
+          const doc = await getDocument(tx, 'card', target)
+          const card = doc && !doc.deleted ? cardFromFields(target, doc.fields) : null
+          const reps = this.learner.states.get(target)?.reps
+          if (!card || reps === undefined) continue
+          brought.add(target)
+          if (card.studyAgainReps === reps) continue
+          const problems = validateCardFields({ ...doc?.fields, studyAgainReps: reps }, false)
+          if (problems.length > 0) throw new Error(`Invalid card ${target}: ${problems.join(', ')}`)
+          await writeLocalPatch(tx, 'card', target, { studyAgainReps: reps })
         }
       })
       this.cards = await this.readCardMap()
       this.refresh()
+      return { added, updated, studyAgain: brought.size }
     })
   }
 

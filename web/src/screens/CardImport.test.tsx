@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { MAX_PERSONAL_CARDS, type WordId } from '@wordado/core'
+import type { ImportOutcome } from '@wordado/client-data'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderWith, setup } from '../test/fixtures'
 import { CardImport } from './CardImport'
@@ -7,6 +8,7 @@ import { CardImport } from './CardImport'
 afterEach(cleanup)
 
 const id = (n: number): string => `aaaaaaaa-0000-4000-8000-${String(n).padStart(12, '0')}`
+const deckPhrase = (n: number, text: string, extra: Record<string, unknown> = {}) => phrase(n, text, { source: 'deck:x', ...extra })
 const phrase = (n: number, text: string, extra: Record<string, unknown> = {}) => ({ id: id(n), type: 'phrase', text, meaning: `meaning of ${text}`, revision: 1, ...extra })
 const fileOf = (cards: unknown[], over: Record<string, unknown> = {}): string => JSON.stringify({ format: 'wordado-cards-1', target: 'en', l1: 'bg', cards, ...over })
 
@@ -97,11 +99,11 @@ describe('CardImport', () => {
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, ctx)
     await pick(
       fileOf([
-        phrase(1, 'break the ice'),
-        phrase(2, 'teacher'),
-        phrase(3, 'On the other hand'),
-        { ...phrase(4, 'as a matter of fact'), id: second.slice(2), revision: 1 },
-        { ...phrase(5, 'to be fair'), id: first.slice(2), revision: 2 },
+        deckPhrase(1, 'break the ice'),
+        deckPhrase(2, 'teacher'),
+        deckPhrase(3, 'On the other hand'),
+        { ...deckPhrase(4, 'as a matter of fact'), id: second.slice(2), revision: 1 },
+        { ...deckPhrase(5, 'to be fair'), id: first.slice(2), revision: 2 },
       ]),
     )
     const rows = within(group('5 cards'))
@@ -145,7 +147,7 @@ describe('CardImport', () => {
   it('shows a card deleted before in its own group with a restore choice that passes through', async () => {
     const ctx = await learner()
     const gone = `u:${id(7)}` as WordId
-    const spy = vi.spyOn(ctx.client, 'importCards').mockResolvedValue()
+    const spy = vi.spyOn(ctx.client, 'importCards').mockResolvedValue({ added: 0, updated: 0, studyAgain: 0 })
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} deleted={new Map([[gone, 1]])} />, ctx)
     await pick(fileOf([phrase(7, 'once deleted')]))
     const section = group('1 card')
@@ -161,7 +163,7 @@ describe('CardImport', () => {
     const ctx = await learner()
     const gone = await ctx.client.addCard({ type: 'phrase', text: 'once deleted', meaning: 'm' }, 'manual', 'bg')
     await ctx.client.deleteCard(gone)
-    const spy = vi.spyOn(ctx.client, 'importCards').mockResolvedValue()
+    const spy = vi.spyOn(ctx.client, 'importCards').mockResolvedValue({ added: 0, updated: 0, studyAgain: 0 })
     renderWith(<CardImport onDone={() => {}} onCancel={() => {}} />, ctx)
     await pick(fileOf([{ ...phrase(7, 'once deleted'), id: gone.slice(2) }]))
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Restore it' }))
@@ -197,14 +199,14 @@ describe('CardImport', () => {
     const onDone = vi.fn()
     const spy = vi.spyOn(ctx.client, 'importCards')
     renderWith(<CardImport onDone={onDone} onCancel={() => {}} />, ctx)
-    await pick(fileOf([phrase(1, 'break the ice'), phrase(3, 'On the other hand')]))
+    await pick(fileOf([deckPhrase(1, 'break the ice'), deckPhrase(3, 'On the other hand')]))
     expect(screen.getByRole('button', { name: 'Add 1 card' })).toBeTruthy()
     fireEvent.click(within(group('2 cards')).getByRole('checkbox', { name: 'Keep both' }))
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add 2 cards' }))
     })
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
-    expect(onDone).toHaveBeenCalledWith({ added: 2, updated: 0 })
+    expect(onDone).toHaveBeenCalledWith({ added: 2, updated: 0, studyAgain: 0 })
     expect(screen.queryByText('Your cards are imported.')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
     expect(spy).toHaveBeenCalledOnce()
@@ -217,7 +219,7 @@ describe('CardImport', () => {
     const ctx = await learner()
     const onDone = vi.fn()
     let finish = () => {}
-    vi.spyOn(ctx.client, 'importCards').mockReturnValue(new Promise<void>((resolve) => { finish = resolve }))
+    vi.spyOn(ctx.client, 'importCards').mockReturnValue(new Promise<ImportOutcome>((resolve) => { finish = () => resolve({ added: 0, updated: 0, studyAgain: 0 }) }))
     const view = renderWith(<CardImport onDone={onDone} onCancel={() => {}} />, ctx)
     await pick(fileOf([phrase(1, 'break the ice')]))
     await act(async () => {

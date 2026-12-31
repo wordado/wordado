@@ -1,6 +1,7 @@
 import {
   cardInDailyStudy,
   composeSession,
+  studyAgainWords,
   computeUnlocks, earnedUnlocks,
   compareDecks,
   corpusWordId,
@@ -145,6 +146,7 @@ export function sessionPlan(ctx: StudyContext): SessionPlan {
     // A theme lists its words that are never taught too (they are found and shown as known), but serves none of them.
     collectionNew: theme === null ? null : themeEntries(ctx.corpus, theme).filter((e) => e.taught).map((e) => corpusWordId(e.entryId)),
     pathNew: pathNewWords(pathContext(ctx), MAX_NEW_WORD_LIMIT),
+    studyAgain: studyAgainWords(ctx.cards?.values() ?? [], ctx.learner.states),
   })
 }
 

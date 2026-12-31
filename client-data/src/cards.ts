@@ -1,4 +1,4 @@
-import { cardFromFields, cardToFields, isWordId, userWordId, validateCardFields, type Card, type CardContent, type CardSource, type WordId } from '@wordado/core'
+import { cardFileRevision, cardFromFields, cardToFields, isWordId, userWordId, validateCardFields, type Card, type CardContent, type CardSource, type WordId } from '@wordado/core'
 import { getDocument, listDocuments, writeLocalPatch, type Fields } from './documents'
 import { DOC } from './documentTypes'
 import type { SqlDriver } from './driver'
@@ -31,7 +31,7 @@ export async function updateCard(tx: SqlDriver, wordId: WordId, patch: Partial<C
   if (changed.length === 0) return
   const content = { ...card.content, ...Object.fromEntries(changed) } as CardContent
   const editedFields = [...new Set([...card.editedFields, ...changed.map(([name]) => name)])]
-  const fields = cardToFields({ content, source: card.source, l1: card.l1, revision: card.revision + 1, editedFields, ...(card.deck !== undefined ? { deck: card.deck } : {}), ...(card.createdAt !== undefined ? { createdAt: card.createdAt } : {}) })
+  const fields = cardToFields({ content, source: card.source, l1: card.l1, revision: card.revision + 1, fileRevision: cardFileRevision(card), editedFields, ...(card.studyAgainReps !== undefined ? { studyAgainReps: card.studyAgainReps } : {}), ...(card.deck !== undefined ? { deck: card.deck } : {}), ...(card.createdAt !== undefined ? { createdAt: card.createdAt } : {}) })
   const problems = validateCardFields(fields, false)
   if (problems.length > 0) throw new Error(`Invalid card: ${problems.join(', ')}`)
   await writeLocalPatch(tx, DOC.card, wordId, fields as Fields)

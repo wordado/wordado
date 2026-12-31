@@ -6,6 +6,7 @@ import {
   RETENTION_TARGETS,
   settingsFromFields,
   streakStatus,
+  studyAgainDue,
   type ReviewState,
   type StreakStatus,
 } from '@wordado/core'
@@ -72,8 +73,14 @@ export async function currentReminder(db: Queryable, userId: string, now: number
   ])
   const flagged = new Set(flags.map((f) => f.key))
   const states = await db.query<{ state: ReviewState }>('select state from review_state where user_id = $1', [userId])
+  const markerRows = await db.query<{ key: string; marker: string | number }>(
+    `select key, (fields ->> 'studyAgainReps')::bigint as marker from document
+     where user_id = $1 and type = $2 and not deleted and jsonb_typeof(fields -> 'studyAgainReps') = 'number'`,
+    [userId, DOCUMENT_TYPES.card],
+  )
+  const markers = new Map(markerRows.map((r) => [r.key, Number(r.marker)]))
   const retention = RETENTION_TARGETS[settings.retention]
-  const due = states.filter(({ state }) => !flagged.has(state.wordId) && isDue(state, retention, now, today)).length
+  const due = states.filter(({ state }) => !flagged.has(state.wordId) && (isDue(state, retention, now, today) || studyAgainDue(markers.get(state.wordId), state))).length
   return { kind: 'due', count: Math.min(due, settings.reviewCap) }
 }
 

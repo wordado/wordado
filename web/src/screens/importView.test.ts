@@ -27,6 +27,8 @@ const previewOf = (rows: PreviewRow[]): ImportPreview => ({
   counts: {} as ImportPreview['counts'],
   liveAfter: 0,
   overLimit: false,
+  studyAgain: 0,
+  setAside: 0,
 })
 
 describe('importView', () => {
@@ -82,7 +84,7 @@ describe('importView', () => {
     const cards = ids.map((i) => pc(i))
     const rows = [row('n', 'new'), row('c', 'course_match'), row('d1', 'duplicate'), row('d2', 'duplicate'), row('r1', 'deleted'), row('r2', 'deleted'), row('u', 'updated'), row('same', 'unchanged'), row('bad', 'invalid')]
     const v = importView(parseOf(cards), previewOf(rows), { keepBoth: new Set([userWordId('d1')]), restore: new Set([userWordId('r1')]) })
-    expect(v.summary).toEqual({ added: 4, updated: 1, unchanged: 1, skipped: 3 })
+    expect(v.summary).toEqual({ added: 4, updated: 1, unchanged: 1, skipped: 3, studyAgain: 0, alsoUpdated: 0, setAside: 0 })
   })
 
   it('the action is add, else update, else none', () => {

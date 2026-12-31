@@ -143,12 +143,13 @@ function checkFields(type: string, key: string, fields: Readonly<Record<string, 
  * deterministic, so a client that drops the write loses nothing a retry
  * would have saved (plan 4 contract).
  */
-export function checkDocumentWrite(write: DocumentWrite): DocumentWriteCheck {
+export function checkDocumentWrite(write: DocumentWrite, stored?: Readonly<Record<string, unknown>>): DocumentWriteCheck {
   if (SERVER_OWNED_DOCUMENT_TYPES.has(write.type)) {
     return { ok: false, reason: 'server_owned', errors: [`${write.type} is written by the server only`] }
   }
   const fields = write.patch.fields as Readonly<Record<string, unknown>>
-  const errors = checkFields(write.type, write.key, fields, write.patch.deleted)
+  const checked = write.type === DOCUMENT_TYPES.card && stored !== undefined && write.patch.deleted !== true ? { ...stored, ...fields } : fields
+  const errors = checkFields(write.type, write.key, checked, write.patch.deleted)
   if (write.key.length > MAX_KEY_LENGTH) errors.push(`the key is longer than ${MAX_KEY_LENGTH} characters`)
   if (JSON.stringify(fields).length > MAX_DOCUMENT_BYTES) errors.push(`the fields are larger than ${MAX_DOCUMENT_BYTES} characters`)
   return errors.length === 0 ? { ok: true } : { ok: false, reason: 'invalid', errors }

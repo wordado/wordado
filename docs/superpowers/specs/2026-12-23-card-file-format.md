@@ -1,6 +1,6 @@
 # Card file format: `wordado-cards-1`
 
-**Status:** approved by the owner, 2026-12-23. Nothing is built. `source` added 2026-12-23 (#331 follow-up). **Issue:** #331. The only link between Wordado and a tool that writes card files (the exporter). Change it on both sides or on neither.
+**Status:** approved by the owner, 2026-12-23. Import is built, including the Coach study-again rule. `source` added 2026-12-23 (#331 follow-up). **Issue:** #331. The only link between Wordado and a tool that writes card files (the exporter). Change it on both sides or on neither.
 **Companion:** [personal cards](2026-12-23-personal-cards-design.md)
 
 A UTF-8 JSON file, made by an exporter and imported by Wordado. One direction only: Wordado sends nothing back in this version.
@@ -64,7 +64,11 @@ A UTF-8 JSON file, made by an exporter and imported by Wordado. One direction on
 - A file has 1–500 cards and is at most 1 MB. All values are plain text, never HTML or Markdown.
 - **Unknown format:** refuse the file. **Unknown field:** ignore it. **Invalid card:** skip it, name it, import the rest.
 - **Duplicate `id` in one file:** the highest `revision` wins.
-- **Same or lower `revision` than the stored card:** no change.
+- **Revisions compare with the file revision last applied** to the card, not with the card's own `revision`, which also counts the learner's edits. A card stored before the file revision was kept uses its `revision`, or one less when it was edited: after two or more edits one newer file revision may read as unchanged once, and the next applies. Edits are never lost.
+- **Same or lower `revision` than the stored card:** no change to its content. When the file's `source` is absent or `coach` (the card comes from the learner's Coach), the card is due again today; any other `source` keeps the card as it is.
+- **Same text under another `id`:** the match is on the English text (a phrase's `text`, an error card's `answer`) folded, with spaces collapsed and trailing `. ! ? … , ; :` dropped. From Coach (no `source`, or `coach`) nothing is added and the existing card is due again today. Any other `source` is shown as a likely duplicate, skipped unless the learner keeps both.
+- **Two cards with the same text in one file:** the first is kept; from Coach the second is listed and not added, otherwise it is a likely duplicate.
+- A card that is known or suspended, deleted, or has no review history is not brought back.
 - **Higher `revision`:** update the text but keep the learning history and any field the learner edited in Wordado. A card's `type` never changes.
 - **Higher `revision`:** `source` follows the file; a newer revision without it removes it.
 - `topic` follows the file like any content field; a newer revision without it removes it; an older importer ignores it (unknown-field rule), so the version stays `wordado-cards-1`.

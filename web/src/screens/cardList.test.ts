@@ -20,7 +20,7 @@ const state = (lastReviewDay: number, stability: number): ReviewState => ({ last
 const mapOf = (cards: Card[]) => new Map<WordId, Card>(cards.map((c) => [c.wordId, c]))
 const names = (cards: readonly Card[]) => cards.map((c) => (c.content.type === 'phrase' ? c.content.text : c.content.answer))
 const none: CardListFilters = { query: '', type: 'all', stage: 'all' }
-const ctx = (states: Map<WordId, ReviewState>, served: WordId[] = []) => ({ states, served: new Set(served), retention: 0.9 })
+const ctx = (states: Map<WordId, ReviewState>, served: WordId[] = []) => ({ states, served: new Set(served), retention: 0.9, studyAgain: new Set<WordId>() })
 
 describe('sortCards', () => {
   it("due first: today's cards, then by due day, then new; ties A–Z", () => {

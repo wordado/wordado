@@ -4316,6 +4316,21 @@ label.check input {
   list-style: none;
 }
 
+.import-summary:has(> li:nth-child(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 40rem) {
+  .import-summary:has(> li:nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.import-summary li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .import-count {
   display: block;
   font: 600 var(--step-3) / 1.2 var(--font-entry);
@@ -4328,6 +4343,10 @@ label.check input {
 
 .import-summary [data-status='updated'] {
   color: var(--blue);
+}
+
+.import-summary [data-status='studyAgain'] {
+  color: var(--rose);
 }
 
 .import-summary [data-status='skipped'] {

@@ -135,7 +135,7 @@ export class FakeServer implements SyncTransport {
         rejected.push({ type: write.type, key: write.key, reason: 'invalid' })
         continue
       }
-      const check = checkDocumentWrite(write)
+      const check = checkDocumentWrite(write, existing && !existing.deleted ? existing.fields : undefined)
       if (!check.ok) {
         rejected.push({ type: write.type, key: write.key, reason: check.reason })
         continue
