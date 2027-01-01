@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { ITEM_SETTLE_MS, StudyRun, type RunOptions } from '@wordado/client-data'
-import { Grade, type CardContent, type CorpusEntry, type StudyItem, type WordId } from '@wordado/core'
+import { ITEM_SETTLE_MS, StudyRun, type RepeatOffer, type RunOptions } from '@wordado/client-data'
+import { Grade, type CardContent, type CorpusEntry, type StudyItem } from '@wordado/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AUTO_CONTINUE_KEY, AUTO_CONTINUE_MS } from './autoContinue'
 import type { AudioPort } from '../content/audio'
@@ -945,7 +945,7 @@ describe('RunView: personal cards', () => {
   async function practiseOwn(onAgain: (() => void) | undefined, ...contents: CardContent[]) {
     return practiseWith({ onAgain }, ...contents)
   }
-  async function practiseWith(handlers: { onAgain?: (() => void) | undefined; onRepeat?: ((words: readonly WordId[]) => void) | undefined }, ...contents: CardContent[]) {
+  async function practiseWith(handlers: { onAgain?: (() => void) | undefined; onRepeat?: ((offer: RepeatOffer) => void) | undefined }, ...contents: CardContent[]) {
     const audio = fakeAudio()
     const ctx = await setup({ audio })
     for (const content of contents) await ctx.client.addCard(content, 'manual', 'bg')
@@ -983,12 +983,12 @@ describe('RunView: personal cards', () => {
     await finishRun(env)
     expect(doneActions()).toEqual([
       ['Done', '/', true],
-      ['Repeat', null, false],
+      ['Repeat 1 word again', null, false],
       ['Practise more', null, false],
     ])
-    fireEvent.click(screen.getByRole('button', { name: 'Repeat' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Repeat 1 word again' }))
     expect(onRepeat).toHaveBeenCalledTimes(1)
-    expect(onRepeat).toHaveBeenCalledWith(run.repeatWords())
+    expect(onRepeat).toHaveBeenCalledWith(expect.objectContaining({ words: run.repeatWords(), all: true }))
     expect(run.repeatWords()).toHaveLength(1)
   })
 
@@ -997,7 +997,7 @@ describe('RunView: personal cards', () => {
     more()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'I know this word' })))
     expect(document.querySelector('.done')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Repeat' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Repeat/ })).toBeNull()
   })
 
   it('a mistakes run’s Done leads home too', async () => {

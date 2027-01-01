@@ -135,7 +135,7 @@ describe('Study', () => {
   describe('Repeat on the Done screen (spec §7.4)', () => {
     const progressMax = () => screen.getByRole('progressbar', { name: 'Session progress' }).getAttribute('aria-valuemax')
     const repeat = async () => {
-      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Repeat' })))
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Repeat \d/ })))
       await screen.findByRole('button', { name: 'Show answer' })
     }
     /** The word on the card: its English headword, or the whole face for a personal card. */
@@ -196,7 +196,7 @@ describe('Study', () => {
       const states = ctx.client.snapshot.states
       const first = await play(ctx, 2)
       expect(first).toHaveLength(3)
-      expect([...document.querySelectorAll('.done-actions > *')].map((el) => el.textContent)).toEqual(['Back to themes', 'Repeat', 'Practise more', 'Study this theme'])
+      expect([...document.querySelectorAll('.done-actions > *')].map((el) => el.textContent)).toEqual(['Back to themes', 'Repeat 3 words', 'Practise more', 'Study this theme'])
       await repeat()
       expect(progressMax()).toBe('3')
       expect(await play(ctx, 3)).toEqual(first)
@@ -351,7 +351,7 @@ describe('Study', () => {
       const button = screen.getByRole('button', { name: 'Study this theme: Daily life' })
       expect(button.textContent).toBe('Study this theme')
       // After the two ways on that were always there.
-      expect([...document.querySelectorAll('.done-actions > *')].map((el) => el.textContent)).toEqual(['Back to themes', 'Repeat', 'Practise more', 'Study this theme'])
+      expect([...document.querySelectorAll('.done-actions > *')].map((el) => el.textContent)).toEqual(['Back to themes', 'Repeat 1 word', 'Practise more', 'Study this theme'])
       expect(ctx.client.snapshot.settings.activeTheme).toBeNull()
       await act(async () => fireEvent.click(button))
       // Exactly what "Study this next" does: the theme is the study theme, and its words are the day's new words.
@@ -369,7 +369,7 @@ describe('Study', () => {
       expect(document.activeElement).toBe(line)
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Practice complete')
       expect(screen.getByText('1 word will come up in your next sessions.')).toBeTruthy()
-      expect([...document.querySelectorAll('.done-actions > *')].map((el) => el.textContent)).toEqual(['Back to themes', 'Repeat', 'Practise more'])
+      expect([...document.querySelectorAll('.done-actions > *')].map((el) => el.textContent)).toEqual(['Back to themes', 'Repeat 1 word', 'Practise more'])
     })
 
     it('says so when the choice cannot be saved, keeps the offer, and takes the theme up on the next try', async () => {

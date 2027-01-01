@@ -123,6 +123,12 @@ export function visitProgress(client: Client, scope: PracticeScope | undefined):
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
+export interface RoundResult {
+  readonly shown: readonly WordId[]
+  readonly dropped: ReadonlySet<WordId>
+  readonly grades: ReadonlyMap<WordId, Grade>
+}
+
 /**
  * One study run over a `Client` (spec §7.4, §8.1). A session reads its next
  * word from the live plan after every answer — reviews first, then new words —
@@ -139,6 +145,7 @@ const messageOf = (err: unknown): string => (err instanceof Error ? err.message 
  */
 export class StudyRun {
   readonly store: Store<RunSnapshot> = createStore(INITIAL)
+  private readonly lastGrade = new Map<WordId, Grade>()
   private shownAt = 0
   private presentedAt: number | null = null
   /** When the current item's feedback phase began; `next()`'s own settle reference. */
@@ -233,6 +240,11 @@ export class StudyRun {
   /** The words this run showed, in the order first shown, without those set aside in it: what "Repeat" practises. */
   repeatWords(): readonly WordId[] {
     return [...this.shown].filter((wordId) => !this.skipped.has(wordId))
+  }
+
+  /** What this run did with its words: what "Repeat" builds its next round from. Fresh copies, so a caller cannot change the run. */
+  roundResult(): RoundResult {
+    return { shown: this.repeatWords(), dropped: new Set(this.skipped), grades: new Map(this.lastGrade) }
   }
 
   /** How many of the words shown so far are marked to learn now. */
@@ -389,6 +401,7 @@ export class StudyRun {
         practice,
       })
       if (practice) this.practiceQueue = this.practiceQueue.filter((w) => w !== item.wordId)
+      this.lastGrade.set(item.wordId, grade)
       const s = this.snapshot
       this.set({
         answered: s.answered + 1,

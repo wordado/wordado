@@ -858,6 +858,20 @@ seen. `core` composes each session as follows.
    and gone when the app is closed. Practice over everything keeps none and
    draws as before.
 
+   *Repeat.* The done screen of a run offers Repeat. The **series** is the
+   words the first run showed, in the order first shown, minus those set aside
+   or no longer there. A word is **known** when its last answer in the
+   series' current cycle was graded Good or Easy, in every mode; Again and
+   Hard leave it not known. Each Repeat practises the series' words that are
+   not known yet, in series order, and says how many ("Repeat 4 words"). When
+   every word is known the button reads "Repeat all 10 words": that round
+   practises the whole series with the results cleared, and the cycle starts
+   over. Words set aside in any round leave the series; words a stopped round
+   did not reach or answer stay not known; an empty series offers no Repeat.
+   The series is held in memory only and is forgotten on leaving the screen,
+   on a change of scope, mode or course, and on "Practise more". A repeat is
+   always practice: it never touches the schedule, XP, streak or the visit.
+
 **Known and suspended words.** A learner can flag any word *known* ("I don't
 need this") or *suspended* ("not now"). Either removes it from the new-word
 queue and from review; neither deletes its review state, and both can be

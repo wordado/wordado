@@ -1,6 +1,6 @@
-import { useClient, useClientSnapshot, type RunKind, type RunSnapshot, type StudyRun } from '@wordado/client-data'
+import { repeatOffer, useClient, useClientSnapshot, type RepeatOffer, type RepeatSeries, type RunKind, type RunSnapshot, type StudyRun } from '@wordado/client-data'
 import { promptFollowsMistake } from './mistakePrompt'
-import { entryClips, Grade, headwordForm, isAboveLevel, type CardContent, type ChoiceItem, type CorpusEntry, type StudyItem, type WordId } from '@wordado/core'
+import { entryClips, Grade, headwordForm, isAboveLevel, type CardContent, type ChoiceItem, type CorpusEntry, type StudyItem } from '@wordado/core'
 import { BookPlus, Check, Clock, Ellipsis, Flag, Flame, LockOpen, Play, Volume2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '../app/context'
@@ -21,7 +21,7 @@ import { PersonalCardFace } from './PersonalCardFace'
 import { ReportDialog } from './ReportDialog'
 
 /** Renders a StudyRun and forwards the learner's input to it (spec §8.1, §11.1). */
-export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind; /** The unit or theme a practice run keeps to, if any. */ readonly scope?: PracticeScopeView | null; /** Set when the run practises the learner's own cards or mistakes. "Practise more" starts a new run in the same scope and mode at once: the address already is that scope, so a link would change nothing. */ readonly onAgain?: (() => void) | undefined; /** Starts a practice run over the same words; not offered without it. */ readonly onRepeat?: ((words: readonly WordId[]) => void) | undefined }) {
+export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind; /** The unit or theme a practice run keeps to, if any. */ readonly scope?: PracticeScopeView | null; /** Set when the run practises the learner's own cards or mistakes. "Practise more" starts a new run in the same scope and mode at once: the address already is that scope, so a link would change nothing. */ readonly onAgain?: (() => void) | undefined; /** Starts a practice run over the same words; not offered without it. */ readonly onRepeat?: ((offer: RepeatOffer) => void) | undefined; /** What the earlier rounds of this Repeat series left: null on a first run. */ readonly series?: RepeatSeries | null }) {
   const { run } = props
   const { t } = useT()
   const snapshot = useStore(run.store)
@@ -72,9 +72,9 @@ export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind;
   }, [reporting, run])
 
   if (snapshot.phase === 'done') {
-    const words = props.run.repeatWords()
+    const offer = repeatOffer(props.series ?? null, props.run.roundResult())
     const { onRepeat } = props
-    return <Done snapshot={snapshot} kind={props.kind} scope={props.scope ?? null} onAgain={props.onAgain} onRepeat={onRepeat && words.length > 0 ? () => onRepeat(words) : undefined} />
+    return <Done snapshot={snapshot} kind={props.kind} scope={props.scope ?? null} onAgain={props.onAgain} offer={onRepeat && offer ? offer : null} onRepeat={onRepeat && offer ? () => onRepeat(offer) : undefined} />
   }
   if (!item) return null
 
@@ -464,7 +464,7 @@ function Choice(props: {
   )
 }
 
-function Done(props: { readonly snapshot: RunSnapshot; readonly kind: RunKind; readonly scope: PracticeScopeView | null; readonly onAgain?: (() => void) | undefined; readonly onRepeat?: (() => void) | undefined }) {
+function Done(props: { readonly snapshot: RunSnapshot; readonly kind: RunKind; readonly scope: PracticeScopeView | null; readonly onAgain?: (() => void) | undefined; readonly offer?: RepeatOffer | null; readonly onRepeat?: (() => void) | undefined }) {
   const { t, locale } = useT()
   const { afterRun } = useApp()
   const client = useClient()
@@ -553,7 +553,7 @@ function Done(props: { readonly snapshot: RunSnapshot; readonly kind: RunKind; r
         )}
         {props.onRepeat && (
           <button type="button" className="button study-main" onClick={props.onRepeat}>
-            {t('done.repeat')}
+            {t(props.offer?.all ? 'done.repeatAll' : 'done.repeat', { count: props.offer?.words.length ?? 0 })}
           </button>
         )}
         {/* An own-cards or mistakes run asks for another run of itself: its address is already that scope, so a link would not restart it. */}
