@@ -957,7 +957,7 @@ describe('RunView: personal cards', () => {
     env.advance(ITEM_SETTLE_MS)
     await press(' ')
     env.advance(ITEM_SETTLE_MS)
-    await press('3')
+    await press('4')
     const stop = screen.queryByRole('button', { name: 'Stop for now' })
     if (stop) await act(async () => fireEvent.click(stop))
   }

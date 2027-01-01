@@ -860,9 +860,12 @@ seen. `core` composes each session as follows.
 
    *Repeat.* The done screen of a run offers Repeat. The **series** is the
    words the first run showed, in the order first shown, minus those set aside
-   or no longer there. A word is **known** when its last answer in the
-   series' current cycle was graded Good or Easy, in every mode; Again and
-   Hard leave it not known. Each Repeat practises the series' words that are
+   or no longer there. A word is **known** by the exercise of its last
+   answer in the series' current cycle. A flashcard, for a course word or an
+   own card, is known only when rated Easy; Again, Hard and Good leave it not
+   known. Multiple choice and listening are known when graded Good, that is
+   correct and not slow; Again and Hard leave it not known. In mixed practice
+   and sessions, the exercise of the word's last answer decides. Each Repeat practises the series' words that are
    not known yet, in series order, and says how many ("Repeat 4 words"). When
    every word is known the button reads "Repeat all 10 words": that round
    practises the whole series with the results cleared, and the cycle starts

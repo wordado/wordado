@@ -123,10 +123,15 @@ export function visitProgress(client: Client, scope: PracticeScope | undefined):
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
+export interface RoundAnswer {
+  readonly grade: Grade
+  readonly mode: Mode
+}
+
 export interface RoundResult {
   readonly shown: readonly WordId[]
   readonly dropped: ReadonlySet<WordId>
-  readonly grades: ReadonlyMap<WordId, Grade>
+  readonly answers: ReadonlyMap<WordId, RoundAnswer>
 }
 
 /**
@@ -146,7 +151,7 @@ export interface RoundResult {
  */
 export class StudyRun {
   readonly store: Store<RunSnapshot> = createStore(INITIAL)
-  private readonly lastGrade = new Map<WordId, Grade>()
+  private readonly lastAnswer = new Map<WordId, RoundAnswer>()
   private shownAt = 0
   private presentedAt: number | null = null
   /** When the current item's feedback phase began; `next()`'s own settle reference. */
@@ -245,7 +250,7 @@ export class StudyRun {
 
   /** What this run did with its words: what "Repeat" builds its next round from. Fresh copies, so a caller cannot change the run. */
   roundResult(): RoundResult {
-    return { shown: this.repeatWords(), dropped: new Set(this.skipped), grades: new Map(this.lastGrade) }
+    return { shown: this.repeatWords(), dropped: new Set(this.skipped), answers: new Map(this.lastAnswer) }
   }
 
   /** How many of the words shown so far are marked to learn now. */
@@ -402,7 +407,7 @@ export class StudyRun {
         practice,
       })
       if (practice) this.practiceQueue = this.practiceQueue.filter((w) => w !== item.wordId)
-      this.lastGrade.set(item.wordId, grade)
+      this.lastAnswer.set(item.wordId, { grade, mode: item.mode })
       const s = this.snapshot
       this.set({
         answered: s.answered + 1,
