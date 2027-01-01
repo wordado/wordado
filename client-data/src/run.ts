@@ -123,6 +123,17 @@ export function visitProgress(client: Client, scope: PracticeScope | undefined):
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
+export interface RoundAnswer {
+  readonly grade: Grade
+  readonly mode: Mode
+}
+
+export interface RoundResult {
+  readonly shown: readonly WordId[]
+  readonly dropped: ReadonlySet<WordId>
+  readonly answers: ReadonlyMap<WordId, RoundAnswer>
+}
+
 /**
  * One study run over a `Client` (spec §7.4, §8.1). A session reads its next
  * word from the live plan after every answer — reviews first, then new words —
@@ -134,11 +145,13 @@ const messageOf = (err: unknown): string => (err instanceof Error ? err.message 
  * is practised whole: its words need not be started, and practising them
  * starts none. Within one visit a scope's runs take the words not yet shown
  * first (`PracticeVisit`), so they cover it before any word repeats. A repeat
- * (`words`) practises a finished run's words again, touching neither the
- * schedule nor the visit.
+ * (`words`) practises the words of a finished run's series that are not known
+ * yet, or the whole series once all are known, touching neither the schedule
+ * nor the visit.
  */
 export class StudyRun {
   readonly store: Store<RunSnapshot> = createStore(INITIAL)
+  private readonly lastAnswer = new Map<WordId, RoundAnswer>()
   private shownAt = 0
   private presentedAt: number | null = null
   /** When the current item's feedback phase began; `next()`'s own settle reference. */
@@ -230,9 +243,14 @@ export class StudyRun {
     }
   }
 
-  /** The words this run showed, in the order first shown, without those set aside in it: what "Repeat" practises. */
+  /** The words this run showed, in the order first shown, without those set aside in it: the series "Repeat" builds on, practising the ones not known yet, or all once every one is known (spec §7.4). */
   repeatWords(): readonly WordId[] {
     return [...this.shown].filter((wordId) => !this.skipped.has(wordId))
+  }
+
+  /** What this run did with its words: what "Repeat" builds its next round from. Fresh copies, so a caller cannot change the run. */
+  roundResult(): RoundResult {
+    return { shown: this.repeatWords(), dropped: new Set(this.skipped), answers: new Map(this.lastAnswer) }
   }
 
   /** How many of the words shown so far are marked to learn now. */
@@ -389,6 +407,7 @@ export class StudyRun {
         practice,
       })
       if (practice) this.practiceQueue = this.practiceQueue.filter((w) => w !== item.wordId)
+      this.lastAnswer.set(item.wordId, { grade, mode: item.mode })
       const s = this.snapshot
       this.set({
         answered: s.answered + 1,

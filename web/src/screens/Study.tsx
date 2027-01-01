@@ -1,4 +1,4 @@
-import { StudyRun, useClient, useClientSnapshot, type RunKind } from '@wordado/client-data'
+import { StudyRun, useClient, useClientSnapshot, type RepeatSeries, type RunKind } from '@wordado/client-data'
 import type { Mode, WordId } from '@wordado/core'
 import { useEffect, useState } from 'react'
 import { useApp } from '../app/context'
@@ -21,8 +21,8 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
   const [error, setError] = useState<string | null>(null)
   // 'Practise more' on an own-cards run and 'Repeat' on every run: the same address, so the run restarts by this count.
   const [round, setRound] = useState(0)
-  // 'Repeat': the words of the finished run, tied to the run (`runKey`) they came from.
-  const [repeat, setRepeat] = useState<{ readonly runKey: string; readonly words: readonly WordId[] } | null>(null)
+  // 'Repeat': the next round's words and the series they belong to, tied to the run (`runKey`) they came from.
+  const [repeat, setRepeat] = useState<{ readonly runKey: string; readonly words: readonly WordId[]; readonly series: RepeatSeries } | null>(null)
   const { kind, mode } = props
   const scope = usePracticeScope(kind === 'practice' ? { unit: props.unit, theme: props.theme } : {})
   // The scope by its parts: the run restarts when the learner moves to another unit or theme, not on every answer.
@@ -36,8 +36,15 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
   const courseKey = `${course.target}:${course.l1}`
   const runKey = `${courseKey}:${kind}:${mode ?? 'mixed'}:${scopeKind ?? ''}:${scopeId ?? ''}`
   // A repeat is always practice, so it never touches the schedule, also after a session.
-  const words = repeat?.runKey === runKey ? repeat.words : undefined
+  const active = repeat?.runKey === runKey ? repeat : null
+  const words = active?.words
+  const series = active?.series ?? null
   const runKind: RunKind = words ? 'practice' : kind
+
+  // Another scope, mode or course forgets the series, so going back does not revive it.
+  useEffect(() => {
+    setRepeat((current) => (current && current.runKey !== runKey ? null : current))
+  }, [runKey])
 
   useEffect(() => {
     let live = true
@@ -96,8 +103,9 @@ export function Study(props: { readonly kind: RunKind; readonly mode: Mode | nul
             }
           : undefined
       }
-      onRepeat={(w) => {
-        setRepeat({ runKey, words: w })
+      series={series}
+      onRepeat={(offer) => {
+        setRepeat({ runKey, words: offer.words, series: offer.series })
         setRound((n) => n + 1)
       }}
     />
