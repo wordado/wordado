@@ -21,7 +21,7 @@ import { PersonalCardFace } from './PersonalCardFace'
 import { ReportDialog } from './ReportDialog'
 
 /** Renders a StudyRun and forwards the learner's input to it (spec §8.1, §11.1). */
-export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind; /** The unit or theme a practice run keeps to, if any. */ readonly scope?: PracticeScopeView | null; /** Set when the run practises the learner's own cards or mistakes. "Practise more" starts a new run in the same scope and mode at once: the address already is that scope, so a link would change nothing. */ readonly onAgain?: (() => void) | undefined; /** Starts a practice run over the same words; not offered without it. */ readonly onRepeat?: ((offer: RepeatOffer) => void) | undefined; /** What the earlier rounds of this Repeat series left: null on a first run. */ readonly series?: RepeatSeries | null }) {
+export function RunView(props: { readonly run: StudyRun; readonly kind: RunKind; /** The unit or theme a practice run keeps to, if any. */ readonly scope?: PracticeScopeView | null; /** Set when the run practises the learner's own cards or mistakes. "Practise more" starts a new run in the same scope and mode at once: the address already is that scope, so a link would change nothing. */ readonly onAgain?: (() => void) | undefined; /** Starts a practice run over the series' words not known yet, or over the whole series once all are known; not offered without it. */ readonly onRepeat?: ((offer: RepeatOffer) => void) | undefined; /** What the earlier rounds of this Repeat series left: null on a first run. */ readonly series?: RepeatSeries | null }) {
   const { run } = props
   const { t } = useT()
   const snapshot = useStore(run.store)

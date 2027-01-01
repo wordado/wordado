@@ -140,8 +140,9 @@ export interface RoundResult {
  * is practised whole: its words need not be started, and practising them
  * starts none. Within one visit a scope's runs take the words not yet shown
  * first (`PracticeVisit`), so they cover it before any word repeats. A repeat
- * (`words`) practises a finished run's words again, touching neither the
- * schedule nor the visit.
+ * (`words`) practises the words of a finished run's series that are not known
+ * yet, or the whole series once all are known, touching neither the schedule
+ * nor the visit.
  */
 export class StudyRun {
   readonly store: Store<RunSnapshot> = createStore(INITIAL)
@@ -237,7 +238,7 @@ export class StudyRun {
     }
   }
 
-  /** The words this run showed, in the order first shown, without those set aside in it: what "Repeat" practises. */
+  /** The words this run showed, in the order first shown, without those set aside in it: the series "Repeat" builds on, practising the ones not known yet, or all once every one is known (spec §7.4). */
   repeatWords(): readonly WordId[] {
     return [...this.shown].filter((wordId) => !this.skipped.has(wordId))
   }

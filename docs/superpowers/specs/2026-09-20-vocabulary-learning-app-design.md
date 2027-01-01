@@ -870,7 +870,9 @@ seen. `core` composes each session as follows.
    did not reach or answer stay not known; an empty series offers no Repeat.
    The series is held in memory only and is forgotten on leaving the screen,
    on a change of scope, mode or course, and on "Practise more". A repeat is
-   always practice: it never touches the schedule, XP, streak or the visit.
+   always practice: it never touches the schedule or the visit's memory, but
+   each answer earns the practice XP within the daily cap (§8.7) and counts
+   towards the daily goal and the streak (§8.4) like any practice answer.
 
 **Known and suspended words.** A learner can flag any word *known* ("I don't
 need this") or *suspended* ("not now"). Either removes it from the new-word
